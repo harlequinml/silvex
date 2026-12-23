@@ -16,7 +16,7 @@ PRESETS = (
     ("Smooth",      "960×544",  50, "Low",       "Temporal", "ON",  AQUA),
     ("Quality",     "1152×656", 60, "High",      "Temporal", "ON",  VIOLET),
     ("Low Memory",  "768×432",  60, "Ultra Low", "Temporal", "OFF", 180),
-    ("Detail",      "1440×816", 75, "High",      "Temporal", "ON",  PINK),
+    ("Detail",      "1264×720", 66, "High",      "Temporal", "ON",  PINK),
 )
 TITLE = (
     "▄████  ██  ██     ██  ██  █████  ██  ██",

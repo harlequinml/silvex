@@ -27,14 +27,19 @@ enum Session {
         try task.run()
         pipe.fileHandleForWriting.closeFile()
         var line = Data()
-        var last = ""
+        var last = "", crashed = false
+        // The engine's own log lines start with a time, sometimes after a colour code. They explain nothing to a player.
+        func log(_ text: String) -> Bool {
+            text.range(of:"^(\u{1B}\\[[0-9;]*m)*[0-9]{4}-[0-9]{2}-[0-9]{2}T",options:.regularExpression) != nil
+        }
         func consume(_ chunk: Data) {
             let text = String(decoding:chunk,as:UTF8.self).trimmingCharacters(in:.whitespacesAndNewlines)
             output(text)
             let tick = ShaderTick.read(text)
             if let tick { queue(tick) }
+            if text.contains("unhandled exception") { crashed = true }
             if let value = Sample.read(text) { sample(value) }
-            else if tick == nil && !text.isEmpty {
+            else if tick == nil && !text.isEmpty && !log(text) {
                 last = String(text.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) }.prefix(220).map(Character.init))
             }
         }
@@ -51,6 +56,7 @@ enum Session {
         if !line.isEmpty { consume(line) }
         task.waitUntilExit()
         if task.terminationStatus != 0 {
+            if crashed { throw Problem("The game stopped unexpectedly. If this keeps happening, choose Automatic in Graphics, then change one setting at a time.") }
             throw Problem(last.isEmpty ? "WinMac exited with code \(task.terminationStatus). Check your installation." : last)
         }
     }

@@ -71,8 +71,8 @@ struct GraphicsPanel: View {
         Row(title:"Resolution",detail:"What MetalFX builds from each frame",reset:undo(config.output != base.output) { $0.output = base.output }) {
             GlassPicker(tune.output,Output.allCases.map { ($0,$0.name) })
         }
-        Adjustment(name:"Render scale",detail:"Higher is sharper and slower",value:Binding(get:{config.percent},set:{store.library.graphics.scale=$0}),
-                   range:min(config.percent,40)...100,step:5,reset:undo(config.percent != base.percent) { $0.scale = base.scale })
+        Adjustment(name:"Render scale",detail:config.percent == config.most ? "The most the game can render":"Higher is sharper and slower",value:Binding(get:{config.percent},set:{store.library.graphics.scale=$0}),
+                   range:40...config.most,step:config.most % 5 == 0 ? 5:1,reset:undo(config.percent != base.percent) { $0.scale = base.scale })
         Adjustment(name:"Sharpness",value:Binding(
             get:{store.game?.linked == true && config.sharpness == nil && config.base.id == 5 ? 50 : config.sharpen},
             set:{store.library.graphics.sharpness=$0}),range:0...100,step:5,reset:undo(config.sharpen != base.sharpen) { $0.sharpness = base.sharpness }).disabled(!config.base.temporal)

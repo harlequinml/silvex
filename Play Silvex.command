@@ -51,8 +51,19 @@ controls_next() {
 KEYS
 }
 
+# The game sets a fixed amount of memory aside for the pictures it renders into. Past about 1280 x 720 rendered, or
+# 1184 x 672 with Ultra water, they do not fit and the game stops itself while it starts.
+# most_scale <output> <water> prints the most percent that fits.
+most_scale() {
+  case "$1" in
+    1920x1080) if (( $2 == 2 )); then print 62; else print 66; fi ;;
+    1664x936) if (( $2 == 2 )); then print 71; else print 76; fi ;;
+    *) if (( $2 == 2 )); then print 92; else print 100; fi ;;
+  esac
+}
+
 preset() {
-  local choice=$1 scale quality=ultralow fx=spatial fg=0 draw=0.40 skip=1 hd=0
+  local most choice=$1 scale quality=ultralow fx=spatial fg=0 draw=0.40 skip=1 hd=0
   unset WINMAC_METALFX_SHARPNESS
   case "$choice" in
     1) scale=0.60 ;;
@@ -66,7 +77,7 @@ preset() {
        export SILVEX_LIGHT_WORLD="${SILVEX_LIGHT_WORLD:-1}" ;;
     7) scale=0.50; fx=temporal; fg=1; hd=1; quality=low; draw=0.50; export WINMAC_METALFX_SHARPNESS=0.35 ;;
     8) scale=0.60; fx=temporal; fg=1; hd=1; quality=cap; draw=0.70; skip=0; export WINMAC_METALFX_SHARPNESS=0.30 ;;
-    9) scale=0.75; fx=temporal; fg=1; hd=1; quality=cap; draw=0.70; skip=0; export WINMAC_METALFX_SHARPNESS=0.30 ;;
+    9) scale=0.66; fx=temporal; fg=1; hd=1; quality=cap; draw=0.70; skip=0; export WINMAC_METALFX_SHARPNESS=0.30 ;;
     # Low Memory: a 720p picture, no generated frames, and the game keeps fewer textures itself.
     10) scale=0.60; fx=temporal; fg=0; draw=0.33; export WINMAC_METALFX_SHARPNESS=0.35
         export SILVEX_LIGHT_WORLD="${SILVEX_LIGHT_WORLD:-1}" WINMAC_STREAM_BUDGET="${WINMAC_STREAM_BUDGET:-2800}"
@@ -81,7 +92,8 @@ preset() {
   esac
   if [[ -n "${SILVEX_SCALE:-}" ]]; then
     [[ "$SILVEX_SCALE" == [4-9][0-9] || "$SILVEX_SCALE" == 100 ]] || fail 'Invalid render scale.'
-    printf -v scale '%d.%02d' $(( SILVEX_SCALE / 100 )) $(( SILVEX_SCALE % 100 ))
+    most=$(most_scale "$output" 0); if (( SILVEX_SCALE < most )); then most=$SILVEX_SCALE; fi
+    printf -v scale '%d.%02d' $(( most / 100 )) $(( most % 100 ))
   fi
   if [[ "$fx" == temporal ]]; then
     case "${SILVEX_FG:-$fg}" in 0|1) fg="${SILVEX_FG:-$fg}" ;; *) fail 'Invalid frame generation option.' ;; esac
@@ -166,7 +178,7 @@ preset_next() {
     6) scale=40; fg=1; draw=0.50; traffic=0.25; crowd=0.25 ;;
     7) scale=45; draw=0.50; traffic=0.35; crowd=0.35 ;;
     8) scale=60; water=1 ;;
-    9) scale=75; draw=1.00; water=2 ;;
+    9) scale=66; draw=1.00; water=1 ;;
     10) scale=60; fg=1; hd=0; draw=0.40; traffic=0.20; crowd=0.20
         export WINMAC_STREAM_BUDGET="${WINMAC_STREAM_BUDGET:-2800}" ;;
     *) fail 'Choose a preset from 1 to 10.' ;;
@@ -213,6 +225,7 @@ preset_next() {
     *) fail 'Invalid water setting.' ;;
   esac
   water=${SILVEX_WATER:-$water}
+  local most=$(most_scale "$output" $water); if (( scale > most )); then scale=$most; fi
   # The game reads the water the GPU made: heights, currents and calm areas. Without the last five kinds,
   # rivers and pools push swimmers, cars and boats to one side. The first 1.3 engine cannot copy them.
   [[ -f "$engine/.silvex-prebuilt" && "$(<"$engine/.silvex-prebuilt")" == 1.3-1 ]] ||
@@ -454,7 +467,7 @@ else
   print "2  Smooth 1080   $smooth  generated frames, for 16 GB Macs and MacBook Air"
   print '3  Quality 1080 1152 x 656   generated frames, longer view and full shadows'
   print '4  Low Memory    768 x 432   720p picture and fewer textures, for when a Mac swaps or a game quits'
-  print '5  Detail 1080  1440 x 816   generated frames, for Max and Ultra chips with 32 GB'
+  print '5  Detail 1080  1264 x 720   the most the game can render, for Max and Ultra chips with 32 GB'
   print '1, 2, 3 and 5 show 1920 x 1080. K shows controls.'
   choice=${1:-}
   if (( ! $# )); then

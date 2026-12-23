@@ -9,7 +9,7 @@ struct Preset: Identifiable {
     let name, resolution, symbol, hint: String
     let tint: UInt32
     var temporal: Bool { id >= 3 }
-    var scale: Int { [60, 40, 60, 80, 100, 40, 45, 60, 75, 60][id-1] }
+    var scale: Int { [60, 40, 60, 80, 100, 40, 45, 60, 66, 60][id-1] }
     var quality: String { id == 8 || id == 9 ? "High" : id == 5 || id == 7 ? "Low" : "Ultra Low" }
     var legacy: Int { [6:3, 7:4, 8:5, 9:5, 10:3][id] ?? id } // for linked launchers, which only know 1 to 5
     var full: Bool { id >= 6 && id != 10 } // 1080p output
@@ -26,7 +26,7 @@ struct Preset: Identifiable {
         Preset(id: 6, name: "Native 40", resolution: "768 × 432", symbol: "bolt.fill", hint: "No generated frames, so the lowest input delay. Up to 40 FPS on fast Macs.", tint: 0x80C9FF),
         Preset(id: 7, name: "Smooth 1080", resolution: "864 × 480", symbol: "waveform.path.ecg", hint: "Frame generation on a light render. The smoothest and coolest choice for MacBook Air and 16 GB Macs.", tint: 0x65F1CF),
         Preset(id: 8, name: "Quality 1080", resolution: "1152 × 656", symbol: "slider.horizontal.3", hint: "A sharper picture with a longer view, and frame generation. Runs hotter with fewer rendered frames.", tint: 0xBBA2FF),
-        Preset(id: 9, name: "Detail 1080", resolution: "1440 × 816", symbol: "viewfinder", hint: "The sharpest 1080p. For Max and Ultra chips with 32 GB or more.", tint: 0xFF88BF),
+        Preset(id: 9, name: "Detail 1080", resolution: "1264 × 720", symbol: "viewfinder", hint: "The largest picture the game can render, with the longest view. For Max and Ultra chips with 32 GB or more.", tint: 0xFF88BF),
         Preset(id: 10, name: "Low Memory", resolution: "768 × 432", symbol: "memorychip", hint: "A 720p picture, a steady 30 FPS limit and fewer textures. For when this Mac swaps or the game quits.", tint: 0xFFBC78)
     ]
     static func find(_ id: Int) -> Preset { all.first { $0.id == id } ?? all[6] }

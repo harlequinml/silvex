@@ -107,7 +107,7 @@ done <<'CASES'
 2 0.50 low temporal 1 0.35
 3 0.60 cap temporal 1 0.30
 4 0.60 ultralow temporal 0 0.35
-5 0.75 cap temporal 1 0.30
+5 0.66 cap temporal 1 0.30
 CASES
 if SILVEX_PRESENT_HZ=40 "$launcher" 1 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
 printf ' SILVEX_PRESENT_HZ' >> "$bridge"
@@ -129,10 +129,14 @@ EXPECT_OUTPUT=1280x720 TEST_SPEED=1 SILVEX_SAVED_ID=1 SILVEX_SCALE=70 SILVEX_SHA
 [[ $(cat "$TEST_REPORT") == "0.70 ultralow temporal 0 0.40" ]]
 if SILVEX_PRESENT_HZ=99 "$launcher" 2 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
 if "$launcher" 7 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
-for mode in 1280x720 1664x936 1920x1080; do
+while read -r mode held; do
   EXPECT_OUTPUT="$mode" SILVEX_OUTPUT="$mode" SILVEX_SCALE=75 SILVEX_SHARP=8 SILVEX_FG=0 "$launcher" 5 "$tmp/Local Folder/Test.exe" >/dev/null
-  [[ $(cat "$TEST_REPORT") == "0.75 cap temporal 0 0.08" ]]
-done
+  [[ $(cat "$TEST_REPORT") == "$held cap temporal 0 0.08" ]]
+done <<'SIZES'
+1280x720 0.75
+1664x936 0.75
+1920x1080 0.66
+SIZES
 SILVEX_DETAIL=1 "$launcher" 2 "$tmp/Local Folder/Test.exe" >/dev/null
 [[ $(cat "$TEST_REPORT") == "0.50 cap temporal 1 0.35" ]]
 for ms in 5 09 201 1000 x; do
@@ -192,8 +196,9 @@ done <<'NEW'
 7 24 1 2 1920x1080 45% 1 2 0.50 24
 7 20 1 4 1920x1080 45% 1 4 0.50 20
 8 30 1 3 1920x1080 60% 1 3 0.70 30
-9 60 1 2 1920x1080 0.75 1 2 1.00 60
+9 60 1 2 1920x1080 66% 1 2 1.00 60
 4 30 1 2 1280x720 0.80 1 2 0.70 30
+5 30 1 2 1280x720 1.00 1 2 0.70 30
 10 0 0 2 1280x720 60% 0 2 0.40 30
 10 40 0 2 1280x720 60% 0 2 0.40 40
 NEW
@@ -211,7 +216,7 @@ while read -r id set expected; do
 done <<'WORLD'
 7 A=1 0 0 0.50 0.35 0.35
 8 A=1 2 1 0.70 0.50 0.50
-9 A=1 3 2 1.00 0.50 0.50
+9 A=1 2 1 1.00 0.50 0.50
 9 SILVEX_WATER=0 0 0 1.00 0.50 0.50
 7 SILVEX_WATER=2,SILVEX_DRAW=120,SILVEX_TRAFFIC=0,SILVEX_CROWD=5 3 2 1.20 0.00 0.05
 7 SILVEX_LIGHT_WORLD=1,SILVEX_CROWD=100 0 0 0.40 0.20 1.00

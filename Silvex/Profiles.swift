@@ -71,7 +71,16 @@ struct Graphics: Codable, Equatable {
         multiplier = count > 1 ? count : nil
     }
     var base: Preset { .find(preset) }
-    var percent: Int { min(100, max(40, scale ?? base.scale)) }
+    var percent: Int { min(most, max(40, scale ?? base.scale)) }
+    /// The game stops itself at the start when the picture it renders does not fit the memory it sets aside.
+    /// Measured: about 1280 × 720 fits, and 1184 × 672 with Ultra water. The launcher holds the same limits.
+    var most: Int {
+        switch output {
+        case .full: return waterLevel == 2 ? 62 : 66
+        case .plus: return waterLevel == 2 ? 71 : 76
+        case .hd: return waterLevel == 2 ? 92 : 100
+        }
+    }
     var sharpen: Int { min(100,max(0, sharpness ?? ([4,7,10].contains(base.id) ? 35 : base.id == 5 ? 25 : base.id == 6 ? 40 : base.id >= 8 ? 30 : 0))) }
     var render: String {
         let pixels = { (n: Int) in min(n / 16, Int((Double(n * percent) / 1600).rounded())) * 16 }
@@ -82,7 +91,7 @@ struct Graphics: Codable, Equatable {
         return false
     }
     var fg: Bool { Self.modern && base.temporal && (generation ?? (base.id != 6 && base.id != 10)) }
-    var waterLevel: Int { min(2, max(0, water ?? (base.id == 9 ? 2 : base.id == 8 ? 1 : 0))) }
+    var waterLevel: Int { min(2, max(0, water ?? (base.id == 8 || base.id == 9 ? 1 : 0))) }
     /// View distance, traffic and crowds, as the launcher sets them.
     private var world: (Int,Int,Int) {
         if lightWorld == true { return (40,20,20) }

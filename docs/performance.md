@@ -48,7 +48,7 @@ With the screen locked or the window covered nothing paces the display thread. I
 
 These did not help, and are left at WinMac's defaults: smaller texture and buffer heaps, giving back idle memory, leaving out the largest texture level, and running the game's background threads later. Memory stayed at about 11 GB with each of them.
 
-3x, 4x, Quality 1080 and Detail 1080 have not been measured in this version. All presets use `RAYS=0`: hardware rays cost too much on a 16 GB Mac.
+Every preset was also played for about 85 seconds in version 1.2, into the same story scene, with the display locked. Rendered FPS near the end: Native 40 16, Quality 1080 13 to 14, Detail 1080 at 3x 12 (36 shown). None of them stopped. 4x has not been measured. All presets use `RAYS=0`: hardware rays cost too much on a 16 GB Mac.
 
 ## Launch from Terminal
 
@@ -63,7 +63,7 @@ Native 40 is 6, Quality 1080 is 8, Detail 1080 is 9 and Low Memory is 10. Those 
 | Variable | Values | Meaning |
 | --- | --- | --- |
 | `SILVEX_OUTPUT` | `1280x720`, `1664x936`, `1920x1080` | Output size |
-| `SILVEX_SCALE` | 40 to 100 | Render scale in percent |
+| `SILVEX_SCALE` | 40 to 100 | Render scale in percent. Held to what the game can start with: 66 at 1080p, 76 at 936p and 100 at 720p, or 62, 71 and 92 with Ultra water *(measured)* |
 | `SILVEX_SHARP` | 0 to 100 | MetalFX sharpness |
 | `SILVEX_FG` | 0, 1 | Frame generation |
 | `SILVEX_WATER` | 0, 1, 2 | Standard, High or Ultra water |

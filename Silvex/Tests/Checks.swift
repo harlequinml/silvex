@@ -122,6 +122,16 @@ import Foundation
             precondition(job.environment["WINMAC_METAL_CACHE"] == lib.cacheRoot?.path)
             precondition(measured?.real == 16 && measured?.total == 28)
         }
+        let player = kit.appendingPathComponent("Play Silvex.command"), working = try Data(contentsOf:player)
+        func ends(_ body:String) throws -> String {
+            try Data(("cat <<'LOG'\n" + body + "\nLOG\nexit 1\n").utf8).write(to:player)
+            defer { try? working.write(to:player) }
+            do { try Session.run(try Job.make(lib,check:false,bundle:kit)) { _ in }; return "" } catch { return error.localizedDescription }
+        }
+        let logged = "\u{1B}[2m2026-12-23T22:15:18.948397Z\u{1B}[0m \u{1B}[32m INFO\u{1B}[0m HTTP connection blocked"
+        let stopped = try ends("WinMac: unhandled exception 0x80000003 at game\n" + logged), refused = try ends("Choose the main .exe.\n" + logged)
+        precondition(stopped.hasPrefix("The game stopped unexpectedly"))
+        precondition(refused == "Choose the main .exe.")
         let check = try Job.make(lib,check:true,bundle:kit)
         precondition(check.arguments == ["--check-runtime"])
         try Data().write(to:exe)
@@ -287,7 +297,7 @@ import Foundation
         precondition(custom["SILVEX_FG"] == "0" && custom["SILVEX_OUTPUT"] == "1920x1080")
         precondition(custom["SILVEX_KEYS"]?.hasPrefix("SAWD") == true && custom["SILVEX_BUTTONS"] == "BAXYLR")
         precondition(custom["SILVEX_STICK"] == "1.5" && custom["WINMAC_STICK_DEADZONE"] == "0.2")
-        precondition(custom["SILVEX_SHARP"] == "45" && custom["SILVEX_SCALE"] == "75")
+        precondition(custom["SILVEX_SHARP"] == "45" && custom["SILVEX_SCALE"] == "66")
         precondition(custom["WINMAC_AUDIO_RT"] == nil && custom["SILVEX_DETAIL"] == "1")
         var soft = Graphics(preset:7)
         precondition(soft.environment["SILVEX_SCREEN_SCALE"] == nil && !soft.custom)
@@ -381,7 +391,15 @@ import Foundation
         let again = try JSONDecoder().decode(Library.self,from:JSONEncoder().encode(auto))
         precondition(again.games[1].automatic == true)
         var world = Graphics(preset:7)
-        precondition(world.viewPercent == 50 && world.trafficPercent == 35 && world.waterLevel == 0 && Graphics(preset:8).waterLevel == 1 && Graphics(preset:9).waterLevel == 2)
+        precondition(world.viewPercent == 50 && world.trafficPercent == 35 && world.waterLevel == 0 && Graphics(preset:8).waterLevel == 1 && Graphics(preset:9).waterLevel == 1)
+        // No choice may ask for a picture the game cannot start with.
+        for output in Output.allCases { for level in 0...2 {
+            var big = Graphics(preset:9,output:output,scale:100); big.water = level
+            let pixels = Double(big.percent)/100*Double(output.width) * Double(big.percent)/100*Double(output.rawValue)
+            precondition(pixels <= (level == 2 ? 1200*672:1280*720), "\(output) \(level) \(big.percent)")
+            precondition(big.environment["SILVEX_SCALE"] == String(big.most))
+        } }
+        precondition(Graphics(preset:9).render == "1264 × 720" && Graphics(preset:9).render == Preset.find(9).resolution)
         world.crowds = 80; world.viewDistance = 500
         precondition(world.environment["SILVEX_CROWD"] == "80" && world.environment["SILVEX_DRAW"] == "150" && world.environment["SILVEX_TRAFFIC"] == nil)
         precondition(Graphics(preset:7).resolvedRate(fanless:true) == 20 && Graphics(preset:7).resolvedRate(fanless:false) == nil)
