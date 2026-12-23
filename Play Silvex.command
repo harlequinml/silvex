@@ -209,7 +209,7 @@ case "${1:-}" in
     print 'Patch and profiles checked. No game opened.'
     exit 0 ;;
   --help|-h)
-    print -r -- 'Usage: ./Play\ WinMac.command [--preview | --check | --check-runtime | --controls | 1..4 [local-game.exe]]'
+    print -r -- 'Usage: ./Play\ Silvex.command [--preview | --check | --check-runtime | --controls | 1..4 [local-game.exe]]'
     exit 0 ;;
 esac
 

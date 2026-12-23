@@ -66,7 +66,7 @@ The WinMac revision Silvex builds does not contain FSR 4, and ignores `WINMAC_FS
 ## Measure
 
 1. Restart the game, wait until **Shaders** shows a clear queue, then play the same route for three minutes before you measure. A cool Mac flatters every setting.
-2. Open **Graphics → Optimize & benchmark**, start the 60 second test and drive the same streets again. Repeat three times.
+2. Open **Graphics → Benchmark**, choose 60 seconds, press **Start Test** and drive the same streets again. Repeat three times.
 3. Compare **rendered** FPS between settings. Shown FPS includes generated frames.
 4. Keep a change if rendered FPS rises in all three runs, the 1% low does not fall, and the sound does not break.
 5. Otherwise note the Mac, macOS version, preset, scene, both FPS figures and whether the Mac was hot.
@@ -74,7 +74,7 @@ The WinMac revision Silvex builds does not contain FSR 4, and ignores `WINMAC_FS
 ## If it does not run well
 
 1. Choose **Smooth 1080**.
-2. Turn on **Lighter traffic & crowds**.
+2. Turn on **Lighter traffic and crowds**.
 3. Lower the output to 936p, then 720p.
 4. If controls feel late, choose **Native 40**. Generated frames add delay.
 5. On other Macs without a fan, start with `SILVEX_FG60_REAL=16`.

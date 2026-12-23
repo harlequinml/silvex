@@ -1,6 +1,6 @@
 # Set up WinMac manually for Silvex
 
-For a guided installation, use [Set up and play](../README.md#set-up). Follow this guide if you want to build WinMac in your own folder and review each patch.
+For a guided installation, use [Quick start](../README.md#quick-start). Follow this guide if you want to build WinMac in your own folder and review each patch.
 
 ## WinMac source
 
@@ -46,7 +46,7 @@ git -C WinMac-16GB apply ../silvex/smooth.patch
 ./silvex/Play\ Silvex.command --check-runtime
 ```
 
-5. When you see **WinMac runtime and keyboard patch checked**, [open Silvex](../README.md#set-up) or use the Terminal launcher below. In Terminal, pick a preset with **1–4** or **↑ ↓**, press **Return**, then select your own compatible executable. Leave Terminal open while playing.
+5. When you see **WinMac runtime and keyboard patch checked**, [open Silvex](../README.md#quick-start) or use the Terminal launcher below. In Terminal, pick a preset with **1–4** or **↑ ↓**, press **Return**, then select your own compatible executable. Leave Terminal open while playing.
 
 ```bash
 ./silvex/Play\ Silvex.command
@@ -55,7 +55,7 @@ git -C WinMac-16GB apply ../silvex/smooth.patch
 > [!WARNING]
 > Only open executables you trust. This launcher uses the upstream Wine environment, which can access your files. It does not provide a security sandbox.
 
-[Controls](../README.md#controls) · [Troubleshooting](../README.md#troubleshooting) · [Verify or remove the patch](../README.md#checks)
+[Controls](../README.md#controls) · [Troubleshooting](../README.md#troubleshooting) · [Verify or remove the patch](../README.md#verify-or-remove-the-patches)
 
 ## Return to stock WinMac
 
