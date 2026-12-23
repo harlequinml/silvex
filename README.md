@@ -6,8 +6,9 @@
 
 <p align="center">
 <a href="https://github.com/zidhuship/silvex/releases/latest/download/Silvex-1.0-arm64.dmg"><img src="https://img.shields.io/badge/Download-Silvex%201.0-4A63F0?style=for-the-badge&logo=apple&logoColor=white" alt="Download Silvex 1.0"></a>
-<a href="https://buymeacoffee.com/zidhuxd"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-1A1A19?style=for-the-badge&logo=buymeacoffee&logoColor=white" alt="Buy me a coffee"></a>
 </p>
+
+<p align="center"><a href="https://buymeacoffee.com/zidhuxd"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="48" alt="Buy me a coffee"></a></p>
 
 <p align="center"><a href="#quick-start">Quick start</a> · <a href="#will-it-run-on-my-mac">Compatibility</a> · <a href="#picture-settings">Picture</a> · <a href="#controls">Controls</a> · <a href="#shaders">Shaders</a> · <a href="#troubleshooting">Troubleshooting</a> · <a href="https://github.com/zidhuship/silvex/releases">Releases</a></p>
 
@@ -186,4 +187,6 @@ It runs games through [WinMac](https://github.com/Dhwaj1108/WinMac-16GB) by its 
 
 Silvex is an independent project. It is not affiliated with or endorsed by Rockstar Games, Take-Two Interactive, Apple or Microsoft. Trademarks belong to their owners.
 
-<p align="center"><a href="https://buymeacoffee.com/zidhuxd">Buy me a coffee</a> · <a href="https://zidhuxd.com">zidhuxd.com</a></p>
+<p align="center"><a href="https://buymeacoffee.com/zidhuxd"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="48" alt="Buy me a coffee"></a></p>
+
+<p align="center"><a href="https://zidhuxd.com">zidhuxd.com</a></p>
