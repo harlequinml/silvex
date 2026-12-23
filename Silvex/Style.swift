@@ -16,6 +16,7 @@ extension Color {
     static let paper = Color(rgb:0xF5F3EC)
     static let soft = Color(rgb:0xB4B1A7)
     static let signal = Color(rgb:0x5670FF)
+    static let accentBlue = Color(rgb:0x8B9DFF) // signal, light enough for small symbols on charcoal
 }
 
 struct GlassFill<S:InsettableShape>: View {
@@ -105,6 +106,15 @@ extension View {
         let shape = RoundedRectangle(cornerRadius:radius,style:.continuous)
         background(Color.ground,in:shape).background(GlassFill(shape:shape)).foregroundStyle(Color.paper)
     }
+    /// The system's own Liquid Glass, which bends what is behind it. Before macOS 26, a blurred panel with the same rim.
+    @ViewBuilder func liquidGlass(_ radius:CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius:radius,style:.continuous)
+        if #available(macOS 26, *) {
+            glassEffect(.regular.tint(Color.well.opacity(0.35)),in:shape)
+        } else {
+            background(.ultraThinMaterial,in:shape).overlay(shape.strokeBorder(.white.opacity(0.16)))
+        }
+    }
 }
 
 struct PageView<Actions:View,Content:View>: View {
@@ -113,53 +123,75 @@ struct PageView<Actions:View,Content:View>: View {
     @ViewBuilder var actions:Actions
     @ViewBuilder var content:Content
     var body:some View {
-        ScrollView {
-            VStack(alignment:.leading,spacing:0) {
-                HStack(alignment:.center,spacing:10) {
-                    VStack(alignment:.leading,spacing:4) {
-                        Text(title).font(.system(size:34,weight:.bold))
-                        Text(detail).font(.system(size:14)).foregroundStyle(Color.soft)
-                    }
-                    Spacer(minLength:20)
-                    actions
-                }.padding(.bottom,14)
-                content
-            }.frame(maxWidth:780).frame(maxWidth:.infinity).padding(.top,28).padding(.bottom,36)
-        }.scrollIndicators(.never)
-            .mask(LinearGradient(stops:[.init(color:.clear,location:0),.init(color:.black,location:0.03),.init(color:.black,location:0.94),.init(color:.clear,location:1)],startPoint:.top,endPoint:.bottom))
+        VStack(spacing:0) {
+            HStack(alignment:.center,spacing:10) {
+                VStack(alignment:.leading,spacing:3) {
+                    Text(title).font(.system(size:28,weight:.bold))
+                    Text(detail).font(.system(size:13)).foregroundStyle(Color.soft).lineLimit(2).fixedSize(horizontal:false,vertical:true)
+                }
+                Spacer(minLength:20)
+                actions
+            }.padding(.top,52).padding(.bottom,18)
+            Hairline()
+            ScrollView {
+                VStack(alignment:.leading,spacing:0) { content }.padding(.top,6).padding(.bottom,36).padding(.trailing,14)
+            }.padding(.trailing,-14)
+        }.frame(maxWidth:900).frame(maxWidth:.infinity).padding(.horizontal,36)
     }
+}
+
+struct Hairline: View {
+    var body:some View { Rectangle().fill(Color.paper.opacity(0.09)).frame(height:1) }
 }
 
 struct Heading: View {
     let title:String
-    init(_ title:String) { self.title = title }
-    var body:some View { Text(title).font(.system(size:20,weight:.semibold)).padding(.top,26).padding(.bottom,4) }
+    var symbol:String? = nil
+    init(_ title:String,_ symbol:String? = nil) { self.title = title; self.symbol = symbol }
+    var body:some View {
+        HStack(spacing:9) {
+            if let symbol { Image(systemName:symbol).font(.system(size:14,weight:.semibold)).foregroundStyle(Color.accentBlue).frame(width:20) }
+            Text(title).font(.system(size:17,weight:.semibold))
+        }.padding(.top,26).padding(.bottom,6).accessibilityAddTraits(.isHeader)
+    }
 }
 
+/// One setting. `reset` shows a way back when the value differs from what Silvex or the preset would use.
 struct Row<Control:View>: View {
     let title:String
     var detail:String? = nil
+    var reset:(() -> Void)? = nil
     @ViewBuilder var control:Control
     var body:some View {
-        HStack(alignment:.center,spacing:18) {
-            VStack(alignment:.leading,spacing:3) {
-                Text(title).font(.system(size:14,weight:.medium))
-                if let detail { Text(detail).font(.system(size:12)).foregroundStyle(Color.soft).lineLimit(2).truncationMode(.middle).fixedSize(horizontal:false,vertical:true) }
-            }
-            Spacer(minLength:12)
-            HStack(spacing:8) { control }.labelsHidden().fixedSize()
-        }.padding(.vertical,9).frame(minHeight:46)
+        VStack(spacing:0) {
+            HStack(alignment:.center,spacing:18) {
+                VStack(alignment:.leading,spacing:3) {
+                    Text(title).font(.system(size:14,weight:.medium))
+                    if let detail { Text(detail).font(.system(size:12)).foregroundStyle(Color.soft).lineLimit(2).truncationMode(.middle).fixedSize(horizontal:false,vertical:true) }
+                }
+                Spacer(minLength:12)
+                HStack(spacing:8) {
+                    if let reset {
+                        Button(action:reset) { Image(systemName:"arrow.uturn.backward").font(.system(size:11,weight:.bold)).foregroundStyle(Color.accentBlue).frame(width:24,height:24).contentShape(Rectangle()) }
+                            .buttonStyle(.plain).help("Changed by you. Click to undo.").accessibilityLabel("Undo your change to \(title)")
+                    }
+                    control
+                }.labelsHidden().fixedSize()
+            }.padding(.vertical,10).frame(minHeight:50)
+            Hairline().opacity(0.7)
+        }
     }
 }
 
 struct Figure: View {
     let name:String
     let value:String
+    var size:CGFloat = 34
     var body:some View {
         VStack(alignment:.leading,spacing:2) {
-            Text(value).font(.system(size:36,weight:.semibold)).monospacedDigit()
-            Text(name).font(.system(size:12)).foregroundStyle(Color.soft)
-        }.frame(maxWidth:.infinity,alignment:.leading)
+            Text(value).font(.system(size:size,weight:.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            Text(name).font(.system(size:12)).foregroundStyle(Color.soft).lineLimit(1)
+        }.frame(maxWidth:.infinity,alignment:.leading).accessibilityElement(children:.combine)
     }
 }
 
@@ -167,6 +199,27 @@ struct Note: View {
     let text:String
     init(_ text:String) { self.text = text }
     var body:some View { Text(text).font(.system(size:12)).foregroundStyle(Color.soft).fixedSize(horizontal:false,vertical:true).padding(.top,14) }
+}
+
+/// Keys as they look on the keyboard. "W A S D" is four keys, "Shift, Space" is two.
+struct Keycaps: View {
+    let text:String
+    init(_ text:String) { self.text = text }
+    private var keys:[String] {
+        text.components(separatedBy:", ").flatMap { part -> [String] in
+            let words = part.split(separator:" ").map(String.init)
+            return words.allSatisfy { $0.count == 1 } || words.first == "Fn" ? words : [part]
+        }
+    }
+    var body:some View {
+        HStack(spacing:4) {
+            ForEach(keys.indices,id:\.self) { i in
+                let shape = RoundedRectangle(cornerRadius:6,style:.continuous)
+                Text(keys[i]).font(.system(size:12,weight:.medium)).lineLimit(1).padding(.horizontal,7).frame(minWidth:26,minHeight:24)
+                    .background(Color.paper.opacity(0.09),in:shape).overlay(alignment:.bottom) { shape.strokeBorder(Color.paper.opacity(0.16)) }
+            }
+        }.fixedSize().accessibilityElement(children:.ignore).accessibilityLabel(text)
+    }
 }
 
 // The maker's signature.

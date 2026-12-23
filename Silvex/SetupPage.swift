@@ -10,10 +10,12 @@ struct SetupPage: View {
     var body: some View {
         let linked = store.game?.linked == true
         let saves = store.game?.saves ?? ""
+        let modern = store.modernEngine
         return PageView(title:"Setup",detail:linked ? "This game uses its own launcher." : store.needsEngine ? "Silvex needs the WinMac engine to run games. Follow the steps to get it." : "Updates keep your games and saves.") {
             Text(store.diskSpace).font(.system(size:13)).foregroundStyle(Color.soft)
         } content: {
             if store.needsEngine { EngineSteps(store:store) } else {
+                Heading("Engine","cpu.fill")
                 if let item = store.requirement, !linked {
                     entry(item.title,item == .toolkit ? (store.toolkit?.lastPathComponent ?? item.help) : item.help) {
                         Button(item == .tools || item == .rosetta ? "Install" : "Open Page") { store.openRequirement(item) }
@@ -22,22 +24,23 @@ struct SetupPage: View {
                             .disabled(item == .toolkit && store.toolkit == nil)
                     }.disabled(store.locked)
                 }
-                entry("Engine",linked ? "Existing launcher · restricted file access · network blocked" :
-                        (store.needsPerformanceUpdate ? "Optional update for 1% lows and 30 / 40 FPS pacing." : store.needsAudioUpdate ? "Update available for smoother audio." : store.needsSmoothUpdate ? "Update available for 60 Hz frame generation." : store.outdated ? "A new engine is ready: the game's full picture, 2x to 4x frame generation and any frame rate." : store.library.engine)) {
+                entry("Engine",linked ? "Existing launcher, with restricted file access and no network" :
+                        (store.needsPerformanceUpdate ? "Optional update for 1% lows and 30 / 40 FPS pacing." : store.needsAudioUpdate ? "Update available for smoother audio." : store.needsSmoothUpdate ? "Update available for 60 Hz frame generation." : store.needsSteadyUpdate ? "Update available for steadier frames and less memory." : store.engineUpdate != nil ? "A newer build is ready, with better water. It takes about a minute." : store.outdated ? "A new engine is ready: the game's full picture, 2x to 4x frame generation and any frame rate." : store.library.engine)) {
                     if !linked {
                         if store.requirement == nil {
-                            if store.outdated {
+                            if store.outdated || store.engineUpdate != nil {
                                 Button("Update Engine") { store.install(play:false) }
                             } else if store.managed {
-                                Button(store.needsMetalUpdate || store.needsPerformanceUpdate || store.needsAudioUpdate || store.needsSmoothUpdate || !store.enhanced ? "Update WinMac" : "Repair") { store.install(play:false) }
+                                Button(store.needsMetalUpdate || store.needsPerformanceUpdate || store.needsAudioUpdate || store.needsSmoothUpdate || store.needsSteadyUpdate || !store.enhanced ? "Update WinMac" : "Repair") { store.install(play:false) }
                             }
                         }
                         Button("Choose Folder") { store.chooseEngine() }
                     }
                     if !store.needsMetalUpdate { Button("Check Setup") { store.launch(check:true) } }
                 }.disabled(store.locked)
+                Heading("Game and saves","externaldrive.fill")
             }
-            entry(store.game?.name ?? "Local game",linked ? "Linked game · source unverified" :
+            entry(store.game?.name ?? "Local game",linked ? "Linked game from an unverified source" :
                 (store.game?.path ?? "Choose your own game folder or .exe.")) {
                 if linked {
                     Text("Ask first").font(.system(size:12)).foregroundStyle(Color.soft); Toggle("Ask before play",isOn:Binding(
@@ -50,9 +53,9 @@ struct SetupPage: View {
                 if store.game != nil && !linked { Button("Locate…") { store.locate() }; Button("Remove") { store.remove() } }
                 Button("Add Game") { store.add() }
             }.disabled(store.locked)
-            entry("Save backup",saves.isEmpty ? "Choose only the save folder for the selected game." : saves) {
-                if !saves.isEmpty {
-                    Text("Before playing").font(.system(size:12)).foregroundStyle(Color.soft); Toggle("Before play",isOn:Binding(get:{store.game?.automaticBackup == true},
+            entry("Saves",store.game == nil ? "You do not need any saves to play." : modern ? (store.hasSaves ? "Kept by Silvex for every game." : "None yet. The game makes its first save as you play.") : saves.isEmpty ? "You can play without choosing one. It is only for backups." : saves) {
+                if modern ? store.game != nil : !saves.isEmpty {
+                    Text("Back up before playing").font(.system(size:12)).foregroundStyle(Color.soft); Toggle("Before play",isOn:Binding(get:{store.game?.automaticBackup == true},
                          set:{flag in store.library.edit { $0.automaticBackup = flag }})).toggleStyle(.switch)
                         .help("Save up to ten verified local copies. Originals are left in place.")
                     Button("Show backups") {
@@ -60,9 +63,10 @@ struct SetupPage: View {
                         NSWorkspace.shared.open(FileManager.default.fileExists(atPath:folder.path) ? folder : Library.directory)
                     }
                 }
-                Button("Choose Saves") { store.chooseSaves() }.disabled(store.game == nil)
-                Button("Back Up…") { store.backup() }.disabled(saves.isEmpty)
+                if modern { Button("Show in Finder") { store.showSaves() } } else { Button("Choose Saves") { store.chooseSaves() }.disabled(store.game == nil) }
+                Button("Back Up…") { store.backup() }.disabled(!store.hasSaves)
             }.disabled(store.locked)
+            Heading("About","info.circle.fill")
             entry("Silvex \(Dashboard.version)","Build \(Dashboard.build). New versions are listed on GitHub.") {
                 Button("See Releases") { Links.open(Links.releases) }
             }
@@ -91,7 +95,7 @@ private struct EngineSteps: View {
         let ready = store.absent?.isEmpty == true
         let steps = Installer.steps(packed:store.packed)
         let need = store.packed ? "about a minute and 2 GB." : "about an hour and 15 GB."
-        Heading("Get the engine")
+        Heading("Get the engine","cpu.fill")
         ForEach(Array(steps.enumerated()),id:\.element) { index,item in
             let done = store.absent.map { !$0.contains(item) } ?? false
             step(index+1,done:done,item.name,store.absent == nil ? "Checking…" : done ? (item == .toolkit ? store.toolkit?.lastPathComponent ?? "Ready" : "Ready") : item.help) {
@@ -109,7 +113,7 @@ private struct EngineSteps: View {
         Row(title:"Already have WinMac?",detail:"Choose the patched WinMac-16GB folder on this Mac.") {
             Button("Choose Folder") { store.chooseEngine() }.glassButton()
         }.padding(.leading,40).disabled(store.locked)
-        Heading("Your game")
+        Heading("Your game","externaldrive.fill")
             .onAppear { store.checkSteps() }
             .onReceive(clock) { _ in store.checkSteps() }
     }

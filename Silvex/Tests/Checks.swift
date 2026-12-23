@@ -83,7 +83,7 @@ import Foundation
         try fm.setAttributes([.posixPermissions:0o700],ofItemAtPath:runner.path)
         // Emit a split FPS line via a harmless stand-in. It never executes the .exe.
         let stub = """
-        [[ "$#" == 2 && "$1" == [1-9] && -f "$2" ]] || exit 99
+        [[ "$#" == 2 && ( "$1" == [1-9] || "$1" == 10 ) && -f "$2" ]] || exit 99
         [[ "$WINMAC_MOUSE_SENS" == 1.5 && "$WINMAC_METAL_FPS_OVERLAY" == 0 ]] || exit 98
         printf 'line one\nFPS_SAM'
         printf 'PLE t=55.0 duration=5 real=80 generated=60 queue=6 built=14\n'
@@ -132,10 +132,10 @@ import Foundation
         lib.games.append(Game(name:"Linked",path:script.path,linkedHash:pinned))
         lib.selected=lib.games.last!.id
         lib.waitForShaders = true
-        for n in 1...9 {
+        for n in 1...10 {
             lib.choose(n)
             let job = try Job.make(lib,check:false,bundle:kit)
-            precondition(job.arguments == ["--silvex",String(n < 6 ? n : [3,4,5,5][n-6])])
+            precondition(job.arguments == ["--silvex",String(n < 6 ? n : [3,4,5,5,3][n-6])])
             precondition(job.environment["SILVEX_FULLSCREEN"] == nil)
             precondition(job.environment["WINMAC_METAL_FPS_OVERLAY"] == "1")
             precondition(job.environment["WINMAC_METAL_CACHE"] == nil)
@@ -169,7 +169,7 @@ import Foundation
         try Data("Changed".utf8).write(to:script)
         reject { _ = try Job.make(lib,check:true,bundle:kit) }
         lib.removeCurrent()
-        precondition(lib.games.count == 1 && lib.current?.path == exe.path && lib.preset.id == 9)
+        precondition(lib.games.count == 1 && lib.current?.path == exe.path && lib.preset.id == 10)
         lib.removeCurrent()
         precondition(lib.current == nil && fm.fileExists(atPath:exe.path))
         precondition(Sample.read("FPS_SAMPLE duration=0 real=1 generated=0") == nil)
@@ -299,6 +299,9 @@ import Foundation
         precondition(!Installer.hasSmoothUpdate(at:backend))
         try Data().write(to:backend.appendingPathComponent(".silvex-smooth"))
         precondition(Installer.hasSmoothUpdate(at:backend) && Installer.stage("SX_STEP Adding 60 Hz frame generation") != nil)
+        precondition(!Installer.hasSteadyUpdate(at:backend) && Installer.stage("SX_STEP Updating the engine source") != nil)
+        try Data().write(to:backend.appendingPathComponent(".silvex-steady"))
+        precondition(Installer.hasSteadyUpdate(at:backend))
         migrated.games.append(Game(name:"Other",path:"other.exe",preset:1))
         migrated.selected = migrated.games.last!.id
         precondition(migrated.graphics.output == .hd)
@@ -345,15 +348,61 @@ import Foundation
         precondition(Graphics(preset:4).lighter.percent == 70)
         var autosave = Game(name:"Example",path:exe.path,saves:saves.path)
         try fm.removeItem(at:saves.appendingPathComponent("link"))
-        let copy = try SaveCopy.automatic(autosave,root:base)
+        let copy = try SaveCopy.automatic(autosave,root:base)!
         precondition(fm.contentsEqual(atPath:save.path,andPath:copy.appendingPathComponent("slot 01/example.sav").path))
         autosave.saves = base.path
         reject { _ = try SaveCopy.automatic(autosave,root:base) }
-        print("PASS · performance suggestions, measured FPS, shader resets, mapping, automatic backups")
+        // A game without saves, or with a folder that is gone, still plays.
+        let none = base.appendingPathComponent("No saves yet")
+        autosave.saves = none.path
+        precondition(try! SaveCopy.automatic(autosave,root:base) == nil)
+        try fm.createDirectory(at:none.appendingPathComponent("7952987A/temp"),withIntermediateDirectories:true)
+        precondition(try! SaveCopy.automatic(autosave,root:base) == nil)
+        precondition(try! SaveCopy.automatic(Game(name:"New",path:exe.path),source:none,root:base) == nil)
+        do { _ = try SaveCopy.backup(from:none,into:base); preconditionFailure() } catch { precondition(error is NothingToBackUp) }
+        let kept = try SaveCopy.automatic(Game(name:"New",path:exe.path),source:saves,root:base)!
+        precondition(fm.contentsEqual(atPath:save.path,andPath:kept.appendingPathComponent("slot 01/example.sav").path))
+        print("PASS · performance suggestions, measured FPS, shader resets, mapping, automatic backups, playing without saves")
+        // Automatic stays until the player changes something, and comes back when asked.
+        var auto = Library(games:[Game(name:"A",path:exe.path),Game(name:"B",path:exe.path)])
+        auto.selected = auto.games[1].id
+        precondition(!auto.automatic)
+        auto.automatic = true
+        precondition(auto.automatic && auto.graphics == auto.suggestedGraphics && auto.games[0].automatic == nil)
+        auto.graphics.water = 2
+        precondition(!auto.automatic && auto.graphics.environment["SILVEX_WATER"] == "2" && auto.graphics.custom)
+        auto.automatic = true
+        precondition(auto.graphics.water == nil && auto.graphics.environment["SILVEX_WATER"] == nil)
+        auto.games[1].graphics = Graphics(preset:9)
+        auto.games[1].automatic = true
+        auto.selected = auto.games[0].id
+        auto.refreshAutomatic()
+        precondition(auto.selected == auto.games[0].id && auto.games[1].graphics?.preset == Graphics.auto().preset && auto.games[0].automatic == nil)
+        let again = try JSONDecoder().decode(Library.self,from:JSONEncoder().encode(auto))
+        precondition(again.games[1].automatic == true)
+        var world = Graphics(preset:7)
+        precondition(world.viewPercent == 50 && world.trafficPercent == 35 && world.waterLevel == 0 && Graphics(preset:8).waterLevel == 1 && Graphics(preset:9).waterLevel == 2)
+        world.crowds = 80; world.viewDistance = 500
+        precondition(world.environment["SILVEX_CROWD"] == "80" && world.environment["SILVEX_DRAW"] == "150" && world.environment["SILVEX_TRAFFIC"] == nil)
+        precondition(Graphics(preset:7).resolvedRate(fanless:true) == 20 && Graphics(preset:7).resolvedRate(fanless:false) == nil)
+        var look = Graphics(preset:7)
+        precondition(!look.touched && look.environment.keys.allSatisfy { !["SILVEX_FG_METHOD","SILVEX_STEADY_EDGES","SILVEX_PLANTS"].contains($0) })
+        look.method = .fast; look.steadyEdges = false; look.heatHaze = false; look.richPlants = true
+        let sent = look.environment
+        precondition(look.custom && sent["SILVEX_FG_METHOD"] == "fast" && sent["SILVEX_STEADY_EDGES"] == "0" && sent["SILVEX_HEAT_HAZE"] == "0" && sent["SILVEX_PLANTS"] == "1" && sent["SILVEX_SMOOTH_LIGHT"] == nil)
+        look.generate(1)
+        let back = try JSONDecoder().decode(Graphics.self,from:JSONEncoder().encode(look))
+        precondition(look.environment["SILVEX_FG_METHOD"] == nil && back == look)
+        var log = PlayLog()
+        log.add(Sample(real:20,total:40,duration:10,time:1)); log.add(Sample(real:10,total:20,duration:10,time:2))
+        precondition(log.seconds == 20 && log.rendered == 15 && log.shown == 30 && PlayLog.length(3720) == "1 h 2 min")
+        print("PASS · automatic graphics with overrides, water, world and the last session")
     }
 
     @MainActor static func performanceTests(_ base:URL) throws {
-        precondition(Preset.visible.map(\.id) == [6,7,8,9] && Preset.visible.map(\.position) == [1,2,3,4])
+        precondition(Preset.visible.map(\.id) == [6,7,8,10,9] && Preset.visible.map(\.position) == [1,2,3,4,5])
+        let low = Graphics(preset:10)
+        precondition(!low.custom && !low.fg && low.output == .hd && low.render == "768 × 432" && low.resolvedRate(fanless:false) == 30 && low.viewPercent == 40)
         let game = Game(name:"game_scarlett_master",path:"original.exe",preset:2)
         precondition(game.homeTitle == "GTA VI" && game.name == "game_scarlett_master")
         precondition(Game(name:"game scarlett master",path:"a.exe").homeTitle == "GTA VI" && Game(name:"Another game",path:"a.exe").homeTitle == "Another game")

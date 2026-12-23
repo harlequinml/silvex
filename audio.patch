@@ -80,7 +80,7 @@ index d34eb5f..950b37c 100644
              tracing::info!(
 diff --git a/tools/macos/patches/coreaudio-output-cushion.patch b/tools/macos/patches/coreaudio-output-cushion.patch
 new file mode 100644
-index 0000000..08e2fea
+index 0000000..b88a821
 --- /dev/null
 +++ b/tools/macos/patches/coreaudio-output-cushion.patch
 @@ -0,0 +1,323 @@
@@ -409,7 +409,7 @@ index 0000000..08e2fea
 +         *params->pos *= stream->fmt->nBlockAlign;
 diff --git a/tools/macos/patches/ntdll-timed-wait-yield.patch b/tools/macos/patches/ntdll-timed-wait-yield.patch
 new file mode 100644
-index 0000000..6be98ec
+index 0000000..dc51d02
 --- /dev/null
 +++ b/tools/macos/patches/ntdll-timed-wait-yield.patch
 @@ -0,0 +1,72 @@

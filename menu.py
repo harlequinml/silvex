@@ -10,11 +10,12 @@ import tty
 INK, CARD, WHITE, SOFT, MUTED = 233, 235, 231, 253, 248
 # Silver, with one ember accent.
 AQUA, PEACH, PINK, VIOLET = 209, 216, 255, 252
-# Public shortcuts 1–4. The app preserves old IDs internally.
+# Public shortcuts 1–5. The app preserves old IDs internally.
 PRESETS = (
     ("Native 40",   "768×432",  40, "Ultra Low", "Temporal", "OFF", 250),
     ("Smooth",      "960×544",  50, "Low",       "Temporal", "ON",  AQUA),
     ("Quality",     "1152×656", 60, "High",      "Temporal", "ON",  VIOLET),
+    ("Low Memory",  "768×432",  60, "Ultra Low", "Temporal", "OFF", 180),
     ("Detail",      "1440×816", 75, "High",      "Temporal", "ON",  PINK),
 )
 TITLE = (
@@ -34,12 +35,14 @@ TIPS = (
     "No generated frames, lighter traffic",
     "60 Hz frame generation, for 16 GB Macs",
     "Full shadows, 60 Hz frame generation",
+    "720p picture and fewer textures, if a Mac swaps",
     "For Max and Ultra chips with 32 GB",
 )
 SHORT_TIPS = (
     "No generated frames",
     "60 Hz frame generation",
     "Full shadows, FG on",
+    "720p, fewer textures",
     "For Max and Ultra chips",
 )
 HELP = (
@@ -170,11 +173,11 @@ def layout(cols, rows, selected=0, help_page=False, preview=False, local=False, 
         lines.append([])
     action = "Preview" if preview else "Launch"
     if width >= 59:
-        lines.append([span("1–4 / ↑↓", AQUA, INK, True), span("  Select    "), span("RETURN", AQUA, INK, True),
+        lines.append([span("1–5 / ↑↓", AQUA, INK, True), span("  Select    "), span("RETURN", AQUA, INK, True),
                       span(f"  {action}    "), span("K", AQUA, INK, True), span("  Keys    "),
                       span("ESC", AQUA, INK, True), span("  Exit")])
     else:
-        hint = f"1–4 Pick  ↵ {action}  K Keys"
+        hint = f"1–5 Pick  ↵ {action}  K Keys"
         if width >= 37:
             hint += "  Esc Exit"
         lines.append([span(hint, AQUA, INK, True)])
@@ -276,7 +279,7 @@ def choose(preview, local):
             if key in COMMANDS:
                 step = COMMANDS[key]
                 selected = (selected - 1 + step) % len(PRESETS) + 1 if selected else (1 if step > 0 else len(PRESETS))
-            elif key in (b"1", b"2", b"3", b"4"):
+            elif key in (b"1", b"2", b"3", b"4", b"5"):
                 selected = int(key)
             elif key in (b"K", b"k"):
                 help_page = True
@@ -289,7 +292,7 @@ def choose(preview, local):
                     return selected
             else:
                 selected = 0
-                message = "Select a number from 1 to 4"
+                message = "Select a number from 1 to 5"
     finally:
         termios.tcsetattr(0, termios.TCSADRAIN, attrs)
         output(ESC + "0m" + ESC + "?25h" + ESC + "?1049l")

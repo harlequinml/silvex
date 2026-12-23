@@ -400,10 +400,10 @@ index a21bc9a..8ab40a3 100644
          // the spectrum of a real signal: the upper half mirrors the lower (Nyquist bin stays 0)
          for bin in 1..B {
 diff --git a/tools/macos/metal-bridge.sh b/tools/macos/metal-bridge.sh
-index 1e9b649..f183575 100755
+index 6af260a..40ee6fd 100755
 --- a/tools/macos/metal-bridge.sh
 +++ b/tools/macos/metal-bridge.sh
-@@ -628,6 +628,12 @@ static CGSize fit_layer(void)
+@@ -633,6 +633,12 @@ static CGSize fit_layer(void)
          static int forced_w = -1, forced_h;
          if (forced_w < 0) { forced_w = 0; const char *e = getenv("WINMAC_METAL_DRAWABLE"); int w, h; if (e && sscanf(e, "%dx%d", &w, &h) == 2 && w > 0 && h > 0) { forced_w = w; forced_h = h; } }
          if (forced_w > 0) pixels = CGSizeMake(forced_w, forced_h);
@@ -416,7 +416,7 @@ index 1e9b649..f183575 100755
          if (pixels.width >= 1 && pixels.height >= 1 && !CGSizeEqualToSize(pixels, layer.drawableSize))
              layer.drawableSize = pixels;
          size = layer.drawableSize;
-@@ -1168,6 +1174,8 @@ static uint8_t hud_char_code(char ch)
+@@ -1173,6 +1179,8 @@ static uint8_t hud_char_code(char ch)
  // presents at beside the title's). Written and read on the presenting thread.
  static u64 fg_shown_ts[64];
  static unsigned fg_shown_head;
@@ -425,7 +425,7 @@ index 1e9b649..f183575 100755
  static void fg_note_shown(void)
  {
      fg_shown_ts[fg_shown_head++ & 63] = now_ns();
-@@ -1210,7 +1218,7 @@ static void fill_fps_hud(struct fps_hud_uniform *hud, float target_w, float targ
+@@ -1215,7 +1223,7 @@ static void fill_fps_hud(struct fps_hud_uniform *hud, float target_w, float targ
              // The pictures shown in the same stretch: the title's and the ones frame generation made between them.
              int made = 0;
              for (int i = 0; i < 64; i++) if (fg_shown_ts[i] > oldest && fg_shown_ts[i] <= now) made++;
@@ -434,7 +434,7 @@ index 1e9b649..f183575 100755
              last_update = now;
          }
      }
-@@ -2145,6 +2153,533 @@ static void frame_levels(id<MTLCommandBuffer> commands, id<MTLTexture> plane)
+@@ -2150,6 +2158,553 @@ static void frame_levels(id<MTLCommandBuffer> commands, id<MTLTexture> plane)
  
  // `pipes_left` and `pipes_done`: the PE side's pipeline queue, for the counter's shader rows.
  struct present_args { u64 frame, refit, texture, overlay, ok, width, height, cpu_ns, waited_ns, pipes_left, pipes_done; };
@@ -458,6 +458,7 @@ index 1e9b649..f183575 100755
 +static double sm_interval = 1.0 / 30.0;
 +static struct fps_hud_uniform sm_hud;
 +static int sm_hud_on;
++static dispatch_semaphore_t sm_fresh; // signalled for each finished picture
 +static _Atomic int sm_active, sm_playing; // sm_playing: the last picture was of the 3D world
 +static id<MTLRenderPipelineState> sm_pso, sm_field_pso, sm_median_pso;
 +
@@ -481,6 +482,21 @@ index 1e9b649..f183575 100755
 +            fprintf(stderr, "winmac_metal: Silvex full screen %s (SILVEX_GAME_MODE=1)\n",
 +                    window.styleMask & NSWindowStyleMaskFullScreen ? "on" : "refused");
 +        });
++    });
++}
++
++// SILVEX_TITLE: the name in the title bar, in place of the one the title gives its own window.
++static void pr_title(void)
++{
++    static int left = 120;
++    const char *title;
++    // Twice: at the first picture, and once more after the title has finished setting its window up.
++    if (left == 0 || (left-- != 120 && left != 0) || !(title = getenv("SILVEX_TITLE")) || !*title) return;
++    NSString *name = [NSString stringWithUTF8String:title];
++    if (!name) return;
++    dispatch_async(dispatch_get_main_queue(), ^{
++        NSView *view = (__bridge NSView *)metal_view;
++        if ([view isKindOfClass:[NSView class]]) view.window.title = name;
 +    });
 +}
 +
@@ -637,20 +653,40 @@ index 1e9b649..f183575 100755
 +    const char *e = getenv("SILVEX_FG60_HZ");
 +    if (e && atof(e) >= 30.0 && atof(e) <= 240.0) hz = atof(e);
 +    const double period = 1.0 / hz;
++    // The refresh does not wait. The class above still leaves this thread behind the game's when every core is busy,
++    // so it also asks for the little time it needs, within half a refresh.
++    mach_timebase_info_data_t base;
++    mach_timebase_info(&base);
++    double ticks = 1e9 * base.denom / base.numer;
++    thread_time_constraint_policy_data_t exact = {
++        .period = (uint32_t)(period * ticks), .computation = (uint32_t)(0.0015 * ticks),
++        .constraint = (uint32_t)(period * 0.5 * ticks), .preemptible = 1 };
++    thread_policy_set(pthread_mach_thread_np(pthread_self()), THREAD_TIME_CONSTRAINT_POLICY, (thread_policy_t)&exact,
++                      THREAD_TIME_CONSTRAINT_POLICY_COUNT);
 +    id<MTLTexture> field[2] = { nil, nil };
-+    double clock = 0, position = 0;
++    double clock = 0, position = 0, drawn = 0;
 +    int running = 0;
 +    u64 shown_seq = 0; // the last real picture that is on the display itself
 +    for (;;) @autoreleasepool {
 +        if (!atomic_load(&sm_active)) { running = 0; shown_seq = 0; usleep(20000); continue; }
++        while (!dispatch_semaphore_wait(sm_fresh, DISPATCH_TIME_NOW)) {} // before sm_newest is read, so none is missed
 +        os_unfair_lock_lock(&sm_lock);
 +        u64 newest = sm_newest;
 +        os_unfair_lock_unlock(&sm_lock);
 +        // Nothing to make: before the first picture, or the newest is already shown.
-+        if (!newest || shown_seq == newest) { usleep(2000); continue; }
++        if (!newest || shown_seq == newest) {
++            dispatch_semaphore_wait(sm_fresh, dispatch_time(DISPATCH_TIME_NOW, 50 * NSEC_PER_MSEC));
++            continue;
++        }
 +        id<CAMetalDrawable> drawable = [layer nextDrawable];
 +        if (!drawable) { usleep(4000); continue; }
++        // The refresh paces this loop, as nextDrawable waits for it. With the window covered or the display off there
++        // is none, and hundreds of pictures a second would be made for nobody.
++        double least = 0.75 / fmax(hz, pr_screen_hz);
++        double early = drawn + least - (double)now_ns() * 1e-9;
++        if (early > 0 && early <= least) usleep((useconds_t)(early * 1e6));
 +        double now = (double)now_ns() * 1e-9, before = clock;
++        drawn = now;
 +        if (!running || fabs(now - clock - period) > 3 * period) clock = now;
 +        else {
 +            // Whole refreshes went by, whatever moment this thread was let through at.
@@ -790,8 +826,27 @@ index 1e9b649..f183575 100755
 +    if (rate == 0 || !atomic_load(&sm_playing)) return 0;
 +    u64 now = now_ns(), period = (u64)(1e9 / rate), slept = 0;
 +    if (now < next && next - now <= period) {
++        // An ordinary thread's sleep ends up to 8 ms late while the game keeps every core busy, and one that spins
++        // to be exact is put behind the others and ends later still. Asking for a time constraint for the length of
++        // the sleep ends it within 0.1 ms. The thread is an ordinary one again before the game has it back.
++        static double ticks;
++        if (ticks == 0) {
++            mach_timebase_info_data_t base;
++            mach_timebase_info(&base);
++            ticks = (double)base.denom / base.numer;
++        }
++        thread_t self = pthread_mach_thread_np(pthread_self());
++        thread_time_constraint_policy_data_t exact = {
++            .period = (uint32_t)(period * ticks), .computation = (uint32_t)(500000 * ticks),
++            .constraint = (uint32_t)(2000000 * ticks), .preemptible = 1 };
++        int held = thread_policy_set(self, THREAD_TIME_CONSTRAINT_POLICY, (thread_policy_t)&exact,
++                                     THREAD_TIME_CONSTRAINT_POLICY_COUNT) == KERN_SUCCESS;
 +        struct timespec ts = { 0, (long)(next - now) };
 +        nanosleep(&ts, NULL);
++        if (held) {
++            thread_standard_policy_data_t plain;
++            thread_policy_set(self, THREAD_STANDARD_POLICY, (thread_policy_t)&plain, THREAD_STANDARD_POLICY_COUNT);
++        }
 +        slept = now_ns() - now;
 +        next += period;
 +    } else next = now + period;
@@ -816,6 +871,7 @@ index 1e9b649..f183575 100755
 +        d.fragmentFunction = [lib newFunctionWithName:@"sm_median"];
 +        sm_median_pso = sm_field_pso ? [device newRenderPipelineStateWithDescriptor:d error:&e] : nil;
 +        pthread_t thread;
++        sm_fresh = dispatch_semaphore_create(0);
 +        ok = sm_median_pso && !pthread_create(&thread, NULL, sm_thread, NULL);
 +        fg_counts_all = ok;
 +        if (ok) { pthread_detach(thread); fprintf(stderr, "winmac_metal: Silvex display thread active (SILVEX_FG60=1)\n"); }
@@ -863,6 +919,13 @@ index 1e9b649..f183575 100755
 +    os_unfair_lock_unlock(&sm_lock);
 +
 +    s->color = sm_texture(s->color, src.width, src.height, MTLPixelFormatBGRA8Unorm, MTLTextureUsageShaderRead | MTLTextureUsageRenderTarget);
++    if (!s->color) { // out of memory: leave this picture out, not the game
++        os_unfair_lock_lock(&sm_lock);
++        s->state = 0;
++        sm_dropped++;
++        os_unfair_lock_unlock(&sm_lock);
++        return;
++    }
 +    s->motion = moving ? sm_texture(s->motion, sw, sh, fg_motion_snap.pixelFormat, MTLTextureUsageShaderRead) : s->motion;
 +    moving = moving && s->motion;
 +    s->has_motion = moving;
@@ -912,6 +975,7 @@ index 1e9b649..f183575 100755
 +            sm_newest_ns = now;
 +        }
 +        os_unfair_lock_unlock(&sm_lock);
++        if (!failed) dispatch_semaphore_signal(sm_fresh);
 +        if (failed) {
 +            static _Atomic u64 said;
 +            if (atomic_fetch_add(&said, 1) < 4)
@@ -921,58 +985,23 @@ index 1e9b649..f183575 100755
 +    [cb commit];
 +}
 +
-+// One line a second for Silvex's live charts: real and made frames.
-+static void pr_fps_report(struct present_args *a)
-+{
-+    static u64 since, real_count, prev_tick, peak;
-+    static unsigned generated_start;
-+    // Collect one interval per submitted real frame. A long second
-+    // with >512 presents has no interval list, never a partial one.
-+    static uint32_t pr_us[512];
-+    u64 tick = now_ns();
-+    if (since) {
-+        if (real_count < 512) {
-+            u64 us = (tick - prev_tick + 500) / 1000;
-+            pr_us[real_count] = us > UINT32_MAX ? UINT32_MAX : (uint32_t)us;
-+        }
-+        real_count++;
-+        if (tick - prev_tick > peak) peak = tick - prev_tick;
-+        if (tick - since >= 1000000000ull) {
-+            char list[512*11+1] = "";
-+            size_t used = 0;
-+            if (real_count <= 512) {
-+                for (unsigned i=0; i<real_count; i++) {
-+                    int n = snprintf(list+used, sizeof(list)-used, "%s%u", i ? "," : "", pr_us[i]);
-+                    if (n <= 0 || (size_t)n >= sizeof(list)-used) { list[0] = 0; break; }
-+                    used += (size_t)n;
-+                }
-+            }
-+            unsigned made = fg_shown_head - generated_start;
+ #include <stdarg.h>
+ // Silvex's samples are written by a queue of their own. The app reads them through a pipe, and a pipe nobody
+ // empties makes the writer wait. That must never be the thread that presents, which also holds submit_lock.
+@@ -2204,6 +2759,7 @@ static void pr_fps_report(struct present_args *a)
+                 }
+             }
+             unsigned made = fg_shown_head - generated_start;
 +            if (fg_counts_all) made = made > real_count ? made - (unsigned)real_count : 0;
-+            fprintf(stderr, "FPS_SAMPLE t=%.6f duration=%.6f real=%llu generated=%u queue=%llu built=%llu max_ms=%.2f us=%s\n",
-+                    (double)tick/1e9, (double)(tick-since)/1e9, (unsigned long long)real_count,
-+                    made, (unsigned long long)a->pipes_left,
-+                    (unsigned long long)a->pipes_done, (double)peak/1e6, list);
-+            fflush(stderr);
-+            since = 0;
-+        }
-+    }
-+    if (!since) {
-+        since = tick;
-+        real_count = peak = 0;
-+        generated_start = fg_shown_head;
-+    }
-+    prev_tick = tick;
-+}
-+
- static NTSTATUS present(void *p)
- {
-     if (tl_on()) { os_unfair_lock_lock(&tl_lock); double nowt = tl_now();
-@@ -2175,6 +2710,26 @@ static NTSTATUS present(void *p)
+             pr_log("FPS_SAMPLE t=%.6f duration=%.6f real=%llu generated=%u queue=%llu built=%llu max_ms=%.2f us=%s\n",
+                    (double)tick/1e9, (double)(tick-since)/1e9, (unsigned long long)real_count,
+                    made, (unsigned long long)a->pipes_left,
+@@ -2248,6 +2804,27 @@ static NTSTATUS present(void *p)
          if (a->refit) fit_layer();
          u64 asked = now_ns();
          mfx_fg_init();
 +        pr_game_mode();
++        pr_title();
 +        // Silvex: the display thread shows the pictures; this one only hands them over.
 +        if (sm_wanted()) {
 +            id<MTLRenderPipelineState> copy = mfx_fg_enabled && mfx_fg_ok && a->texture ? make_present_pipeline() : nil;
@@ -995,7 +1024,7 @@ index 1e9b649..f183575 100755
          int want_fg = (mfx_fg_enabled && mfx_fg_ok && a->texture
                         && atomic_load_explicit(&fg_snap_valid, memory_order_acquire)
                         && atomic_load_explicit(&fg_prev_ready, memory_order_acquire));
-@@ -2382,6 +2937,7 @@ static NTSTATUS present(void *p)
+@@ -2455,6 +3032,7 @@ static NTSTATUS present(void *p)
                                          atomic_fetch_add(gpu_word, cb_ns);
                                      }
                                  }];
@@ -1003,57 +1032,11 @@ index 1e9b649..f183575 100755
                                  [cb_interp presentDrawable:drawable_interp];
                                  [cb_interp commit];
                                  fg_note_shown();
-@@ -2494,51 +3050,14 @@ static NTSTATUS present(void *p)
-             pr_minimum = rate && !strcmp(rate, "30") ? 1.0/30.0 :
-                          rate && !strcmp(rate, "40") ? 1.0/40.0 : 0.0;
-         }
+@@ -2571,6 +3149,7 @@ static NTSTATUS present(void *p)
+         // 1/40 s becomes 1/30 s and holds the game to 30. Then its own limit of 40 is enough.
+         double pr_steps = pr_screen_hz * pr_minimum;
+         int pr_fits = pr_steps > 0 && ceil(pr_steps - 0.01) <= pr_steps * 1.1;
 +        sm_note_display(drawable, a->frame, 0);
          if (fg_paced_real) [commands presentDrawable:drawable afterMinimumDuration:fg_pace_dt];
-         else if (pr_minimum > 0) [commands presentDrawable:drawable afterMinimumDuration:pr_minimum];
+         else if (pr_fits) [commands presentDrawable:drawable afterMinimumDuration:pr_minimum];
          else [commands presentDrawable:drawable];
-         [commands commit];
-         // Count submitted real and intermediate frames independently of HUD visibility.
-         // The first present is the time origin, not part of the first interval.
--        if (report_queue) {
--            static u64 since, real_count, prev_tick, peak;
--            static unsigned generated_start;
--            // Collect one interval per submitted real frame. A long second
--            // with >512 presents has no interval list, never a partial one.
--            static uint32_t pr_us[512];
--            u64 tick = now_ns();
--            if (since) {
--                if (real_count < 512) {
--                    u64 us = (tick - prev_tick + 500) / 1000;
--                    pr_us[real_count] = us > UINT32_MAX ? UINT32_MAX : (uint32_t)us;
--                }
--                real_count++;
--                if (tick - prev_tick > peak) peak = tick - prev_tick;
--                if (tick - since >= 1000000000ull) {
--                    char list[512*11+1] = "";
--                    size_t used = 0;
--                    if (real_count <= 512) {
--                        for (unsigned i=0; i<real_count; i++) {
--                            int n = snprintf(list+used, sizeof(list)-used, "%s%u", i ? "," : "", pr_us[i]);
--                            if (n <= 0 || (size_t)n >= sizeof(list)-used) { list[0] = 0; break; }
--                            used += (size_t)n;
--                        }
--                    }
--                    fprintf(stderr, "FPS_SAMPLE t=%.6f duration=%.6f real=%llu generated=%u queue=%llu built=%llu max_ms=%.2f us=%s\n",
--                            (double)tick/1e9, (double)(tick-since)/1e9, (unsigned long long)real_count,
--                            fg_shown_head-generated_start, (unsigned long long)a->pipes_left,
--                            (unsigned long long)a->pipes_done, (double)peak/1e6, list);
--                    fflush(stderr);
--                    since = 0;
--                }
--            }
--            if (!since) {
--                since = tick;
--                real_count = peak = 0;
--                generated_start = fg_shown_head;
--            }
--            prev_tick = tick;
--        }
-+        if (report_queue) pr_fps_report(a);
-         if (lv_frame) cap_present(lv_next - 1);
-         pthread_mutex_unlock(&submit_lock);
-         a->width = target.width;

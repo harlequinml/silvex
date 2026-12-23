@@ -48,7 +48,7 @@ struct PerformanceView: View {
             Row(title:"Length") {
                 GlassPicker($store.testLength,TestLength.allCases.map { ($0,$0.title) }).disabled(store.measuring)
             }.padding(.top,12)
-            Heading("Suggestions")
+            Heading("Suggestions","lightbulb.fill")
             Row(title:"Native 40",detail:"Frame generation off and lighter traffic, for the lowest input delay") {
                 if store.game?.beforeOptimization != nil { Button("Undo") { store.undoPerformance() }.glassButton().disabled(store.locked) }
                 Button(current == store.speedProfile ? "In Use" : "Use") { store.applyPerformance(store.speedProfile) }.glassButton()
@@ -57,7 +57,7 @@ struct PerformanceView: View {
             if let next = store.suggestion {
                 Row(title:"Try next: \(next.base.name)",detail:next.shortLabel) { Button("Use") { store.applyPerformance(next) }.glassButton().disabled(store.locked) }
             }
-            Heading("Recent tests")
+            Heading("Recent tests","chart.bar.fill")
             if store.runs.isEmpty { Note("Nothing yet. Compare three runs on the same route.") }
             ForEach(store.runs.prefix(6)) { run in
                 Row(title:run.profile.shortLabel,detail:outcome(run) + (run.gpu.map { ", GPU \($0)%" } ?? "")) {

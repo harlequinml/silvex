@@ -148,16 +148,23 @@ import Combine
             if args[2] == "welcome" { store.library = Library() }
         } else { store = Store() }
         let screen = NSHostingView(rootView:Dashboard(store:store))
-        window = NSWindow(contentRect:NSRect(origin:.zero,size:Dashboard.size),styleMask:[.titled,.miniaturizable,.closable,.fullSizeContentView],backing:.buffered,defer:false)
+        window = NSWindow(contentRect:NSRect(origin:.zero,size:Dashboard.size),styleMask:[.titled,.miniaturizable,.closable,.resizable,.fullSizeContentView],backing:.buffered,defer:false)
         window.title = "Silvex"
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
+        // An empty toolbar moves the window buttons inside the sidebar's round corner.
+        window.toolbar = NSToolbar(identifier:"Silvex")
+        window.toolbarStyle = .unified
+        window.titlebarSeparatorStyle = .none
         window.appearance = NSAppearance(named:.darkAqua)
         window.backgroundColor = NSColor(srgbRed:26/255,green:26/255,blue:25/255,alpha:1)
         window.isReleasedWhenClosed = false
+        window.contentMinSize = Dashboard.smallest
+        window.collectionBehavior = .fullScreenPrimary
         window.isMovableByWindowBackground = true
         window.contentView = screen
         window.center()
+        if !store.isPreview { window.setFrameAutosaveName("Silvex") }
         waitSubscription = store.$waiting.removeDuplicates().sink { [weak self] show in
             self?.showWaitPanel(show)
         }
@@ -182,6 +189,8 @@ import Combine
         menu.addItem(withTitle:"", action:nil, keyEquivalent:"").submenu = edit
         let file = NSMenu(title:"Window")
         file.addItem(withTitle:"Minimize",action:#selector(NSWindow.performMiniaturize(_:)),keyEquivalent:"m")
+        file.addItem(withTitle:"Zoom",action:#selector(NSWindow.performZoom(_:)),keyEquivalent:"")
+        file.addItem(withTitle:"Enter Full Screen",action:#selector(NSWindow.toggleFullScreen(_:)),keyEquivalent:"f").keyEquivalentModifierMask = [.command,.control]
         file.addItem(withTitle:"Close",action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
         menu.addItem(withTitle:"", action:nil, keyEquivalent:"").submenu = file
         NSApp.mainMenu = menu
@@ -189,8 +198,9 @@ import Combine
             guard let self, event.window == self.window, NSApp.modalWindow == nil,
                   self.store.page == .play, !self.store.locked,
                   event.modifierFlags.intersection([.command,.option,.control,.shift]).isEmpty,
-                  let digit = Int(event.charactersIgnoringModifiers ?? ""), (1...Preset.visible.count).contains(digit) else { return event }
-            self.store.chooseProfile(Preset.visible[digit-1])
+                  let digit = Int(event.charactersIgnoringModifiers ?? ""), (0...Preset.visible.count).contains(digit),
+                  self.store.game?.supportsTuning != false else { return event }
+            if digit == 0 { self.store.library.automatic = true } else { self.store.chooseProfile(Preset.visible[digit-1]) }
             return nil
         }
         window.makeKeyAndOrderFront(nil)

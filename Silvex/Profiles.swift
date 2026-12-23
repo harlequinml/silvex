@@ -1,11 +1,28 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Foundation
+import Metal
 
 enum Output: Int, Codable, CaseIterable {
     case hd = 720, plus = 936, full = 1080
     var width: Int { rawValue * 16 / 9 }
     var dimensions: String { "\(width)x\(rawValue)" }
     var name: String { "\(rawValue)p" }
+}
+
+/// How the frame between two rendered ones is made.
+enum FrameMethod: String, Codable, CaseIterable {
+    case flow, fast, motion, metalfx
+    var name: String { ["Smart","Fast","Motion","MetalFX"][Self.allCases.firstIndex(of:self)!] }
+    var detail: String {
+        switch self {
+        case .flow: return "Checks every movement against both frames. The cleanest picture"
+        case .fast: return "Like Smart, with a quicker search. A little less exact on smoke and wires"
+        case .motion: return "Moves the last frame along with the game. MetalFX takes over in hard spots"
+        case .metalfx: return "Apple's own frame generation"
+        }
+    }
+    /// Silvex's own methods need the GPU of an M5 or newer. Others always use MetalFX.
+    static let own = MTLCreateSystemDefaultDevice()?.supportsFamily(.apple10) == true
 }
 
 struct Graphics: Codable, Equatable {
@@ -21,6 +38,26 @@ struct Graphics: Codable, Equatable {
     var multiplier: Int?
     // MetalFX enlarges the finished picture to the screen's own pixels. On unless turned off.
     var sharpScreen: Bool?
+    // 0 is the game's own Series S water, 2 its most detailed. Nil leaves it to the preset.
+    var water: Int?
+    // The player's own numbers in percent of what the game itself would do. Nil follows the world detail.
+    var viewDistance: Int?
+    var traffic: Int?
+    var crowds: Int?
+    // Nil is Silvex's choice: Smart where the GPU has it.
+    var method: FrameMethod?
+    // Fixes for the picture and the game's own screen effects. All on unless turned off.
+    var steadyEdges: Bool?
+    var smoothLight: Bool?
+    var smoothGlass: Bool?
+    var screenBlur: Bool?
+    var darkCorners: Bool?
+    var heatHaze: Bool?
+    // The game's own quality levels above Series S. Off unless turned on.
+    var richPlants: Bool?
+    var richLight: Bool?
+    var making: FrameMethod { method ?? .flow }
+    var touched: Bool { method != nil || [steadyEdges,smoothLight,smoothGlass,screenBlur,darkCorners,heatHaze].contains(false) || richPlants == true || richLight == true }
     static let rates = [20,24,30,40,60]
     // The most frames the game renders each second. 0 leaves it to the preset.
     var pacing: Int { presentHz.flatMap { Self.rates.contains($0) ? $0 : nil } ?? 0 }
@@ -35,7 +72,7 @@ struct Graphics: Codable, Equatable {
     }
     var base: Preset { .find(preset) }
     var percent: Int { min(100, max(40, scale ?? base.scale)) }
-    var sharpen: Int { min(100,max(0, sharpness ?? ([4,7].contains(base.id) ? 35 : base.id == 5 ? 25 : base.id == 6 ? 40 : base.id >= 8 ? 30 : 0))) }
+    var sharpen: Int { min(100,max(0, sharpness ?? ([4,7,10].contains(base.id) ? 35 : base.id == 5 ? 25 : base.id == 6 ? 40 : base.id >= 8 ? 30 : 0))) }
     var render: String {
         let pixels = { (n: Int) in min(n / 16, Int((Double(n * percent) / 1600).rounded())) * 16 }
         return "\(pixels(output.width)) × \(pixels(output.rawValue))"
@@ -44,8 +81,27 @@ struct Graphics: Codable, Equatable {
         if #available(macOS 26, *) { return true }
         return false
     }
-    var fg: Bool { Self.modern && base.temporal && (generation ?? (base.id != 6)) }
-    var custom: Bool { output != (base.full ? .full : .hd) || scale != nil || sharpness != nil || generation != nil || multiplier != nil || extraDetail == true || lightWorld == true || pacing != 0 || sharpScreen == false }
+    var fg: Bool { Self.modern && base.temporal && (generation ?? (base.id != 6 && base.id != 10)) }
+    var waterLevel: Int { min(2, max(0, water ?? (base.id == 9 ? 2 : base.id == 8 ? 1 : 0))) }
+    /// View distance, traffic and crowds, as the launcher sets them.
+    private var world: (Int,Int,Int) {
+        if lightWorld == true { return (40,20,20) }
+        if extraDetail == true { return (100,50,50) }
+        switch base.id {
+        case 1,2,3: return (50,50,50)
+        case 6: return (50,25,25)
+        case 7: return (50,35,35)
+        case 9: return (100,50,50)
+        case 10: return (40,20,20)
+        default: return (70,50,50)
+        }
+    }
+    var viewPercent: Int { min(150,max(20,viewDistance ?? world.0)) }
+    var trafficPercent: Int { min(150,max(0,traffic ?? world.1)) }
+    var crowdPercent: Int { min(150,max(0,crowds ?? world.2)) }
+    /// The rate the launcher settles on when the frame rate is on Auto. Nil is the game's own 30.
+    func resolvedRate(fanless: Bool = Hardware.fanless) -> Int? { pacing != 0 ? pacing : base.id == 10 ? 30 : fg && fanless ? 20 : nil }
+    var custom: Bool { output != (base.full ? .full : .hd) || scale != nil || sharpness != nil || generation != nil || multiplier != nil || extraDetail == true || lightWorld == true || pacing != 0 || sharpScreen == false || water != nil || viewDistance != nil || traffic != nil || crowds != nil || touched }
     static func auto(chip: String = Hardware.chip, memory: Int = Hardware.memory, modern: Bool = modern) -> Self {
         let id = Preset.recommend(chip:chip, memory:memory, modern:modern)
         return Graphics(preset:id)
@@ -54,8 +110,19 @@ struct Graphics: Codable, Equatable {
         var env = ["SILVEX_OUTPUT":output.dimensions, "SILVEX_SCALE":String(percent),
                    "SILVEX_FG":fg ? "1":"0"]
         if fg { env["SILVEX_FG_MULTIPLIER"] = String(frames) }
+        if fg, let method { env["SILVEX_FG_METHOD"] = method.rawValue }
+        for (name,on) in [("STEADY_EDGES",steadyEdges),("SMOOTH_LIGHT",smoothLight),("SMOOTH_GLASS",smoothGlass),
+                          ("SCREEN_BLUR",screenBlur),("DARK_CORNERS",darkCorners),("HEAT_HAZE",heatHaze)] where on == false {
+            env["SILVEX_\(name)"] = "0"
+        }
+        if richPlants == true { env["SILVEX_PLANTS"] = "1" }
+        if richLight == true { env["SILVEX_LIGHTING"] = "1" }
         if extraDetail == true { env["SILVEX_DETAIL"] = "1" }
         if sharpScreen == false { env["SILVEX_SCREEN_SCALE"] = "0" }
+        if water != nil { env["SILVEX_WATER"] = String(waterLevel) }
+        if viewDistance != nil { env["SILVEX_DRAW"] = String(viewPercent) }
+        if traffic != nil { env["SILVEX_TRAFFIC"] = String(trafficPercent) }
+        if crowds != nil { env["SILVEX_CROWD"] = String(crowdPercent) }
         if base.temporal && sharpness != nil { env["SILVEX_SHARP"] = String(sharpen) }
         return env
     }
@@ -114,8 +181,9 @@ extension Library {
         }
         set {
             let id = newValue.base.id
-            if current == nil { defaultPreset = id; defaultGraphics = newValue; return }
-            edit { $0.preset = id; $0.graphics = newValue }
+            // Choosing anything by hand ends the automatic choice.
+            if current == nil { defaultPreset = id; defaultGraphics = newValue; defaultAutomatic = nil; return }
+            edit { $0.preset = id; $0.graphics = newValue; $0.automatic = nil }
         }
     }
     var input: InputSettings {
@@ -128,12 +196,13 @@ extension Library {
         let fm = FileManager.default
         guard fm.fileExists(atPath:url.path) else {
             var fresh = Library()
-            fresh.graphics = fresh.suggestedGraphics
+            fresh.automatic = true
             return fresh
         }
         let raw = try Data(contentsOf:url)
-        let value = try JSONDecoder().decode(Library.self,from:raw)
+        var value = try JSONDecoder().decode(Library.self,from:raw)
         guard (value.format ?? 1) <= 2 else { throw Problem("Use a newer version of Silvex to open this library.") }
+        value.refreshAutomatic()
         if value.format == nil {
             let dest = url.deletingLastPathComponent().appendingPathComponent("Library.before-2.0.json")
             if !fm.fileExists(atPath:dest.path) {
@@ -155,6 +224,28 @@ extension Library {
 }
 
 extension Library {
+    /// Silvex picks the graphics for this Mac, and again if the library moves to another one.
+    var automatic: Bool {
+        get { (current == nil ? defaultAutomatic : current?.automatic) == true }
+        set {
+            graphics = newValue ? suggestedGraphics : graphics
+            guard newValue else { return }
+            if current == nil { defaultAutomatic = true } else { edit { $0.automatic = true } }
+        }
+    }
+    mutating func refreshAutomatic() {
+        if defaultAutomatic == true {
+            let choice = Graphics.auto()
+            defaultPreset = choice.preset
+            defaultGraphics = Graphics.refined(choice.base)
+        }
+        let chosen = selected
+        for id in games.filter({ $0.automatic == true }).map(\.id) {
+            selected = id
+            automatic = true
+        }
+        selected = chosen
+    }
     var suggestedGraphics: Graphics {
         let choice = Graphics.auto()
         guard current?.supportsTuning != false else { return Graphics(preset:choice.preset) }
@@ -180,19 +271,21 @@ extension Library {
 
 extension SaveCopy {
     // Automatic copies are local and capped. Never delete an old save without asking.
-    static func automatic(_ game:Game, root:URL = Library.directory) throws -> URL {
+    /// Nil when there is nothing to copy yet: a new game starts without saves.
+    static func automatic(_ game:Game, source saves:URL? = nil, root:URL = Library.directory) throws -> URL? {
         let fm = FileManager.default
         let dir = root.appendingPathComponent("Backups/Autosaves/" + game.id.uuidString, isDirectory:true)
-        guard !game.saves.isEmpty, dir.resolvingSymlinksInPath().path == dir.path else {
+        guard saves != nil || !game.saves.isEmpty, dir.resolvingSymlinksInPath().path == dir.path else {
             throw Problem("Check your save and backup folders in Setup.")
         }
-        let source = URL(fileURLWithPath:game.saves).standardizedFileURL
+        let source = (saves ?? URL(fileURLWithPath:game.saves)).standardizedFileURL
+        guard fm.fileExists(atPath:source.path) else { return nil }
         guard !dir.path.hasPrefix(source.path + "/"), dir.path != source.path else {
             throw Problem("Select a separate folder for your game saves.")
         }
         try fm.createDirectory(at:dir,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
         let copies = try fm.contentsOfDirectory(atPath:dir.path).filter { $0.hasPrefix("Silvex ") }
         guard copies.count < 10 else { throw Problem("10 automatic backups saved. Move older copies from Backups or switch off automatic backup in Setup.") }
-        return try backup(from:source,into:dir)
+        do { return try backup(from:source,into:dir) } catch is NothingToBackUp { return nil }
     }
 }

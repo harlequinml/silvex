@@ -49,11 +49,11 @@ struct ControllerPanel: View {
                 }.glassButton()
             }.padding(.top,22)
             Group {
-                Heading("Input")
+                Heading("Input","gamecontroller.fill")
                 Row(title:"Use controllers") { Toggle("Use controllers",isOn:$store.library.input.enabled).toggleStyle(.switch) }
                 if !store.modernEngine { Row(title:"Combine with the keyboard",detail:"Try this if the game ignores a connected controller") { Toggle("Combine",isOn:$store.library.input.unified).toggleStyle(.switch) } }
                 Row(title:"Rumble",detail:"Where the controller supports it") { Toggle("Rumble",isOn:$store.library.input.rumble).toggleStyle(.switch) }.disabled(!store.library.input.enabled)
-                Heading("Sticks")
+                Heading("Sticks","l.joystick.fill")
                 Adjustment(name:"Dead zone",value:$store.library.input.zone,range:0...40,step:1)
                 if !store.modernEngine { Adjustment(name:"Right stick speed",value:$store.library.input.gain,range:50...200,step:5).disabled(!store.enhanced) }
                 Button(store.modernEngine ? "Remap Buttons…" : "Remap Buttons and Keys…") { showingMap = true }.glassButton().disabled(!store.enhanced).padding(.top,12)

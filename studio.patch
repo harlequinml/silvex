@@ -1,5 +1,5 @@
 diff --git a/crates/winmac-hle/src/modules/gameinput.rs b/crates/winmac-hle/src/modules/gameinput.rs
-index 2cb719f..67b5562 100644
+index 2cb719f..39b76c9 100644
 --- a/crates/winmac-hle/src/modules/gameinput.rs
 +++ b/crates/winmac-hle/src/modules/gameinput.rs
 @@ -665,7 +665,7 @@ impl DrivingKeys {
@@ -100,38 +100,63 @@ index 2cb719f..67b5562 100644
  
      /// The triggers `(right, left)` of a poll's buttons: the left button (bit 0) is RT, the right button (bit 1)
 diff --git a/tools/macos/metal-bridge.sh b/tools/macos/metal-bridge.sh
-index 55c9159..fd65545 100755
+index 8b0f46c..de9d7a3 100755
 --- a/tools/macos/metal-bridge.sh
 +++ b/tools/macos/metal-bridge.sh
-@@ -2481,6 +2481,31 @@ static NTSTATUS present(void *p)
+@@ -2164,6 +2164,48 @@ static void pr_log(const char *format, ...)
+     });
+ }
+ 
++// One line a second for Silvex's live charts: real and made frames, whether or not the counter is shown.
++// The first present is the time origin, not part of the first interval.
++static void pr_fps_report(struct present_args *a)
++{
++    static u64 since, real_count, prev_tick, peak;
++    static unsigned generated_start;
++    // One interval per real frame. A second with more than 512 has no list, never a partial one.
++    static uint32_t pr_us[512];
++    u64 tick = now_ns();
++    if (since) {
++        if (real_count < 512) {
++            u64 us = (tick - prev_tick + 500) / 1000;
++            pr_us[real_count] = us > UINT32_MAX ? UINT32_MAX : (uint32_t)us;
++        }
++        real_count++;
++        if (tick - prev_tick > peak) peak = tick - prev_tick;
++        if (tick - since >= 1000000000ull) {
++            char list[512*11+1] = "";
++            size_t used = 0;
++            if (real_count <= 512) {
++                for (unsigned i=0; i<real_count; i++) {
++                    int n = snprintf(list+used, sizeof(list)-used, "%s%u", i ? "," : "", pr_us[i]);
++                    if (n <= 0 || (size_t)n >= sizeof(list)-used) { list[0] = 0; break; }
++                    used += (size_t)n;
++                }
++            }
++            unsigned made = fg_shown_head - generated_start;
++            pr_log("FPS_SAMPLE t=%.6f duration=%.6f real=%llu generated=%u queue=%llu built=%llu max_ms=%.2f us=%s\n",
++                   (double)tick/1e9, (double)(tick-since)/1e9, (unsigned long long)real_count,
++                   made, (unsigned long long)a->pipes_left,
++                   (unsigned long long)a->pipes_done, (double)peak/1e6, list);
++            since = 0;
++        }
++    }
++    if (!since) {
++        since = tick;
++        real_count = peak = 0;
++        generated_start = fg_shown_head;
++    }
++    prev_tick = tick;
++}
++
+ static NTSTATUS present(void *p)
+ {
+     if (tl_on()) { os_unfair_lock_lock(&tl_lock); double nowt = tl_now();
+@@ -2507,6 +2549,7 @@ static NTSTATUS present(void *p)
          if (fg_paced_real) [commands presentDrawable:drawable afterMinimumDuration:fg_pace_dt];
          else [commands presentDrawable:drawable];
          [commands commit];
-+        // Count submitted real and intermediate frames independently of HUD visibility.
-+        // The first present is the time origin, not part of the first interval.
-+        if (report_queue) {
-+            static u64 since, real_count, prev_tick, peak;
-+            static unsigned generated_start;
-+            u64 tick = now_ns();
-+            if (since) {
-+                real_count++;
-+                if (tick - prev_tick > peak) peak = tick - prev_tick;
-+                if (tick - since >= 1000000000ull) {
-+                    fprintf(stderr, "FPS_SAMPLE t=%.6f duration=%.6f real=%llu generated=%u queue=%llu built=%llu max_ms=%.2f\n",
-+                            (double)tick/1e9, (double)(tick-since)/1e9, (unsigned long long)real_count,
-+                            fg_shown_head-generated_start, (unsigned long long)a->pipes_left,
-+                            (unsigned long long)a->pipes_done, (double)peak/1e6);
-+                    fflush(stderr);
-+                    since = 0;
-+                }
-+            }
-+            if (!since) {
-+                since = tick;
-+                real_count = peak = 0;
-+                generated_start = fg_shown_head;
-+            }
-+            prev_tick = tick;
-+        }
++        if (report_queue) pr_fps_report(a);
          if (lv_frame) cap_present(lv_next - 1);
          pthread_mutex_unlock(&submit_lock);
          a->width = target.width;

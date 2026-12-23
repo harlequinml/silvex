@@ -9,14 +9,14 @@ struct Preset: Identifiable {
     let name, resolution, symbol, hint: String
     let tint: UInt32
     var temporal: Bool { id >= 3 }
-    var scale: Int { [60, 40, 60, 80, 100, 40, 45, 60, 75][id-1] }
-    var quality: String { id >= 8 ? "High" : id == 5 || id == 7 ? "Low" : "Ultra Low" }
-    var legacy: Int { [6:3, 7:4, 8:5, 9:5][id] ?? id } // for linked launchers, which only know 1 to 5
-    var full: Bool { id >= 6 } // 1080p output
-    // IDs are persisted and passed to existing engines. The four UI positions
+    var scale: Int { [60, 40, 60, 80, 100, 40, 45, 60, 75, 60][id-1] }
+    var quality: String { id == 8 || id == 9 ? "High" : id == 5 || id == 7 ? "Low" : "Ultra Low" }
+    var legacy: Int { [6:3, 7:4, 8:5, 9:5, 10:3][id] ?? id } // for linked launchers, which only know 1 to 5
+    var full: Bool { id >= 6 && id != 10 } // 1080p output
+    // IDs are persisted and passed to existing engines. The five UI positions
     // are independent of these IDs. 1 to 5 are the 720p presets of earlier versions, kept for saved libraries.
-    static let visible = [6,7,8,9].map { find($0) }
-    var position: Int { [6,7,8,9].firstIndex(of:id).map { $0+1 } ?? 0 }
+    static let visible = [6,7,8,10,9].map { find($0) }
+    var position: Int { [6,7,8,10,9].firstIndex(of:id).map { $0+1 } ?? 0 }
     static let all = [
         Preset(id: 1, name: "Classic", resolution: "768 × 432", symbol: "cube", hint: "Spatial scaling without generated frames. Try it if moving objects leave trails.", tint: 0x80C9FF),
         Preset(id: 2, name: "Legacy", resolution: "512 × 288", symbol: "bolt.fill", hint: "Saved 2.0 profile. Choose one of the four presets to upgrade.", tint: 0xFFBC78),
@@ -26,7 +26,8 @@ struct Preset: Identifiable {
         Preset(id: 6, name: "Native 40", resolution: "768 × 432", symbol: "bolt.fill", hint: "No generated frames, so the lowest input delay. Up to 40 FPS on fast Macs.", tint: 0x80C9FF),
         Preset(id: 7, name: "Smooth 1080", resolution: "864 × 480", symbol: "waveform.path.ecg", hint: "Frame generation on a light render. The smoothest and coolest choice for MacBook Air and 16 GB Macs.", tint: 0x65F1CF),
         Preset(id: 8, name: "Quality 1080", resolution: "1152 × 656", symbol: "slider.horizontal.3", hint: "A sharper picture with a longer view, and frame generation. Runs hotter with fewer rendered frames.", tint: 0xBBA2FF),
-        Preset(id: 9, name: "Detail 1080", resolution: "1440 × 816", symbol: "viewfinder", hint: "The sharpest 1080p. For Max and Ultra chips with 32 GB or more.", tint: 0xFF88BF)
+        Preset(id: 9, name: "Detail 1080", resolution: "1440 × 816", symbol: "viewfinder", hint: "The sharpest 1080p. For Max and Ultra chips with 32 GB or more.", tint: 0xFF88BF),
+        Preset(id: 10, name: "Low Memory", resolution: "768 × 432", symbol: "memorychip", hint: "A 720p picture, a steady 30 FPS limit and fewer textures. For when this Mac swaps or the game quits.", tint: 0xFFBC78)
     ]
     static func find(_ id: Int) -> Preset { all.first { $0.id == id } ?? all[6] }
     static var suggested: Int {
@@ -70,6 +71,10 @@ struct Game: Codable, Identifiable {
     var pendingProfile: Graphics?
     var beforeOptimization: Graphics?
     var results: [RunReport]?
+    // True while Silvex keeps choosing the graphics for this Mac. The choice itself is in `graphics`.
+    var automatic: Bool?
+    var lastPlay: PlayLog?
+    var playTime: Double?
     // This launcher currently has only one playable title. File names are
     // retained in Setup so users can distinguish their own installations.
     var homeTitle: String {
@@ -111,6 +116,26 @@ struct Game: Codable, Identifiable {
     }
 }
 
+/// What the Play page says about the last time.
+struct PlayLog: Codable, Equatable {
+    var date = Date()
+    var seconds = 0.0
+    var rendered = 0.0
+    var shown = 0.0
+    mutating func add(_ sample: Sample) {
+        guard sample.duration > 0 else { return }
+        let total = seconds + sample.duration
+        rendered = (rendered * seconds + sample.real * sample.duration) / total
+        shown = (shown * seconds + sample.total * sample.duration) / total
+        seconds = total
+    }
+    static func length(_ seconds: Double) -> String {
+        let minutes = Int(seconds / 60)
+        if minutes < 1 { return "Under a minute" }
+        return minutes < 60 ? "\(minutes) min" : "\(minutes / 60) h \(minutes % 60) min"
+    }
+}
+
 struct Library: Codable {
     var games: [Game] = []
     var selected: UUID?
@@ -119,6 +144,8 @@ struct Library: Codable {
     var defaultPreset = Preset.suggested
     var defaultGraphics: Graphics?
     var waitForShaders: Bool?
+    var defaultAutomatic: Bool?
+    var hidesScene: Bool?
     var format: Int?
     var current: Game? { games.first { $0.id == selected } ?? games.first }
     var preset: Preset { .find(current?.preset ?? defaultPreset) }
@@ -133,7 +160,7 @@ struct Library: Codable {
         let url = try GameFile.choose(file).url
         if let existing = games.first(where: { $0.path == url.path }) { selected = existing.id; return }
         let title = url.deletingPathExtension().lastPathComponent.replacingOccurrences(of: "_", with: " ")
-        let game = Game(name: title, path: url.path, preset: defaultPreset, graphics:defaultGraphics)
+        let game = Game(name: title, path: url.path, preset: defaultPreset, graphics:defaultGraphics, automatic:defaultAutomatic)
         games.append(game)
         selected = game.id
     }
@@ -145,6 +172,10 @@ struct Library: Codable {
     static let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("Silvex", isDirectory: true)
     static let file = directory.appendingPathComponent("Library.json")
+    /// A picture of the last session, which the engine keeps for the Play page.
+    static let scene = directory.appendingPathComponent("Last scene.jpg")
+    /// Where the included engine keeps what the game saves.
+    static let saves = directory.appendingPathComponent("Saves", isDirectory: true)
     static func load(from url: URL = file) throws -> Library {
         guard FileManager.default.fileExists(atPath: url.path) else { return Library() }
         return try JSONDecoder().decode(Library.self, from: Data(contentsOf: url))
@@ -220,6 +251,7 @@ struct Job {
         env["SILVEX_SHADER_STATUS"] = "1"
         if library.graphics.lightWorld == true { env["SILVEX_LIGHT_WORLD"] = "1" }
         env["SILVEX_PRESENT_HZ"] = String(library.graphics.pacing)
+        if library.hidesScene != true { env["SILVEX_PICTURE"] = Library.scene.path }
         env["WINMAC_METAL_CACHE"] = library.cacheRoot?.path
         return Job(script:script,arguments:[choice,game.path],environment:env)
     }
@@ -267,6 +299,11 @@ struct Sample {
     }
 }
 
+/// A new game has no saves yet. That is never a reason to stop.
+struct NothingToBackUp: LocalizedError {
+    var errorDescription: String? { "Nothing to back up yet. The game makes its first save as you play." }
+}
+
 enum SaveCopy {
     static func backup(from source: URL, into parent: URL) throws -> URL {
         let fm = FileManager.default
@@ -295,7 +332,7 @@ enum SaveCopy {
             }
         }
         try findFiles(root)
-        guard !list.isEmpty else { throw Problem("There are no saves in this folder.") }
+        guard !list.isEmpty else { throw NothingToBackUp() }
         let date = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of:":", with:"-")
         let dir = target.appendingPathComponent("Silvex \(date) \(UUID().uuidString.prefix(5))")
         try fm.createDirectory(at:dir,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
@@ -313,6 +350,14 @@ enum SaveCopy {
 enum Hardware {
     static let chip = MTLCreateSystemDefaultDevice()?.name ?? "Apple Silicon"
     static let memory = Int(ProcessInfo.processInfo.physicalMemory / 1_073_741_824)
+    static let model: String = {
+        let product = IORegistryEntryFromPath(kIOMainPortDefault, "IODeviceTree:/product")
+        defer { if product != 0 { IOObjectRelease(product) } }
+        guard product != 0, let data = IORegistryEntryCreateCFProperty(product, "product-name" as CFString, nil, 0)?.takeRetainedValue() as? Data,
+              let name = String(data: data, encoding: .utf8) else { return "Mac" }
+        return name.trimmingCharacters(in: .controlCharacters).components(separatedBy: " (")[0]
+    }()
+    static let fanless = model.contains("MacBook Air")
     static func ram() -> Double? {
         var stats = vm_statistics64()
         var count = mach_msg_type_number_t(MemoryLayout.size(ofValue: stats)/MemoryLayout<integer_t>.stride)

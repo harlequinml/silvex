@@ -1,59 +1,8 @@
---- a/tools/macos/metal-bridge.sh
-+++ b/tools/macos/metal-bridge.sh
-@@ -2486,7 +2486,16 @@
-             }
-         }];
-         // With a frame made in between, the real one follows it by half a frame's time.
-+        // Silvex 2.1. Request pacing on the drawable without sleeping
-+        // under submit_lock. Interpolation retains its own scheduling.
-+        static double pr_minimum = -1;
-+        if (pr_minimum < 0) {
-+            const char *rate = getenv("SILVEX_PRESENT_HZ");
-+            pr_minimum = rate && !strcmp(rate, "30") ? 1.0/30.0 :
-+                         rate && !strcmp(rate, "40") ? 1.0/40.0 : 0.0;
-+        }
-         if (fg_paced_real) [commands presentDrawable:drawable afterMinimumDuration:fg_pace_dt];
-+        else if (pr_minimum > 0) [commands presentDrawable:drawable afterMinimumDuration:pr_minimum];
-         else [commands presentDrawable:drawable];
-         [commands commit];
-         // Count submitted real and intermediate frames independently of HUD visibility.
-@@ -2494,15 +2503,31 @@
-         if (report_queue) {
-             static u64 since, real_count, prev_tick, peak;
-             static unsigned generated_start;
-+            // Collect one interval per submitted real frame. A long second
-+            // with >512 presents has no interval list, never a partial one.
-+            static uint32_t pr_us[512];
-             u64 tick = now_ns();
-             if (since) {
-+                if (real_count < 512) {
-+                    u64 us = (tick - prev_tick + 500) / 1000;
-+                    pr_us[real_count] = us > UINT32_MAX ? UINT32_MAX : (uint32_t)us;
-+                }
-                 real_count++;
-                 if (tick - prev_tick > peak) peak = tick - prev_tick;
-                 if (tick - since >= 1000000000ull) {
--                    fprintf(stderr, "FPS_SAMPLE t=%.6f duration=%.6f real=%llu generated=%u queue=%llu built=%llu max_ms=%.2f\n",
-+                    char list[512*11+1] = "";
-+                    size_t used = 0;
-+                    if (real_count <= 512) {
-+                        for (unsigned i=0; i<real_count; i++) {
-+                            int n = snprintf(list+used, sizeof(list)-used, "%s%u", i ? "," : "", pr_us[i]);
-+                            if (n <= 0 || (size_t)n >= sizeof(list)-used) { list[0] = 0; break; }
-+                            used += (size_t)n;
-+                        }
-+                    }
-+                    fprintf(stderr, "FPS_SAMPLE t=%.6f duration=%.6f real=%llu generated=%u queue=%llu built=%llu max_ms=%.2f us=%s\n",
-                             (double)tick/1e9, (double)(tick-since)/1e9, (unsigned long long)real_count,
-                             fg_shown_head-generated_start, (unsigned long long)a->pipes_left,
--                            (unsigned long long)a->pipes_done, (double)peak/1e6);
-+                            (unsigned long long)a->pipes_done, (double)peak/1e6, list);
-                     fflush(stderr);
-                     since = 0;
-                 }
+diff --git a/crates/winmac-game/src/hooks.rs b/crates/winmac-game/src/hooks.rs
+index 360294b..69bcbb5 100644
 --- a/crates/winmac-game/src/hooks.rs
 +++ b/crates/winmac-game/src/hooks.rs
-@@ -316,6 +316,13 @@
+@@ -316,6 +316,13 @@ pub fn describe_block_fields(block: &[u8]) -> String {
  
  /// Writes all field overrides for `preset` into a `SETTINGS_BLOCK_LEN` byte settings buffer.
  pub fn apply_preset_to_block(block: &mut [u8], preset: GraphicsPreset) -> usize {
@@ -67,7 +16,7 @@
      let mut count = 0;
      for list in slices_for_preset(preset) {
          for entry in *list {
-@@ -329,7 +336,10 @@
+@@ -329,7 +336,10 @@ pub fn apply_preset_to_block(block: &mut [u8], preset: GraphicsPreset) -> usize
              match entry.value {
                  PresetValue::Bool(v) => block[entry.offset] = u8::from(v),
                  PresetValue::I32(v) => block[entry.offset..entry.offset + 4].copy_from_slice(&v.to_le_bytes()),
@@ -79,12 +28,10 @@
                  PresetValue::F32(v) => block[entry.offset..entry.offset + 4].copy_from_slice(&v.to_le_bytes()),
              }
              count += 1;
-@@ -441,6 +451,24 @@
-             assert!(f.entry.len() >= 5, "a detour's jump needs five bytes");
-             assert!(f.rip_relative.iter().all(|&at| at + 4 <= f.entry.len()));
+@@ -443,6 +453,24 @@ mod tests {
          }
-+    }
-+
+     }
+ 
 +    #[test]
 +    fn silvex_pacing_is_bounded_and_opt_in() {
 +        let mut original = [0u8; SETTINGS_BLOCK_LEN];
@@ -101,6 +48,52 @@
 +            assert_eq!(apply_with_pacing(&mut [], preset, Some("40")), 0);
 +        }
 +        assert_eq!(apply_with_pacing(&mut experimental, GraphicsPreset::Inspect, Some("40")), 0);
-     }
- 
++    }
++
      #[test]
+     fn preset_writes_stay_in_bounds_and_set_30fps_cap() {
+         let mut block = [0u8; SETTINGS_BLOCK_LEN];
+diff --git a/tools/macos/metal-bridge.sh b/tools/macos/metal-bridge.sh
+index fdb60f2..6af260a 100755
+--- a/tools/macos/metal-bridge.sh
++++ b/tools/macos/metal-bridge.sh
+@@ -612,6 +612,7 @@ static CGFloat window_scale(void)
+ 
+ // The layer's size in pixels from its bounds and its window's scale, on the main thread; set as its drawable size when
+ // it differs (the window was resized, or moved to a screen of another scale).
++static _Atomic int pr_screen_hz;
+ static CGSize fit_layer(void)
+ {
+     __block CGSize size;
+@@ -622,6 +623,10 @@ static CGSize fit_layer(void)
+         CGSize points = layer.bounds.size;
+         CGFloat scale = window_scale();
+         if (layer.contentsScale != scale) layer.contentsScale = scale;
++        // Silvex: the refresh rate of the screen the window is on, for the pacing below.
++        NSView *pr_view = (__bridge NSView *)metal_view;
++        NSScreen *pr_screen = [pr_view isKindOfClass:[NSView class]] ? pr_view.window.screen : nil;
++        pr_screen_hz = (int)(pr_screen ?: NSScreen.mainScreen).maximumFramesPerSecond;
+         CGSize pixels = CGSizeMake(points.width * scale, points.height * scale);
+         // WINMAC_METAL_DRAWABLE=<W>x<H>: a probe that forces the drawable size (the window system scales it to the window), to
+         // measure the cost of the present filters at the size of a bigger display.
+@@ -2554,7 +2559,20 @@ static NTSTATUS present(void *p)
+             }
+         }];
+         // With a frame made in between, the real one follows it by half a frame's time.
++        // Silvex 2.1. Request pacing on the drawable without sleeping
++        // under submit_lock. Interpolation retains its own scheduling.
++        static double pr_minimum = -1;
++        if (pr_minimum < 0) {
++            const char *rate = getenv("SILVEX_PRESENT_HZ");
++            pr_minimum = rate && !strcmp(rate, "30") ? 1.0/30.0 :
++                         rate && !strcmp(rate, "40") ? 1.0/40.0 : 0.0;
++        }
++        // A frame can only change at a refresh, so the shortest time rounds up to whole ones. On a 60 Hz screen
++        // 1/40 s becomes 1/30 s and holds the game to 30. Then its own limit of 40 is enough.
++        double pr_steps = pr_screen_hz * pr_minimum;
++        int pr_fits = pr_steps > 0 && ceil(pr_steps - 0.01) <= pr_steps * 1.1;
+         if (fg_paced_real) [commands presentDrawable:drawable afterMinimumDuration:fg_pace_dt];
++        else if (pr_fits) [commands presentDrawable:drawable afterMinimumDuration:pr_minimum];
+         else [commands presentDrawable:drawable];
+         [commands commit];
+         if (report_queue) pr_fps_report(a);

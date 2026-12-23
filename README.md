@@ -5,14 +5,14 @@
 <p align="center">A native game launcher for Apple Silicon Macs, by <a href="https://github.com/zidhuship">Sidharth S</a></p>
 
 <p align="center">
-<a href="https://github.com/zidhuship/silvex/releases/latest/download/Silvex.dmg"><img src="https://img.shields.io/badge/Download-Silvex%201.1-4A63F0?style=for-the-badge&logo=apple&logoColor=white" alt="Download Silvex 1.1"></a>
+<a href="https://github.com/zidhuship/silvex/releases/latest/download/Silvex.dmg"><img src="https://img.shields.io/badge/Download-Silvex%201.2-4A63F0?style=for-the-badge&logo=apple&logoColor=white" alt="Download Silvex 1.2"></a>
 </p>
 
 <p align="center"><a href="https://buymeacoffee.com/zidhuxd"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="48" alt="Buy me a coffee"></a></p>
 
 <p align="center"><a href="#quick-start">Quick start</a> · <a href="#will-it-run-on-my-mac">Compatibility</a> · <a href="#picture-settings">Picture</a> · <a href="#controls">Controls</a> · <a href="#shaders">Shaders</a> · <a href="#troubleshooting">Troubleshooting</a> · <a href="https://github.com/zidhuship/silvex/releases">Releases</a></p>
 
-![Silvex with GTA VI selected and the Smooth 1080 preset](docs/play-page.png)
+![The Play page with a game selected and Automatic graphics](docs/play-page.png)
 
 Silvex sets up the [WinMac](https://github.com/sahib453/WinMac) compatibility layer, tunes the picture for your Mac and starts your own game.
 
@@ -20,9 +20,12 @@ Silvex sets up the [WinMac](https://github.com/sahib453/WinMac) compatibility la
 - **Sharp on the whole screen.** Apple's MetalFX enlarges the game to 1080p, then to every pixel of your display.
 - **Steady sound.** The sound gets its own share of the CPU, and a MacBook Air is kept from overheating.
 - **The engine is included.** The 51 MB download holds a ready-built WinMac. It installs in about a minute, with a progress bar.
-- **Four presets and a benchmark** that counts rendered frames separately from generated ones.
+- **Automatic graphics.** Silvex picks the settings for your chip, memory and cooling. Change anything you like, and undo any change with one click.
+- **A clear counter in the game.** `Silvex FG - 40` is the frames you really see each second, with CPU and GPU below it. It says `Silvex FPS` when no frames are being made.
+- **Better water.** Standard, High and Ultra detail, and the game can now read its own river and pool currents.
+- **Five presets and a benchmark** that counts rendered frames separately from generated ones.
 - **Controller, keyboard and mouse**, with remapping and driving keys.
-- **Save backups** that are compared with the originals.
+- **No saves needed.** A new game starts without any. Backups are compared with the originals.
 
 > [!IMPORTANT]
 > Silvex contains no game files, download links, keys or saves. Use your own copy of the game, and only open programs you trust: Wine can access the files on your Mac.
@@ -63,12 +66,23 @@ Silvex has been tested on one Mac: a MacBook Air M5 with 16 GB. The other rows a
 | 1 | **Native 40** | 768 × 432 | 1080p | Off | Lowest input delay |
 | 2 | **Smooth 1080** | 864 × 480 | 1080p | 2x | 16 GB Macs and MacBook Air |
 | 3 | **Quality 1080** | 1152 × 656 | 1080p | 2x | Full shadows |
-| 4 | **Detail 1080** | 1440 × 816 | 1080p | 2x | Max and Ultra with 32 GB |
+| 4 | **Low Memory** | 768 × 432 | 720p | Off | The lightest picture, for a Mac that struggles |
+| 5 | **Detail 1080** | 1440 × 816 | 1080p | 2x | Max and Ultra with 32 GB |
 
-**Graphics** also sets the resolution, render scale, sharpness and traffic. Changes apply the next time you play. The two that matter most for smoothness:
+**Automatic** picks one of these for your Mac, and is on for new games. Choosing a preset or moving any control turns it off, and **Automatic** (key 0) turns it back on. A blue arrow beside a control undoes that one change.
+
+**Graphics** also sets the resolution, render scale, sharpness, water, view distance, traffic and crowds. Changes apply the next time you play. The two that matter most for smoothness:
 
 - **Frame rate** is the most frames the game renders each second. **Auto** holds a MacBook Air to 20, so heat does not slow it down halfway through.
 - **Frame generation** is how many frames you see for each rendered one. 20 rendered at 2x shows up to 40, and at 3x up to 60. 3x and 4x can smear fast motion, and have not been tested in long play.
+
+Also on that page:
+
+- **Picture fixes** are on: steadier thin edges, smoother light, and reflections on car glass without blocks. They cost nothing measurable on a MacBook Air M5.
+- **How frames are made** chooses the method for generated frames. **Smart** is the default. The other three are there if you see trails or tearing. Before M5, all four are Apple's MetalFX.
+- **Screen effects** turns off blur, dark corners and heat haze. **Richer trees and grass** and **Richer light and surfaces** go above the Xbox Series S picture, and cost frames.
+
+![The Graphics page with the preset picker and picture settings](docs/graphics-page.png)
 
 ### Measured results
 
@@ -117,8 +131,10 @@ A new game compiles thousands of shaders on its first run, and new places can ad
 
 ## Saves and your files
 
-- **Setup → Choose Saves → Back Up** copies your saves to a new dated folder. Silvex can also do it before each game. Quit the game before you back up.
+- You do not need any saves to play. The game makes its first one as you play.
+- **Setup → Saves → Back Up** copies your saves to a new dated folder. Silvex can also do it before each game. Quit the game before you back up.
 - Saves are in `~/Library/Application Support/Silvex/Saves`. The first time you play after updating from 1.0, Silvex copies your saves there and leaves the originals in `Engines/WinMac-1.2`. Keep that folder until you have loaded a save.
+- The picture on the Play page is a frame from your last session. It stays on your Mac, and you can turn it off in **Graphics**.
 - Removing a game from Silvex leaves its files alone.
 
 ## Troubleshooting
@@ -126,6 +142,10 @@ A new game compiles thousands of shaders on its first run, and new places can ad
 | Problem | Try this |
 | --- | --- |
 | **Lag or broken sound** | Wait until the shader queue is clear, then choose Smooth 1080 |
+| **"There are no saves in this folder"** | Update to 1.2. Versions before it stopped here when a backup before play was on and there was nothing to copy yet |
+| **Swimmers, boats or cars drift to one side in water** | Open **Setup** and choose **Update Engine** |
+| **The game quits, or the Mac swaps** | Choose Low Memory and close other large apps |
+| **"Not all patches are applied"** | The message names the ones still to apply. See [manual setup](docs/manual-setup.md) |
 | **Controls feel late** | Choose Native 40. Generated frames add delay |
 | **Black screen** | See whether the count on the Shaders page changes. If it does not, quit the game and use **Setup → Check Setup** |
 | **Trails behind moving things** | Turn off frame generation in Graphics |

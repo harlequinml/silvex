@@ -3,21 +3,16 @@ import SwiftUI
 import Combine
 
 struct Dashboard: View {
-    static let size = CGSize(width:1120,height:720)
+    static let size = CGSize(width:1200,height:780)
+    static let smallest = CGSize(width:1060,height:720)
     static let version = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? ""
     static let build = Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? ""
     @ObservedObject var store: Store
     private let clock = Timer.publish(every:2,on:.main,in:.common).autoconnect()
     var body: some View {
-        VStack(spacing:0) {
-            ZStack {
-                navigation
-                HStack {
-                    Spacer()
-                    Button { Links.open(Links.coffee) } label: { Label("Buy me a coffee",systemImage:"cup.and.saucer.fill") }
-                        .glassButton().help("buymeacoffee.com/zidhuxd")
-                }
-            }.padding(.horizontal,20).padding(.top,12)
+        ZStack(alignment:.leading) {
+            // Behind the sidebar as well, so its glass has something to bend.
+            if store.page == .play { Backdrop(store:store).transition(.opacity) }
             Group {
                 switch store.page {
                 case .play: HomePage(store:store)
@@ -27,38 +22,37 @@ struct Dashboard: View {
                 case .setup:
                     if store.installing { SetupLiveView(store:store) } else { SetupPage(store:store) }
                 }
-            }.frame(maxWidth:.infinity,maxHeight:.infinity)
-            footer
+            }.frame(maxWidth:.infinity,maxHeight:.infinity).padding(.leading,Sidebar.width+10)
+            Sidebar(store:store).padding(10)
         }
-        .frame(width:Self.size.width,height:Self.size.height)
+        .ignoresSafeArea()
+        .frame(minWidth:Self.smallest.width,maxWidth:.infinity,minHeight:Self.smallest.height,maxHeight:.infinity)
         .foregroundStyle(Color.paper)
         .background(Color.ground.ignoresSafeArea())
         .environment(\.colorScheme,.dark)
         .tint(Color.signal)
+        .onAppear { store.loadScene() }
         .onReceive(clock) { _ in store.refresh() }
         .alert("Silvex",isPresented:Binding(get:{store.problem != nil},set:{if !$0 { store.problem=nil }})) {
             Button("OK",role:.cancel) {}
         } message: { Text(store.problem ?? "") }
     }
-    private var navigation: some View {
-        GlassPicker(choices:Page.allCases.map { ($0,$0.rawValue) },selected:Binding(get:{store.page},set:{ page in
-            guard let page else { return }
-            store.page = page
-            if page == .shaders { store.scanCache() }
-        }),height:34,size:14)
-    }
-    private var footer: some View {
-        HStack(spacing:22) {
-            if let sample = store.sample {
-                Text(String(format:"%.0f FPS rendered",sample.real)).help("Frames the game itself renders each second")
-                Text(String(format:"%.0f FPS on screen",sample.total)).help("Frames shown, including generated ones")
+}
+
+/// The player's own last session. Until there is one, the Silvex strip, larger than the window.
+struct Backdrop: View {
+    @ObservedObject var store:Store
+    var body:some View {
+        GeometryReader { box in
+            if let scene = store.scene {
+                Image(nsImage:scene).resizable().interpolation(.high).aspectRatio(contentMode:.fill)
+                    .frame(width:box.size.width,height:box.size.height).clipped()
+                    .overlay(LinearGradient(stops:[.init(color:.black.opacity(0.18),location:0),.init(color:.black.opacity(0.10),location:0.35),.init(color:Color.ground.opacity(0.92),location:0.84),.init(color:Color.ground,location:1)],startPoint:.top,endPoint:.bottom))
+            } else {
+                SilvexStrip().frame(width:box.size.height*0.98,height:box.size.height*0.98)
+                    .position(x:box.size.width*0.80,y:box.size.height*0.33)
+                    .frame(width:box.size.width,height:box.size.height).clipped()
             }
-            if let gpu = store.gpu { Text("GPU \(gpu)%") }
-            if let ram = store.ram { Text(String(format:"%.1f of %d GB memory",ram,Hardware.memory)) }
-            Spacer()
-            Button { Links.open(Links.maker) } label: { MakerLogo().frame(height:26).opacity(0.92).contentShape(Rectangle()) }
-                .buttonStyle(.plain).help("Made by ZidhuXD")
-        }.font(.system(size:12,weight:.medium)).monospacedDigit().foregroundStyle(Color.soft)
-            .padding(.horizontal,28).frame(height:56)
+        }.ignoresSafeArea().accessibilityHidden(true)
     }
 }

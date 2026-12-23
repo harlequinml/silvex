@@ -1,6 +1,42 @@
+diff --git a/tools/macos/metal-bridge.sh b/tools/macos/metal-bridge.sh
+index 575d229..8b0f46c 100755
 --- a/tools/macos/metal-bridge.sh
 +++ b/tools/macos/metal-bridge.sh
-@@ -2145,6 +2145,22 @@
+@@ -2137,6 +2137,33 @@ static void frame_levels(id<MTLCommandBuffer> commands, id<MTLTexture> plane)
+ 
+ // `pipes_left` and `pipes_done`: the PE side's pipeline queue, for the counter's shader rows.
+ struct present_args { u64 frame, refit, texture, overlay, ok, width, height, cpu_ns, waited_ns, pipes_left, pipes_done; };
++#include <stdarg.h>
++// Silvex's samples are written by a queue of their own. The app reads them through a pipe, and a pipe nobody
++// empties makes the writer wait. That must never be the thread that presents, which also holds submit_lock.
++static void pr_log(const char *format, ...)
++{
++    static dispatch_queue_t writer;
++    static dispatch_once_t once;
++    static _Atomic int waiting;
++    dispatch_once(&once, ^{
++        writer = dispatch_queue_create("silvex.samples", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_UTILITY, 0));
++    });
++    if (atomic_load(&waiting) >= 8) return;
++    char *line = NULL;
++    va_list values;
++    va_start(values, format);
++    int length = vasprintf(&line, format, values);
++    va_end(values);
++    if (length < 0) return;
++    atomic_fetch_add(&waiting, 1);
++    dispatch_async(writer, ^{
++        fputs(line, stderr);
++        fflush(stderr);
++        free(line);
++        atomic_fetch_sub(&waiting, 1);
++    });
++}
++
+ static NTSTATUS present(void *p)
+ {
+     if (tl_on()) { os_unfair_lock_lock(&tl_lock); double nowt = tl_now();
+@@ -2145,6 +2172,21 @@ static NTSTATUS present(void *p)
      struct present_args *a = p;
      atomic_store_explicit(&hud_pipes_left, a->pipes_left, memory_order_relaxed);
      atomic_store_explicit(&hud_pipes_done, a->pipes_done, memory_order_relaxed);
@@ -14,9 +50,8 @@
 +    if (report_queue) {
 +        u64 tick = now_ns();
 +        if (!last_queue_ns || tick - last_queue_ns >= 1000000000ull) {
-+            fprintf(stderr, "SHADER_SAMPLE t=%.6f queue=%llu built=%llu\n",
-+                    (double)tick / 1e9, (unsigned long long)a->pipes_left, (unsigned long long)a->pipes_done);
-+            fflush(stderr);
++            pr_log("SHADER_SAMPLE t=%.6f queue=%llu built=%llu\n",
++                   (double)tick / 1e9, (unsigned long long)a->pipes_left, (unsigned long long)a->pipes_done);
 +            last_queue_ns = tick;
 +        }
 +    }

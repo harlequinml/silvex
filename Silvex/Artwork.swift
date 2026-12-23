@@ -1,6 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import SwiftUI
 
+/// The strip of the mark alone, for the Play page before the first session.
+struct SilvexStrip: View {
+    var body:some View {
+        Canvas { context,size in
+            let u = size.width/100
+            var strip = Path()
+            strip.addLines([(75,28),(38,28),(27,43),(73,57),(62,72),(25,72)].map { CGPoint(x:$0.0*u,y:$0.1*u) })
+            context.stroke(strip,with:.color(Color(rgb:0x2A2A29)),style:StrokeStyle(lineWidth:11.5*u,lineJoin:.miter,miterLimit:3))
+            var tail = Path()
+            tail.addLines([(73,57),(62,72),(25,72)].map { CGPoint(x:$0.0*u,y:$0.1*u) })
+            context.stroke(tail,with:.color(Color(rgb:0x2A378C)),style:StrokeStyle(lineWidth:11.5*u,lineJoin:.miter,miterLimit:3))
+        }
+    }
+}
+
 // An angular S folded from one strip of metal.
 struct SilvexMark: View {
     var body: some View {

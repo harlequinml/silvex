@@ -9,10 +9,10 @@ enum Page: String, CaseIterable {
     var icon: String {
         switch self {
         case .play: return "play.fill"
-        case .graphics: return "slider.horizontal.3"
-        case .controls: return "keyboard"
-        case .shaders: return "square.3.layers.3d"
-        case .setup: return "gearshape"
+        case .graphics: return "display"
+        case .controls: return "gamecontroller.fill"
+        case .shaders: return "square.3.layers.3d.top.filled"
+        case .setup: return "gearshape.fill"
         }
     }
 }
@@ -70,6 +70,11 @@ enum Session {
     @Published var sample: Sample?
     @Published var gpu: Int?
     @Published var ram: Double?
+    @Published var heat = ProcessInfo.processInfo.thermalState
+    @Published var scene: NSImage?
+    private var sceneDate: Date?
+    private var played: PlayLog?
+    private var warnedBackup = false
     @Published var verified = false
     @Published var benchmark = Benchmark()
     @Published var measuring = false
@@ -123,6 +128,8 @@ enum Session {
         guard tracking else { return }
         sample = value
         sampleAt = Date()
+        played = played ?? PlayLog()
+        played?.add(value)
         guard measuring else { return }
         let thermal = ProcessInfo.processInfo.thermalState
         benchmark.record(value,settled:shaders.settled && !missing,
@@ -189,6 +196,13 @@ enum Session {
         guard !isPreview, !library.engine.isEmpty, game?.linked != true, Installer.root != Installer.previous else { return false }
         return URL(fileURLWithPath:library.engine).standardizedFileURL.path == Installer.previous.standardizedFileURL.path
     }
+    /// This copy of Silvex carries a newer build of the engine that is installed.
+    var engineUpdate: String? {
+        guard !isPreview, managed, packed, let new = PackedEngine.usable()?.version,
+              let text = try? String(contentsOf:Installer.root.appendingPathComponent(".silvex-prebuilt"),encoding:.utf8) else { return nil }
+        let old = text.trimmingCharacters(in:.whitespacesAndNewlines)
+        return new == old ? nil : new
+    }
     /// WinMac 1.3 has its own key editor, pad options and shared keyboard and pad.
     var modernEngine: Bool {
         if isPreview { return true }
@@ -196,6 +210,7 @@ enum Session {
     }
     var needsMetalUpdate: Bool { managed && !Installer.hasMetalUpdate(at:Installer.root) }
     var needsSmoothUpdate: Bool { managed && !Installer.hasSmoothUpdate(at:Installer.root) }
+    var needsSteadyUpdate: Bool { managed && !Installer.hasSteadyUpdate(at:Installer.root) }
     var needsAudioUpdate: Bool { managed && !Installer.hasAudioUpdate(at:Installer.root) }
     var readyLabel: String {
         if installing { return setupProgress.summary }
@@ -214,17 +229,17 @@ enum Session {
         }
         if !busy.isEmpty { return busy }
         if !status.isEmpty { return status }
-        if game == nil { return "Add a game to start" }
+        if game == nil { return "Bring a game you own" }
         if needsEngine { return "Get the engine to play" }
         if needsMetalUpdate { return "Update WinMac to fix shader loading" }
-        return game?.linked == true ? "Linked launcher" : "WinMac connected"
+        return game?.linked == true ? "Linked launcher" : "Ready to play"
     }
     init(preview: Bool = false) {
         if preview {
             isPreview = true
             library.games = [Game(name:"Your game",path:"Example.exe",preset:7)]
             library.engine = "WinMac-16GB"
-            status = "Layout preview"
+            status = "Ready to play"
             return
         }
         do {
@@ -286,6 +301,7 @@ enum Session {
         let id = UUID()
         sessionID = id
         tracking = true
+        played = nil
         benchmark = Benchmark()
         measuring = false
         testedGraphics = nil
@@ -318,6 +334,10 @@ enum Session {
         tracking = false
         measuring = false
         testedGraphics = nil
+        if let played {
+            library.edit { $0.lastPlay = played; $0.playTime = ($0.playTime ?? 0) + played.seconds }
+        }
+        played = nil
         shaders = ShaderQueue()
         missing = false
         scanCache()
@@ -335,9 +355,48 @@ enum Session {
         if page == .shaders && Date().timeIntervalSince(scanDate) >= 30 { scanCache() }
         gpu = Hardware.gpu()
         ram = Hardware.ram()
+        heat = ProcessInfo.processInfo.thermalState
+        loadScene()
         if sample != nil && Date().timeIntervalSince(sampleAt) > 14 {
             sample = nil
             if measuring { measuring = false; benchmark = Benchmark(); status = "Benchmark stopped · missing FPS data" }
+        }
+    }
+    /// The engine replaces this file while a game runs.
+    func loadScene() {
+        guard persistent else { return }
+        let date = library.hidesScene == true ? nil :
+            (try? FileManager.default.attributesOfItem(atPath:Library.scene.path)[.modificationDate]) as? Date
+        guard date != sceneDate else { return }
+        sceneDate = date
+        scene = date == nil ? nil : (try? Data(contentsOf:Library.scene)).flatMap { NSImage(data:$0) }
+    }
+    func setScene(kept: Bool) {
+        library.hidesScene = kept ? nil : true
+        if !kept { try? FileManager.default.removeItem(at:Library.scene) }
+        loadScene()
+    }
+    /// The included engine keeps every save in one folder. Earlier engines need the folder pointed out.
+    var saveFolder: URL? {
+        if modernEngine { return Library.saves }
+        guard let path = game?.saves, !path.isEmpty else { return nil }
+        return URL(fileURLWithPath:path)
+    }
+    func showSaves() {
+        guard let saveFolder else { return }
+        try? FileManager.default.createDirectory(at:saveFolder,withIntermediateDirectories:true)
+        NSWorkspace.shared.open(saveFolder)
+    }
+    var hasSaves: Bool {
+        guard let saveFolder else { return false }
+        guard modernEngine else { return true }
+        let folders = (try? FileManager.default.contentsOfDirectory(at:saveFolder,includingPropertiesForKeys:nil)) ?? []
+        return folders.contains { folder in
+            let files = FileManager.default.enumerator(at:folder.appendingPathComponent("saves"),includingPropertiesForKeys:[.isRegularFileKey])
+            while let file = files?.nextObject() as? URL {
+                if (try? file.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile) == true { return true }
+            }
+            return false
         }
     }
     func pick(title:String, folder: Bool) -> URL? {
@@ -372,7 +431,10 @@ enum Session {
     func add() {
         guard !locked, let url = pick(title:"Choose your own game folder or its main .exe",folder:false) else { return }
         do {
+            let count = library.games.count
             try library.add(url)
+            // Silvex chooses for a new game, unless the player already set up graphics of their own.
+            if library.games.count > count, library.defaultGraphics == nil { library.automatic = true }
             resetStatus()
             page = .play
         } catch { problem = error.localizedDescription }
@@ -438,9 +500,9 @@ enum Session {
         library.edit { $0.saves = url.resolvingSymlinksInPath().path; $0.automaticBackup = nil }
     }
     func backup() {
-        guard !locked, let game, !game.saves.isEmpty,
-              let dest = pick(title:"Choose a backup destination outside your saves",folder:true) else { return }
-        let source = URL(fileURLWithPath:game.saves)
+        guard !locked, game != nil, let source = saveFolder else { return }
+        guard hasSaves else { problem = NothingToBackUp().localizedDescription; return }
+        guard let dest = pick(title:"Choose a backup destination outside your saves",folder:true) else { return }
         busy = "Backing up saves…"
         DispatchQueue.global(qos:.userInitiated).async {
             let result = Result { try SaveCopy.backup(from:source,into:dest) }
@@ -479,6 +541,7 @@ enum Session {
                 confirmed.insert(game.id)
             }
             let backupGame = check ? nil : game.flatMap { $0.automaticBackup == true ? $0 : nil }
+            let saves = saveFolder
             if !check {
                 if recovery, let last = game?.previous, last != library.graphics,
                    confirm("Restore last working graphics?", "The previous session did not finish normally. Restore your last successful profile or cancel to review it.",button:"Restore") {
@@ -500,8 +563,14 @@ enum Session {
             DispatchQueue.global(qos:.userInitiated).async {
                 let result = Result {
                     if let backupGame {
-                        _ = try SaveCopy.automatic(backupGame)
+                        // A copy that cannot be made is worth a message, but never keeps the player out of the game.
+                        let failure: Error?
+                        do { _ = try SaveCopy.automatic(backupGame,source:saves); failure = nil } catch { failure = error }
                         DispatchQueue.main.async {
+                            if let failure, !self.warnedBackup {
+                                self.warnedBackup = true
+                                self.problem = "The game is starting, but your saves were not backed up first. \(failure.localizedDescription)"
+                            }
                             self.busy = "WinMac running"
                             self.library.beginProfile()
                             self.beginTracking()

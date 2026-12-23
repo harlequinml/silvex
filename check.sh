@@ -16,12 +16,29 @@ if "$launcher" --check >/dev/null 2>&1; then
   echo 'Unpatched tree was accepted' >&2
   exit 1
 fi
-git -C "$WINMAC_ROOT" apply --check --whitespace=error "$here/wasd.patch"
-git -C "$WINMAC_ROOT" apply "$here/wasd.patch"
-git -C "$WINMAC_ROOT" apply --check --whitespace=error "$here/shader-progress.patch"
-git -C "$WINMAC_ROOT" apply "$here/shader-progress.patch"
-git -C "$WINMAC_ROOT" apply --reverse --check "$here/shader-progress.patch"
-git -C "$WINMAC_ROOT" diff --check
+order=(wasd shader-progress studio metal-cache performance audio smooth)
+says() { "$launcher" --check > "$tmp/said" 2>&1 || true; grep -q -- "$1" "$tmp/said" || { echo "Expected: $1" >&2; exit 1; }; }
+says 'no Silvex patches yet'
+for p in "${order[@]}"; do
+  git -C "$WINMAC_ROOT" apply --check --whitespace=nowarn "$here/$p.patch"
+  git -C "$WINMAC_ROOT" apply --whitespace=nowarn "$here/$p.patch"
+  case "$p" in
+    wasd) says 'Only the keyboard patch' ;;
+    smooth) says 'Patch and profiles checked' ;;
+    *) if "$launcher" --check >/dev/null 2>&1; then echo "Accepted without the patches after $p" >&2; exit 1; fi ;;
+  esac
+done
+# Every patched file counts, the ones only audio.patch and smooth.patch touch too.
+for f in $(git -C "$WINMAC_ROOT" diff --name-only) tools/macos/patches/coreaudio-output-cushion.patch tools/macos/patches/ntdll-timed-wait-yield.patch; do
+  cp -p "$WINMAC_ROOT/$f" "$tmp/kept"
+  echo >> "$WINMAC_ROOT/$f"
+  if "$launcher" --check >/dev/null 2>&1; then echo "An edited $f was accepted" >&2; exit 1; fi
+  cp -p "$tmp/kept" "$WINMAC_ROOT/$f"
+done
+# The documented way back leaves stock WinMac, and the patches go in again.
+for p in smooth audio performance metal-cache studio shader-progress wasd; do git -C "$WINMAC_ROOT" apply --reverse --whitespace=nowarn "$here/$p.patch"; done
+[[ -z $(git -C "$WINMAC_ROOT" status --porcelain) ]]
+for p in "${order[@]}"; do git -C "$WINMAC_ROOT" apply --whitespace=nowarn "$here/$p.patch"; done
 "$launcher" --check
 if "$launcher" --check-runtime >/dev/null 2>&1; then
   echo 'Missing runtime was accepted' >&2
@@ -36,12 +53,12 @@ import sys
 
 menu = runpy.run_path(sys.argv[1])
 for cols, rows in [(80, 24), (42, 37), (35, 18)]:
-    for selected in range(5):
+    for selected in range(6):
         width, lines = menu["layout"](cols, rows, selected, preview=True)
         assert all(sum(len(piece[0]) for piece in line) <= width for line in lines)
         frame = menu["frame"](cols, rows, selected, False, True, False)
         assert "PREVIEW" in frame and "Launch" not in frame
-        for name in ("Native 40", "Smooth", "Quality", "Detail"):
+        for name in ("Native 40", "Smooth", "Quality", "Low Memory", "Detail"):
             assert name in frame
 PY
 # Replace the last build/launch step in the throwaway copy. Keep the two
@@ -53,6 +70,13 @@ printf '#!/bin/sh\nexit 99\n' > "$WINMAC_ROOT/target/wine-cx/bin/wine"
 chmod +x "$WINMAC_ROOT/target/wine-cx/bin/wine"
 mkdir -p "$WINMAC_ROOT/target/metal/x86_64-unix" "$WINMAC_ROOT/target/x86_64-pc-windows-gnullvm/release"
 touch "$WINMAC_ROOT/target/metal/x86_64-unix/winmac_metal.so" "$WINMAC_ROOT/target/x86_64-pc-windows-gnullvm/release/winmac.exe"
+if "$launcher" --check-runtime >/dev/null 2>&1; then echo 'An old bridge was accepted' >&2; exit 1; fi
+bridge="$WINMAC_ROOT/target/metal/x86_64-unix/winmac_metal.so"
+printf 'silvex.samples SILVEX_BINARY_ARCHIVE' > "$bridge"
+if "$launcher" --check-runtime >/dev/null 2>&1; then echo 'Wine without the audio patches was accepted' >&2; exit 1; fi
+mkdir -p "$WINMAC_ROOT/target/wine-cx/lib/wine/x86_64-unix"
+printf 'SILVEX_AUDIO_CUSHION_MS' > "$WINMAC_ROOT/target/wine-cx/lib/wine/x86_64-unix/winecoreaudio.so"
+printf 'SILVEX_WAIT_YIELD' > "$WINMAC_ROOT/target/wine-cx/lib/wine/x86_64-unix/ntdll.so"
 "$launcher" --check-runtime
 cat > "$WINMAC_ROOT/tools/macos/winmac.sh" <<'STUB'
 #!/bin/bash
@@ -67,6 +91,8 @@ if [[ "${TEST_SPEED:-0}" == 1 ]]; then
   [[ "$WINMAC_METALFX_FG" == 0 && "$SILVEX_PRESENT_HZ" == 40 ]]
 fi
 [[ "$SILVEX_FG60" == "${EXPECT_FG60:-$WINMAC_METALFX_FG}" ]]
+[[ -z "${WINMAC_KEPT_MIPS_MB:-}" && "$SILVEX_TITLE" == 'Silvex by @zidhuxd' ]]
+echo "${WINMAC_STREAM_BUDGET:-title} ${SILVEX_PRESENT_HZ:-0}" > "$TEST_REPORT.low"
 [[ "$WINMAC_METALFX_FG" == 0 || "$SILVEX_FG60_REAL" == "${EXPECT_REAL:-$SILVEX_FG60_REAL}" ]]
 echo "$WINMAC_RENDER_SCALE $WINMAC_GRAPHICS_PRESET $WINMAC_FIDELITYFX_METALFX $WINMAC_METALFX_FG ${WINMAC_METALFX_SHARPNESS:-auto}" > "$TEST_REPORT"
 STUB
@@ -74,16 +100,23 @@ chmod +x "$WINMAC_ROOT/tools/macos/winmac.sh"
 export TEST_REPORT="$tmp/report"
 while read -r mode expected; do
   : > "$TEST_REPORT"
-  "$launcher" "$mode" "$tmp/Local Folder/Test.exe" > "$tmp/out"
+  EXPECT_OUTPUT=$([[ "$mode" == 4 ]] && echo 1280x720 || echo 1920x1080) "$launcher" "$mode" "$tmp/Local Folder/Test.exe" > "$tmp/out"
   [[ $(cat "$TEST_REPORT") == "$expected" ]] || { echo "Preset $mode failed" >&2; exit 1; }
 done <<'CASES'
 1 0.40 ultralow temporal 0 0.40
 2 0.50 low temporal 1 0.35
 3 0.60 cap temporal 1 0.30
-4 0.75 cap temporal 1 0.30
+4 0.60 ultralow temporal 0 0.35
+5 0.75 cap temporal 1 0.30
 CASES
 if SILVEX_PRESENT_HZ=40 "$launcher" 1 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
-printf 'SILVEX_PRESENT_HZ' > "$WINMAC_ROOT/target/metal/x86_64-unix/winmac_metal.so"
+printf ' SILVEX_PRESENT_HZ' >> "$bridge"
+touch "$WINMAC_ROOT/.silvex-timing"
+EXPECT_OUTPUT=1280x720 "$launcher" 4 "$tmp/Local Folder/Test.exe" >/dev/null
+[[ $(cat "$TEST_REPORT.low") == '2800 30' ]]
+"$launcher" 1 "$tmp/Local Folder/Test.exe" >/dev/null
+[[ $(cat "$TEST_REPORT.low") == 'title 40' ]]
+rm "$WINMAC_ROOT/.silvex-timing"
 while read -r id expected; do
   EXPECT_OUTPUT=1280x720 SILVEX_SAVED_ID=1 "$launcher" "$id" "$tmp/Local Folder/Test.exe" >/dev/null
   [[ $(cat "$TEST_REPORT") == "$expected" ]] || { echo "Saved preset $id failed" >&2; exit 1; }
@@ -95,31 +128,30 @@ SAVED
 EXPECT_OUTPUT=1280x720 TEST_SPEED=1 SILVEX_SAVED_ID=1 SILVEX_SCALE=70 SILVEX_SHARP=40 SILVEX_FG=0 SILVEX_LIGHT_WORLD=1 SILVEX_PRESENT_HZ=40 "$launcher" 3 "$tmp/Local Folder/Test.exe" >/dev/null
 [[ $(cat "$TEST_REPORT") == "0.70 ultralow temporal 0 0.40" ]]
 if SILVEX_PRESENT_HZ=99 "$launcher" 2 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
-if "$launcher" 5 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
+if "$launcher" 7 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
 for mode in 1280x720 1664x936 1920x1080; do
-  EXPECT_OUTPUT="$mode" SILVEX_OUTPUT="$mode" SILVEX_SCALE=75 SILVEX_SHARP=8 SILVEX_FG=0 "$launcher" 4 "$tmp/Local Folder/Test.exe" >/dev/null
+  EXPECT_OUTPUT="$mode" SILVEX_OUTPUT="$mode" SILVEX_SCALE=75 SILVEX_SHARP=8 SILVEX_FG=0 "$launcher" 5 "$tmp/Local Folder/Test.exe" >/dev/null
   [[ $(cat "$TEST_REPORT") == "0.75 cap temporal 0 0.08" ]]
 done
 SILVEX_DETAIL=1 "$launcher" 2 "$tmp/Local Folder/Test.exe" >/dev/null
 [[ $(cat "$TEST_REPORT") == "0.50 cap temporal 1 0.35" ]]
 for ms in 5 09 201 1000 x; do
-  if SILVEX_AUDIO_CUSHION_MS=$ms "$launcher" 4 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
+  if SILVEX_AUDIO_CUSHION_MS=$ms "$launcher" 5 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
 done
-EXPECT_AUDIO=000 WINMAC_AUDIO_PRIORITY=0 WINMAC_APU_ASYNC=0 WINMAC_DSP_ASYNC=0 "$launcher" 4 "$tmp/Local Folder/Test.exe" >/dev/null
-EXPECT_FG60=0 SILVEX_FG60=0 "$launcher" 4 "$tmp/Local Folder/Test.exe" >/dev/null
-EXPECT_REAL=30 SILVEX_FG60_REAL=30 "$launcher" 4 "$tmp/Local Folder/Test.exe" >/dev/null
+EXPECT_AUDIO=000 WINMAC_AUDIO_PRIORITY=0 WINMAC_APU_ASYNC=0 WINMAC_DSP_ASYNC=0 "$launcher" 5 "$tmp/Local Folder/Test.exe" >/dev/null
+EXPECT_FG60=0 SILVEX_FG60=0 "$launcher" 5 "$tmp/Local Folder/Test.exe" >/dev/null
+EXPECT_REAL=30 SILVEX_FG60_REAL=30 "$launcher" 5 "$tmp/Local Folder/Test.exe" >/dev/null
 for rate in 14 61 x; do
-  if SILVEX_FG60_REAL=$rate "$launcher" 4 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
+  if SILVEX_FG60_REAL=$rate "$launcher" 5 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
 done
-EXPECT_CUSHION=0 SILVEX_AUDIO_CUSHION_MS=0 "$launcher" 4 "$tmp/Local Folder/Test.exe" >/dev/null
-if SILVEX_SCALE=101 "$launcher" 4 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
-if SILVEX_OUTPUT=4k "$launcher" 4 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
+EXPECT_CUSHION=0 SILVEX_AUDIO_CUSHION_MS=0 "$launcher" 5 "$tmp/Local Folder/Test.exe" >/dev/null
+if SILVEX_SCALE=101 "$launcher" 5 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
+if SILVEX_OUTPUT=4k "$launcher" 5 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
 if "$launcher" 6 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
 if "$launcher" 3 "$WINMAC_ROOT/target/wine-cx/bin/wine" >/dev/null 2>&1; then exit 1; fi
 touch "$WINMAC_ROOT/inside.exe"
 if "$launcher" 3 "$WINMAC_ROOT/inside.exe" >/dev/null 2>&1; then exit 1; fi
-git -C "$WINMAC_ROOT" apply --reverse --check "$here/wasd.patch"
-echo 'PASS   Patch, keyboard guide, four profiles, pacing, light traffic and input validation. No game required.'
+echo 'PASS   Patch, every patched file, the way back, keyboard guide, five profiles, pacing, light traffic and input validation. No game required.'
 
 # The 1.3 engine: its own presets, frame rates, 2x to 4x, one player, saves from the engine before it.
 new="$tmp/Engines/WinMac-1.3"
@@ -141,6 +173,9 @@ if [[ "${WINMAC_PREWARM:-}" == recent ]]; then echo ready > "$TEST_REPORT.recent
 echo "$WINMAC_OUTPUT ${WINMAC_UPSCALER_MODE:-${WINMAC_RENDER_SCALE}} $WINMAC_METALFX_FG $WINMAC_FG_MULTIPLIER $WINMAC_DRAW_SCALE ${WINMAC_FRAME_RATE:-none}" > "$TEST_REPORT"
 [[ "$WINMAC_METALFX_TEMPORAL_CLAMP" == 1 ]]
 echo "${WINMAC_METAL_DRAWABLE:-panel}" > "$TEST_REPORT.screen"
+echo "${WINMAC_WATER_WAVES:-0} ${WINMAC_WATER_TESSELLATION:-0} $WINMAC_DRAW_SCALE $WINMAC_TRAFFIC_DENSITY $WINMAC_CROWD_DENSITY" > "$TEST_REPORT.world"
+echo "${WINMAC_TEXTURE_BACK:-none}" > "$TEST_REPORT.water"
+echo "$WINMAC_METALFX_FG_SETTLE$WINMAC_METALFX_FG_PROJECT${WINMAC_METALFX_FG_FLOW_DIV:--} ${WINMAC_METALFX_CALM:-0}${WINMAC_METALFX_CALM_EDGES:-0}${WINMAC_METALFX_RIM:-0} ${WINMAC_AMBIENT_NOISE_MOVES:-0}${WINMAC_METAL_AMBIENT_SMOOTH:-0}${WINMAC_METALFX_SOFT_LIGHT:-0} ${WINMAC_GLASS_SMOOTH:-1} $WINMAC_DEPTH_OF_FIELD$WINMAC_VIGNETTE$WINMAC_DARK_EDGES$WINMAC_HEAT_HAZE ${WINMAC_TREE_QUALITY:-0}${WINMAC_LIGHTING_QUALITY:-0} $WINMAC_MTL4_PRESENT_WHEN_DONE" > "$TEST_REPORT.look"
 STUB
 chmod +x "$new"/tools/macos/*.sh "$new/target/wine-cx/bin/wine" "$new/target/release/winmac"
 next() { WINMAC_SUPPORT_DIR="$tmp/support" WINMAC_ROOT="$new" SILVEX_SAVED_ID=1 "$launcher" "$@"; }
@@ -159,6 +194,8 @@ done <<'NEW'
 8 30 1 3 1920x1080 60% 1 3 0.70 30
 9 60 1 2 1920x1080 0.75 1 2 1.00 60
 4 30 1 2 1280x720 0.80 1 2 0.70 30
+10 0 0 2 1280x720 60% 0 2 0.40 30
+10 40 0 2 1280x720 60% 0 2 0.40 40
 NEW
 [[ $(cat "$TEST_REPORT.saves") == "$tmp/Engines/WinMac-1.2/target/wineprefix-play" && $(cat "$TEST_REPORT.recent") == ready && ! -e "$tmp/support/Saves/controls.ini" ]]
 for bad in SILVEX_SCREEN_SCALE=2 SILVEX_PRESENT_HZ=35 SILVEX_FG=2 SILVEX_SCALE=101 SILVEX_OUTPUT=4k; do
@@ -167,6 +204,40 @@ done
 [[ $(cat "$TEST_REPORT.screen") == panel ]]
 SILVEX_SCREEN_SCALE=0 next 7 "$tmp/Local Folder/Test.exe" >/dev/null
 [[ $(cat "$TEST_REPORT.screen") == game ]]
+# Water and world: the preset's own, then the player's.
+while read -r id set expected; do
+  env ${set//,/ } WINMAC_SUPPORT_DIR="$tmp/support" WINMAC_ROOT="$new" SILVEX_SAVED_ID=1 "$launcher" "$id" "$tmp/Local Folder/Test.exe" >/dev/null
+  [[ $(cat "$TEST_REPORT.world") == "$expected" ]] || { echo "World settings $id $set failed: $(cat "$TEST_REPORT.world")" >&2; exit 1; }
+done <<'WORLD'
+7 A=1 0 0 0.50 0.35 0.35
+8 A=1 2 1 0.70 0.50 0.50
+9 A=1 3 2 1.00 0.50 0.50
+9 SILVEX_WATER=0 0 0 1.00 0.50 0.50
+7 SILVEX_WATER=2,SILVEX_DRAW=120,SILVEX_TRAFFIC=0,SILVEX_CROWD=5 3 2 1.20 0.00 0.05
+7 SILVEX_LIGHT_WORLD=1,SILVEX_CROWD=100 0 0 0.40 0.20 1.00
+WORLD
+for bad in SILVEX_WATER=3 SILVEX_DRAW=10 SILVEX_DRAW=151 SILVEX_TRAFFIC=x SILVEX_CROWD=-1 SILVEX_CROWD=050; do
+  if env "$bad" WINMAC_SUPPORT_DIR="$tmp/support" WINMAC_ROOT="$new" SILVEX_SAVED_ID=1 "$launcher" 7 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then echo "$bad accepted" >&2; exit 1; fi
+done
+# How frames are made, the picture fixes, the screen effects and the richer levels.
+while read -r set expected; do
+  env ${set//,/ } WINMAC_SUPPORT_DIR="$tmp/support" WINMAC_ROOT="$new" SILVEX_SAVED_ID=1 "$launcher" 7 "$tmp/Local Folder/Test.exe" >/dev/null
+  [[ $(cat "$TEST_REPORT.look") == "$expected" ]] || { echo "Picture settings $set failed: $(cat "$TEST_REPORT.look")" >&2; exit 1; }
+done <<'LOOK'
+A=1 112 0.811 111 5 1111 00 1
+SILVEX_FG_METHOD=fast,SILVEX_STEADY_EDGES=0 114 000 111 5 1111 00 1
+SILVEX_FG_METHOD=motion,SILVEX_SMOOTH_LIGHT=0 01- 0.811 000 5 1111 00 1
+SILVEX_FG_METHOD=metalfx,SILVEX_SMOOTH_GLASS=0 00- 0.811 111 1 1111 00 1
+SILVEX_SCREEN_BLUR=0,SILVEX_DARK_CORNERS=0,SILVEX_HEAT_HAZE=0,SILVEX_PLANTS=1,SILVEX_LIGHTING=1 112 0.811 111 5 0000 12 1
+LOOK
+for bad in SILVEX_FG_METHOD=x SILVEX_STEADY_EDGES=2 SILVEX_HEAT_HAZE=on SILVEX_PLANTS=2 SILVEX_LIGHTING=9; do
+  if env "$bad" WINMAC_SUPPORT_DIR="$tmp/support" WINMAC_ROOT="$new" SILVEX_SAVED_ID=1 "$launcher" 7 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then echo "$bad accepted" >&2; exit 1; fi
+done
+[[ $(tr ',' '\n' < "$TEST_REPORT.water" | wc -l) -eq 9 ]]
+printf 1.3-1 > "$new/.silvex-prebuilt"
+next 7 "$tmp/Local Folder/Test.exe" >/dev/null
+[[ $(cat "$TEST_REPORT.water") == none ]]
+: > "$new/.silvex-prebuilt"
 if SILVEX_FG=1 SILVEX_FG_MULTIPLIER=5 next 7 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
 echo 'walk = G' > "$tmp/support/Saves/controls.ini"
 SILVEX_BUTTONS=BAXYLR next 7 "$tmp/Local Folder/Test.exe" >/dev/null
@@ -174,7 +245,7 @@ SILVEX_BUTTONS=BAXYLR next 7 "$tmp/Local Folder/Test.exe" >/dev/null
 [[ $(grep -c '^pad_b = A$' "$tmp/support/Saves/controls.ini") == 1 && $(grep -c '^pad_a = B$' "$tmp/support/Saves/controls.ini") == 1 ]]
 SILVEX_BUTTONS=ABXYLR next 7 "$tmp/Local Folder/Test.exe" >/dev/null
 [[ $(cat "$tmp/support/Saves/controls.ini") == 'walk = G' ]]
-echo 'PASS   New engine: presets, frame rates, 2x to 4x frame generation, saves and pad buttons.'
+echo 'PASS   New engine: presets, frame rates, 2x to 4x frame generation, saves, water, world, picture fixes and pad buttons.'
 
 # Use the exact pin over a local file transport, an isolated HOME and no Wine.
 # --prepare fetches and verifies sources without installing dependencies.
@@ -189,33 +260,29 @@ managed="$HOME/Library/Application Support/Silvex/Engines/WinMac-1.2"
 test -f "$managed/.silvex-managed"
 test ! -f "$managed/.silvex-ready"
 WINMAC_ROOT="$managed" "$launcher" --check >/dev/null
-git -C "$managed" apply --reverse --check "$here/smooth.patch"
-git -C "$managed" apply --reverse "$here/smooth.patch"
-WINMAC_ROOT="$managed" "$launcher" --check >/dev/null
-"$install" --prepare
-git -C "$managed" apply --reverse "$here/smooth.patch"
-git -C "$managed" apply --reverse --check "$here/audio.patch"
-git -C "$managed" apply --reverse "$here/audio.patch"
-WINMAC_ROOT="$managed" "$launcher" --check >/dev/null
-"$install" --prepare
-git -C "$managed" apply --reverse "$here/smooth.patch"
-git -C "$managed" apply --reverse --check "$here/audio.patch"
-git -C "$managed" apply --reverse "$here/audio.patch"
-echo "PASS   Version 2.1 upgrade adds the audio patches, and a retry keeps them."
-git -C "$managed" apply --reverse --check "$here/performance.patch"
-git -C "$managed" apply --reverse "$here/performance.patch"
-WINMAC_ROOT="$managed" "$launcher" --check >/dev/null
-git -C "$managed" apply --reverse "$here/metal-cache.patch"
-if WINMAC_ROOT="$managed" "$launcher" --check >/dev/null 2>&1; then
-  echo "2.0.0 Metal bridge accepted without update" >&2
-  exit 1
+# An edited engine is never overwritten.
+echo >> "$managed/crates/winmac-hle/src/modules/apu.rs"
+if "$install" --prepare >/dev/null 2>&1; then echo 'An edited engine was accepted' >&2; exit 1; fi
+sed -i '' '$d' "$managed/crates/winmac-hle/src/modules/apu.rs"
+"$install" --prepare >/dev/null
+# Engines from the published releases are updated in place, whichever patch they stopped at.
+if git -C "$here" rev-parse -q --verify 'v1.0.1^{commit}' >/dev/null 2>&1; then
+  mkdir "$tmp/published"
+  for p in "${order[@]}"; do git -C "$here" show "v1.0.1:$p.patch" > "$tmp/published/$p.patch"; done
+  mkdir -p "$managed/target/wineprefix-play"
+  echo saved > "$managed/target/wineprefix-play/original"
+  for last in shader-progress studio metal-cache performance audio smooth; do
+    for p in smooth audio performance metal-cache studio shader-progress wasd; do git -C "$managed" apply --reverse --whitespace=nowarn "$here/$p.patch"; done
+    for p in "${order[@]}"; do git -C "$managed" apply --whitespace=nowarn "$tmp/published/$p.patch"; [[ "$p" != "$last" ]] || break; done
+    if [[ "$last" == studio ]]; then
+      if WINMAC_ROOT="$managed" "$launcher" --check >/dev/null 2>&1; then echo '2.0.0 Metal bridge accepted without update' >&2; exit 1; fi
+    else WINMAC_ROOT="$managed" "$launcher" --check >/dev/null; fi
+    "$install" --prepare | grep 'Updating the engine source' >/dev/null
+    WINMAC_ROOT="$managed" "$launcher" --check | grep '^Patch and profiles checked' >/dev/null
+  done
+  test "$(cat "$managed/target/wineprefix-play/original")" = saved
+  echo 'PASS   Engines from published releases update in place, and saves stay.'
 fi
-mkdir -p "$managed/target/wineprefix-play"
-echo saved > "$managed/target/wineprefix-play/original"
-"$install" --prepare
-test "$(cat "$managed/target/wineprefix-play/original")" = saved
-git -C "$managed" apply --reverse --check "$here/metal-cache.patch"
-WINMAC_ROOT="$managed" "$launcher" --check >/dev/null
 mkdir -p "$managed/target/metal/x86_64-unix" "$managed/target/metal/x86_64-windows" "$managed/target/wine-cx/bin" "$managed/target/x86_64-pc-windows-gnullvm/release"
 cp "$WINMAC_ROOT/target/wine-cx/bin/wine" "$managed/target/wine-cx/bin/wine"
 touch "$managed/target/metal/x86_64-unix/winmac_metal.so" "$managed/target/metal/x86_64-windows/winmac_metal.dll" "$managed/target/x86_64-pc-windows-gnullvm/release/winmac.exe"
@@ -223,30 +290,17 @@ if WINMAC_ROOT="$managed" "$launcher" --check-runtime >/dev/null 2>&1; then
   echo "Outdated compiled bridge accepted" >&2
   exit 1
 fi
-printf 'SILVEX_BINARY_ARCHIVE' > "$managed/target/metal/x86_64-unix/winmac_metal.so"
+printf 'SILVEX_BINARY_ARCHIVE silvex.samples' > "$managed/target/metal/x86_64-unix/winmac_metal.so"
+cp -R "$WINMAC_ROOT/target/wine-cx/lib" "$managed/target/wine-cx/"
 WINMAC_ROOT="$managed" "$launcher" --check-runtime >/dev/null
-echo "PASS   Version 2.0.0 upgrade preserves prefix, rejects stale source and detects an old compiled bridge."
-git -C "$managed" apply --reverse "$here/smooth.patch"
-git -C "$managed" apply --reverse "$here/audio.patch"
-git -C "$managed" apply --reverse "$here/performance.patch"
-WINMAC_ROOT="$managed" "$launcher" --check >/dev/null
-git -C "$managed" apply --reverse "$here/metal-cache.patch"
-git -C "$managed" apply --reverse "$here/studio.patch"
-git -C "$managed" apply --reverse --check "$here/managed.patch" "$here/shader-progress.patch"
-mkdir -p "$managed/target/wineprefix-play"
-echo existing > "$managed/target/wineprefix-play/sentinel"
-"$install" --prepare
-test "$(cat "$managed/target/wineprefix-play/sentinel")" = existing
-git -C "$managed" apply --reverse --check "$here/smooth.patch"
-WINMAC_ROOT="$managed" "$launcher" --check >/dev/null
-echo "PASS   In-place v1.2 engine patch preserves Wine prefix. Custom resolution, scale, sharpness, FG and input ranges."
+echo "PASS   An edited engine is left alone, and an old compiled bridge is detected."
 printf '\n# edited locally\n' >> "$managed/setup.sh"
 if "$install" --prepare >/dev/null 2>&1; then
   echo 'Local setup changes were accepted' >&2
   exit 1
 fi
 grep -q 'edited locally' "$managed/setup.sh"
-git -C "$WINMAC_ROOT" apply -R "$here/wasd.patch"
+for p in smooth audio performance metal-cache studio shader-progress wasd; do git -C "$WINMAC_ROOT" apply --reverse --whitespace=nowarn "$here/$p.patch"; done
 git -C "$WINMAC_ROOT" apply "$here/wasd-v1.1.patch"
 "$launcher" --check-runtime
 if SILVEX_FULLSCREEN=1 "$launcher" --check-runtime >/dev/null 2>&1; then

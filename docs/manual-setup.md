@@ -17,27 +17,14 @@ The [pinned upstream setup](https://github.com/Dhwaj1108/WinMac-16GB/blob/c5e5aa
 git clone https://github.com/zidhuship/silvex.git
 git clone https://github.com/Dhwaj1108/WinMac-16GB.git
 git -C WinMac-16GB checkout --detach c5e5aa9f6ff596ead3bf9637c83151fe4a88ffa1
-git -C WinMac-16GB apply --check ../silvex/wasd.patch
-git -C WinMac-16GB apply ../silvex/wasd.patch
-git -C WinMac-16GB apply --check ../silvex/shader-progress.patch
-git -C WinMac-16GB apply ../silvex/shader-progress.patch
-git -C WinMac-16GB apply --check ../silvex/studio.patch
-git -C WinMac-16GB apply ../silvex/studio.patch
-git -C WinMac-16GB apply --check ../silvex/metal-cache.patch
-git -C WinMac-16GB apply ../silvex/metal-cache.patch
-git -C WinMac-16GB apply --check ../silvex/performance.patch
-git -C WinMac-16GB apply ../silvex/performance.patch
-git -C WinMac-16GB apply --check ../silvex/audio.patch
-git -C WinMac-16GB apply ../silvex/audio.patch
-git -C WinMac-16GB apply --check ../silvex/smooth.patch
-git -C WinMac-16GB apply ../silvex/smooth.patch
+for p in wasd shader-progress studio metal-cache performance audio smooth; do git -C WinMac-16GB apply --whitespace=nowarn ../silvex/$p.patch || break; done
 ./silvex/Play\ Silvex.command --check
 ```
 
 3. Check that the last line says **Patch and profiles checked**. Review the upstream setup script before running it. It installs missing build tools through Homebrew and builds Wine, WinMac and the Metal bridge. The first build may take about an hour.
 
 ```bash
-(cd WinMac-16GB && ./setup.sh && touch .silvex-studio .silvex-timing .silvex-audio .silvex-smooth .silvex-metal-ir)
+(cd WinMac-16GB && ./setup.sh && touch .silvex-studio .silvex-timing .silvex-audio .silvex-smooth .silvex-steady .silvex-metal-ir)
 ```
 
 4. From the same parent folder, check that the runtime files and the keyboard patch are present. This check leaves your game closed.
@@ -46,7 +33,7 @@ git -C WinMac-16GB apply ../silvex/smooth.patch
 ./silvex/Play\ Silvex.command --check-runtime
 ```
 
-5. When you see **WinMac runtime and keyboard patch checked**, [open Silvex](../README.md#quick-start) or use the Terminal launcher below. In Terminal, pick a preset with **1–4** or **↑ ↓**, press **Return**, then select your own compatible executable. Leave Terminal open while playing.
+5. When you see **WinMac runtime and keyboard patch checked**, [open Silvex](../README.md#quick-start) or use the Terminal launcher below. In Terminal, pick a preset with **1–5** or **↑ ↓**, press **Return**, then select your own compatible executable. Leave Terminal open while playing.
 
 ```bash
 ./silvex/Play\ Silvex.command
@@ -56,6 +43,12 @@ git -C WinMac-16GB apply ../silvex/smooth.patch
 > Only open executables you trust. This launcher uses the upstream Wine environment, which can access your files. It does not provide a security sandbox.
 
 [Controls](../README.md#controls) · [Troubleshooting](../README.md#troubleshooting) · [Verify or remove the patch](../README.md#verify-or-remove-the-patches)
+
+## Update a manual install
+
+Reverse the old patches with **the copy of Silvex you applied them from**, using the command below. Then update Silvex, apply the seven patches again in the order above, and run `./setup.sh`. It rebuilds only what changed. `--check` names any patch that is still missing.
+
+An engine that Silvex set up itself needs none of this: choose **Setup → Update WinMac**.
 
 ## Return to stock WinMac
 

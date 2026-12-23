@@ -4,10 +4,10 @@
 set -euo pipefail
 umask 077
 here=${0:A:h}
-pin=c5e5aa9f6ff596ead3bf9637c83151fe4a88ffa1
+source "$here/stack.zsh"
+pin=$stack_base
 parent="$HOME/Library/Application Support/Silvex/Engines"
 root="$parent/WinMac-1.2"
-patches=("$here/wasd.patch" "$here/shader-progress.patch" "$here/managed.patch")
 export GIT_TERMINAL_PROMPT=0 HOMEBREW_NO_AUTO_UPDATE=1
 export PATH="/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 step() { print -r -- "SX_STEP $*" }
@@ -51,66 +51,49 @@ if [[ ! -e "$root" ]]; then
     fail 'Could not download the pinned WinMac source from GitHub. Check your connection and retry.'
   git -C "$tmp" checkout --quiet --detach "$pin"
   step "Applying controls and graphics patches"
-  git -C "$tmp" apply --check --whitespace=error "${patches[@]}"
-  git -C "$tmp" apply "${patches[@]}"
-  git -C "$tmp" apply --whitespace=error "$here/studio.patch"
+  git -C "$tmp" apply --whitespace=error "$here/managed.patch"
+  # audio.patch holds two Wine patches, whose blank context lines end in a space.
+  for name in $stack_order; do git -C "$tmp" apply --whitespace=nowarn "$here/$name.patch"; done
   touch "$tmp/.silvex-managed"
   mv "$tmp" "$root"
   tmp=''
 fi
-# Reconstruct the expected tree from the pin on every retry, without
-# overwriting a modified checkout or discarding a partially built runtime.
+# Rebuild the expected source from the pin on every retry. A source an earlier Silvex left behind is
+# updated in place, so Wine, saves and finished shaders stay. Anything else is never overwritten.
 step "Verifying WinMac source"
+scratch=$(mktemp -d "$parent/.verify.XXXXXXXX")
+trap '/bin/rm -rf -- "${scratch:-}"; if [[ -n ${tmp:-} && -d $tmp ]]; then /bin/rm -rf -- "$tmp"; fi' EXIT
+stack_scan "$root" "$scratch/before" || fail 'Could not read the WinMac source.'
+changed='WinMac source changed. Move Engines/WinMac-1.2 aside before reinstalling.'
+# What Silvex changes in WinMac beside the seven patches.
 (
-  cd "$root"
-  scratch=$(mktemp -d "$parent/.verify.XXXXXXXX")
-  trap '/bin/rm -rf -- "$scratch"' EXIT
-  export GIT_INDEX_FILE="$scratch/index"
-  git read-tree "$pin"
-  git apply --cached "${patches[@]}"
-  # A v1.2 upgrade reuses the same Wine prefix and saves. Only patch a tree
-  # matching the exact, reconstructed v1.2 source. Never reset local changes.
-  if git diff --quiet --; then
-    step "Updating controller and performance support"
-    git apply --check --whitespace=error "$here/studio.patch"
-    git apply "$here/studio.patch"
-  fi
-  git apply --cached "$here/studio.patch"
-  # Upgrade both 1.2 and 2.0 in place. Do not touch a customized engine.
-  if git diff --quiet --; then
-    step "Updating the Metal shader cache"
-    git apply --check --whitespace=error "$here/metal-cache.patch"
-    git apply "$here/metal-cache.patch"
-  fi
-  git apply --cached "$here/metal-cache.patch"
-  if git diff --quiet --; then
-    step "Adding frame timing support"
-    git apply --check --whitespace=error "$here/performance.patch"
-    git apply "$here/performance.patch"
-  fi
-  git apply --cached "$here/performance.patch"
-  # These are Wine patches, so blank context lines end in a space.
-  wine=(tools/macos/patches/{coreaudio-output-cushion,ntdll-timed-wait-yield}.patch)
-  if git diff --quiet -- && [[ ! -e "$wine[1]" && ! -e "$wine[2]" ]]; then
-    step "Adding smooth audio support"
-    git apply --check "$here/audio.patch"
-    git apply --whitespace=nowarn "$here/audio.patch"
-  fi
-  git apply --cached --whitespace=nowarn "$here/audio.patch"
-  if git diff --quiet --; then
-    step "Adding 60 Hz frame generation"
-    git apply --check --whitespace=error "$here/smooth.patch"
-    git apply "$here/smooth.patch"
-  fi
-  git apply --cached "$here/smooth.patch"
-  git diff --quiet -- || fail 'WinMac source changed. Move Engines/WinMac-1.2 aside before reinstalling.'
-)
+  export GIT_INDEX_FILE="$scratch/rest"
+  git -C "$root" read-tree "$pin"
+  git -C "$root" apply --cached "$here/managed.patch"
+  others=(${(f)"$(git -C "$root" diff --name-only --)"})
+  others=(${others:|stack_files})
+  (( $#others == 0 ))
+) || fail "$changed"
+case "$stack_state" in
+  current) ;;
+  earlier|partial)
+    step "Updating the engine source"
+    (
+      export GIT_INDEX_FILE="$scratch/new"
+      git -C "$root" read-tree "$pin"
+      for name in $stack_order; do git -C "$root" apply --cached --whitespace=nowarn "$here/$name.patch"; done
+      git -C "$root" checkout-index --force -- $stack_files
+    )
+    stack_scan "$root" "$scratch/after"
+    [[ "$stack_state" == current ]] || fail "$changed" ;;
+  *) fail "$changed" ;;
+esac
 [[ ${1:-} != --prepare ]] || exit 0
 cd "$root"
 # Upstream setup decides when to rebuild from the DLL timestamp. Force a
 # refresh when an earlier, interrupted setup left an old Unix bridge behind.
 bridge="target/metal/x86_64-unix/winmac_metal.so"
-if [[ ! -f "$bridge" ]] || ! LC_ALL=C /usr/bin/grep -aqF 'SILVEX_FG60' "$bridge"; then
+if [[ ! -f "$bridge" ]] || ! LC_ALL=C /usr/bin/grep -aqF 'silvex.samples' "$bridge"; then
   touch tools/macos/metal-bridge.sh
 fi
 step "Installing build tools"
@@ -118,7 +101,8 @@ step "Installing build tools"
 step "Checking the finished build"
 LC_ALL=C /usr/bin/grep -aqF 'SILVEX_PRESENT_HZ' "$bridge" || fail 'Metal frame timing support failed to build.'
 LC_ALL=C /usr/bin/grep -aqF 'SILVEX_FG60' "$bridge" || fail '60 Hz frame generation failed to build.'
+LC_ALL=C /usr/bin/grep -aqF 'silvex.samples' "$bridge" || fail 'Steadier frames failed to build.'
 LC_ALL=C /usr/bin/grep -aqF 'SILVEX_AUDIO_CUSHION_MS' target/wine-cx/lib/wine/x86_64-unix/winecoreaudio.so &&
   LC_ALL=C /usr/bin/grep -aqF 'SILVEX_WAIT_YIELD' target/wine-cx/lib/wine/x86_64-unix/ntdll.so || fail 'Smooth audio support failed to build.'
 WINMAC_ROOT="$root" /bin/zsh -f "$here/Play Silvex.command" --check-runtime
-touch "$root/.silvex-ready" "$root/.silvex-studio" "$root/.silvex-metal-ir" "$root/.silvex-timing" "$root/.silvex-audio" "$root/.silvex-smooth"
+touch "$root/.silvex-ready" "$root/.silvex-studio" "$root/.silvex-metal-ir" "$root/.silvex-timing" "$root/.silvex-audio" "$root/.silvex-smooth" "$root/.silvex-steady"

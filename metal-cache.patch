@@ -1,18 +1,19 @@
 diff --git a/tools/macos/metal-bridge.sh b/tools/macos/metal-bridge.sh
+index de9d7a3..fdb60f2 100755
 --- a/tools/macos/metal-bridge.sh
 +++ b/tools/macos/metal-bridge.sh
-@@ -113,6 +113,14 @@
-     if (![[NSFileManager defaultManager] createDirectoryAtPath:ir_cache_dir withIntermediateDirectories:YES attributes:nil error:&err]) {
-         ir_cache_dir = nil;
+@@ -115,6 +115,14 @@ static void init_cache(void)
          archive_path = nil;
-+        return;
-+    }
+         return;
+     }
 +    // Keep the converted IR on disk. On some Apple GPUs a mesh archive lookup
 +    // can stop the entire pipeline queue while holding the archive lock.
 +    const char *archive_opt_in = getenv("SILVEX_BINARY_ARCHIVE");
 +    if (!archive_opt_in || strcmp(archive_opt_in, "1") != 0) {
 +        archive_path = nil;
 +        fprintf(stderr, "Silvex: using IR cache without Metal binary archives\n");
-         return;
-     }
++        return;
++    }
      archive_save_queue = dispatch_queue_create("winmac.metal.archive_save", DISPATCH_QUEUE_SERIAL);
+     MTLBinaryArchiveDescriptor *bd = [MTLBinaryArchiveDescriptor new];
+     if ([[NSFileManager defaultManager] fileExistsAtPath:archive_path]) {

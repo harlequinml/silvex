@@ -34,13 +34,13 @@ struct ShaderDashboard: View {
         if store.missing { return "No recent queue readings. Check the in-game counter or the bridge setup guide." }
         if !store.tracking { return "Start a game in Silvex to see the current shader queue." }
         if store.shaders.settled { return "The current queue is clear. New scenes can add more shaders." }
-        if store.shaders.latest == nil { return store.launchNote + "  ·  " + SetupProgress.clock(store.launchSeconds) }
+        if store.shaders.latest == nil { return store.launchNote + " " + SetupProgress.clock(store.launchSeconds) }
         return "The estimate follows recent compilation speed. New scenes can add more work."
     }
     private var cacheNote: String {
         if store.game == nil { return "Select a game in your library first." }
         if !store.cacheError.isEmpty { return store.cacheError }
-        if let cache = store.cache { return "\(cache.size)  ·  \(cache.files) cached files" }
+        if let cache = store.cache { return "\(cache.files.formatted()) shaders, \(cache.size)" }
         return store.scanning ? "Measuring cache…" : "No Metal cache found for this installation."
     }
     var body: some View {
@@ -54,9 +54,14 @@ struct ShaderDashboard: View {
                 Figure(name:"left",value:q.latest.map { String($0.left) } ?? "–")
                 Figure(name:"time left",value:q.remaining)
             }.padding(.top,18) }
+            if !store.tracking, let cache = store.cache, cache.files > 0 { HStack {
+                Figure(name:"shaders saved",value:cache.files.formatted())
+                Figure(name:"on this Mac",value:cache.size)
+                Figure(name:"built again only after an update",value:"Ready")
+            }.padding(.top,18) }
             if store.tracking && !store.missing { ProgressView(value:q.fraction).progressViewStyle(.linear).padding(.top,16) }
             Note(info)
-            Heading("Options")
+            Heading("Options","slider.horizontal.3")
             Row(title:"Wait for shaders",detail:"Shows a small panel until the queue is empty. You can skip it") {
                 Toggle("Wait",isOn:Binding(get:{store.library.waitsForQueue},set:{store.library.waitForShaders=$0})).toggleStyle(.switch).disabled(store.locked)
             }

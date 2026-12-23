@@ -5,13 +5,13 @@ struct ControlsPage: View {
     @ObservedObject var store: Store
     @LocalState private var controller = true
     private func keys(_ title:String,_ items:[(String,String)]) -> some View {
-        VStack(alignment:.leading,spacing:11) {
+        VStack(alignment:.leading,spacing:8) {
             Text(title).font(.system(size:17,weight:.semibold)).padding(.bottom,3)
             ForEach(items.indices,id:\.self) { i in
                 HStack {
-                    Text(items[i].0).foregroundStyle(Color.soft)
-                    Spacer()
-                    Text(items[i].1).fontWeight(.medium)
+                    Text(items[i].0).foregroundStyle(Color.soft).lineLimit(1)
+                    Spacer(minLength:6)
+                    if items[i].1.contains("click") || items[i].1 == "Mouse" || items[i].1.contains("on,") || items[i].1 == "Arrow keys" { Text(items[i].1).fontWeight(.medium) } else { Keycaps(items[i].1) }
                 }.font(.system(size:13))
             }
         }.frame(maxWidth:.infinity)
@@ -22,19 +22,19 @@ struct ControlsPage: View {
         } content: {
             if controller { ControllerPanel(store:store) } else {
                 if store.modernEngine {
-                    HStack(alignment:.top,spacing:44) {
+                    HStack(alignment:.top,spacing:34) {
                         keys("On foot",[("Move","W A S D"),("Sprint, jump","Shift, Space"),("Crouch, cover","Ctrl, Q"),("Aim, fire","Right, left click"),("Interact","E"),("Weapon wheel","Tab")])
                         keys("Driving",[("Get in or out","F"),("Gas","W"),("Brake, reverse","S"),("Steer","A, D"),("Handbrake","Space"),("Horn, radio","N, Z")])
-                        keys("Phone and menus",[("Move, phone","Arrow keys"),("Accept","Return"),("Back","Backspace"),("Pause, view","Esc, M"),("Change keys","Fn F10, Keys")])
+                        keys("Phone and menus",[("Move, phone","Arrow keys"),("Accept","Return"),("Back","Backspace"),("Pause, view","Esc, M"),("Change keys","Fn F10")])
                     }.padding(.top,22)
                 } else {
-                    HStack(alignment:.top,spacing:44) {
+                    HStack(alignment:.top,spacing:34) {
                         keys("On foot",[("Move","W A S D"),("Sprint, jump","Shift, Space"),("Look","Mouse"),("Aim","Right click"),("Fire","Left click"),("Weapon wheel","Tab")])
                         keys("Driving",[("Get in or out","F"),("Gas","W"),("Brake, reverse","S"),("Steer","A, D"),("Horn","E"),("Driving keys","H on, G switch")])
                         keys("Button prompts",[("A, B","Return, B"),("X, Y","X, Y"),("LT, RT","U, O"),("LB, RB","Tab, Q"),("D-pad","Arrow keys"),("View, Menu","V, Esc")])
                     }.padding(.top,22)
                 }
-                Heading("Mouse and steering")
+                Heading("Mouse and steering","computermouse.fill")
                 Group {
                     Row(title:"Mouse input") { Toggle("Mouse input",isOn:$store.library.options.mouse).toggleStyle(.switch) }
                     Row(title:"Mouse sensitivity") {
