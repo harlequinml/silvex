@@ -2,7 +2,7 @@
 
 <h1 align="center">Silvex</h1>
 
-<p align="center">A native game launcher for Apple Silicon Macs, by <a href="https://github.com/zidhuxdev">Sidharth S</a></p>
+<p align="center">A native game launcher for Apple Silicon Macs, by <a href="https://github.com/zidhuship">Sidharth S</a></p>
 
 <p align="center">
 <a href="https://github.com/zidhuship/silvex/releases/latest/download/Silvex-1.0-arm64.dmg"><img src="https://img.shields.io/badge/Download-Silvex%201.0-4A63F0?style=for-the-badge&logo=apple&logoColor=white" alt="Download Silvex 1.0"></a>
@@ -181,7 +181,7 @@ The first tests the app. The second applies every patch to a temporary copy of W
 
 ## Credits and license
 
-Silvex is made by [Sidharth S](https://github.com/zidhuxdev) and released under [GPL-3.0-or-later](LICENSE), without warranty.
+Silvex is made by [Sidharth S](https://github.com/zidhuship) and released under [GPL-3.0-or-later](LICENSE), without warranty.
 
 It runs games through [WinMac](https://github.com/Dhwaj1108/WinMac-16GB) by its contributors. [NOTICE](NOTICE) lists what came from whom.
 
