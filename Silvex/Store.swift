@@ -184,6 +184,16 @@ enum Session {
     var game: Game? { library.current }
     var preset: Preset { library.preset }
     var needsEngine: Bool { game?.linked != true && library.engine.isEmpty }
+    /// The engine of an earlier Silvex, while this copy carries a newer one.
+    var outdated: Bool {
+        guard !isPreview, !library.engine.isEmpty, game?.linked != true, Installer.root != Installer.previous else { return false }
+        return URL(fileURLWithPath:library.engine).standardizedFileURL.path == Installer.previous.standardizedFileURL.path
+    }
+    /// WinMac 1.3 has its own key editor, pad options and shared keyboard and pad.
+    var modernEngine: Bool {
+        if isPreview { return true }
+        return game?.linked != true && !library.engine.isEmpty && FileManager.default.fileExists(atPath:library.engine + "/.silvex-next")
+    }
     var needsMetalUpdate: Bool { managed && !Installer.hasMetalUpdate(at:Installer.root) }
     var needsSmoothUpdate: Bool { managed && !Installer.hasSmoothUpdate(at:Installer.root) }
     var needsAudioUpdate: Bool { managed && !Installer.hasAudioUpdate(at:Installer.root) }

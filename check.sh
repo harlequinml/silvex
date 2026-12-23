@@ -121,6 +121,61 @@ if "$launcher" 3 "$WINMAC_ROOT/inside.exe" >/dev/null 2>&1; then exit 1; fi
 git -C "$WINMAC_ROOT" apply --reverse --check "$here/wasd.patch"
 echo 'PASS   Patch, keyboard guide, four profiles, pacing, light traffic and input validation. No game required.'
 
+# The 1.3 engine: its own presets, frame rates, 2x to 4x, one player, saves from the engine before it.
+new="$tmp/Engines/WinMac-1.3"
+mkdir -p "$new/tools/macos" "$new/target/release" "$new/target/metal/arm64-unix" "$new/target/metal/x86_64-unix" "$new/target/metal/x86_64-windows" "$new/target/wine-cx/bin" "$new/target/wine-cx/lib/external/D3DMetal.framework" "$new/target/x86_64-pc-windows-gnullvm/release" "$tmp/Engines/WinMac-1.2/target/wineprefix-play" "$tmp/support"
+touch "$new/.winmac-root" "$new/.silvex-next" "$new/.silvex-prebuilt" "$new/target/metal/arm64-unix/winmac_metal.dylib" "$new/target/metal/x86_64-windows/winmac_metal.dll" "$new/target/x86_64-pc-windows-gnullvm/release/winmac.exe"
+printf '#!/bin/sh\nexit 99\n' | tee "$new/target/wine-cx/bin/wine" > "$new/target/release/winmac"
+cat > "$new/tools/macos/saves-folder.sh" <<'STUB'
+#!/bin/sh
+echo "$WINEPREFIX" > "$TEST_REPORT.saves"
+mkdir -p "$WINMAC_SUPPORT_DIR/Saves"
+echo "$WINMAC_SUPPORT_DIR/Saves"
+STUB
+cat > "$new/tools/macos/repro-native.sh" <<'STUB'
+#!/bin/bash
+set -eu
+if [[ "${WINMAC_PREWARM:-}" == recent ]]; then echo ready > "$TEST_REPORT.recent"; exit 1; fi
+[[ "$#" == 1 && "$1" == */Test.exe && "$WINMAC_ONE_PAD$WINMAC_APP" == 11 && "$WINMAC_APP_NAME" == 'Silvex Game' && "$SILVEX_TITLE" == 'Silvex by @zidhuxd' ]]
+[[ "$RAYS$WINMAC_GPU$WINMAC_SET$WINMAC_CONSOLE" == 0metal16gbseries-s && -z "$WINMAC_KEYS" && "$WINMAC_AUDIO_CUSHION_MS" == 60 ]]
+echo "$WINMAC_OUTPUT ${WINMAC_UPSCALER_MODE:-${WINMAC_RENDER_SCALE}} $WINMAC_METALFX_FG $WINMAC_FG_MULTIPLIER $WINMAC_DRAW_SCALE ${WINMAC_FRAME_RATE:-none}" > "$TEST_REPORT"
+[[ "$WINMAC_METALFX_TEMPORAL_CLAMP" == 1 ]]
+echo "${WINMAC_METAL_DRAWABLE:-panel}" > "$TEST_REPORT.screen"
+STUB
+chmod +x "$new"/tools/macos/*.sh "$new/target/wine-cx/bin/wine" "$new/target/release/winmac"
+next() { WINMAC_SUPPORT_DIR="$tmp/support" WINMAC_ROOT="$new" SILVEX_SAVED_ID=1 "$launcher" "$@"; }
+if WINMAC_ROOT="$new" "$launcher" --check-runtime >/dev/null 2>&1; then echo 'Bridge without frame samples accepted' >&2; exit 1; fi
+printf 'SILVEX_SHADER_STATUS' > "$new/target/metal/x86_64-unix/winmac_metal.so"
+WINMAC_ROOT="$new" "$launcher" --check-runtime >/dev/null
+WINMAC_ROOT="$new" "$launcher" --check >/dev/null
+while read -r id rate fg times expected; do
+  SILVEX_PRESENT_HZ=$rate SILVEX_FG=$fg SILVEX_FG_MULTIPLIER=$times next "$id" "$tmp/Local Folder/Test.exe" >/dev/null
+  [[ $(cat "$TEST_REPORT") == "$expected" ]] || { echo "New engine preset $id failed: $(cat "$TEST_REPORT")" >&2; exit 1; }
+done <<'NEW'
+6 40 0 2 1920x1080 0.40 0 2 0.50 40
+6 40 1 3 1920x1080 45% 1 3 0.50 40
+7 24 1 2 1920x1080 45% 1 2 0.50 24
+7 20 1 4 1920x1080 45% 1 4 0.50 20
+8 30 1 3 1920x1080 60% 1 3 0.70 30
+9 60 1 2 1920x1080 0.75 1 2 1.00 60
+4 30 1 2 1280x720 0.80 1 2 0.70 30
+NEW
+[[ $(cat "$TEST_REPORT.saves") == "$tmp/Engines/WinMac-1.2/target/wineprefix-play" && $(cat "$TEST_REPORT.recent") == ready && ! -e "$tmp/support/Saves/controls.ini" ]]
+for bad in SILVEX_SCREEN_SCALE=2 SILVEX_PRESENT_HZ=35 SILVEX_FG=2 SILVEX_SCALE=101 SILVEX_OUTPUT=4k; do
+  if env "$bad" WINMAC_SUPPORT_DIR="$tmp/support" WINMAC_ROOT="$new" SILVEX_SAVED_ID=1 "$launcher" 7 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then echo "$bad accepted" >&2; exit 1; fi
+done
+[[ $(cat "$TEST_REPORT.screen") == panel ]]
+SILVEX_SCREEN_SCALE=0 next 7 "$tmp/Local Folder/Test.exe" >/dev/null
+[[ $(cat "$TEST_REPORT.screen") == game ]]
+if SILVEX_FG=1 SILVEX_FG_MULTIPLIER=5 next 7 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
+echo 'walk = G' > "$tmp/support/Saves/controls.ini"
+SILVEX_BUTTONS=BAXYLR next 7 "$tmp/Local Folder/Test.exe" >/dev/null
+SILVEX_BUTTONS=BAXYLR next 7 "$tmp/Local Folder/Test.exe" >/dev/null
+[[ $(grep -c '^pad_b = A$' "$tmp/support/Saves/controls.ini") == 1 && $(grep -c '^pad_a = B$' "$tmp/support/Saves/controls.ini") == 1 ]]
+SILVEX_BUTTONS=ABXYLR next 7 "$tmp/Local Folder/Test.exe" >/dev/null
+[[ $(cat "$tmp/support/Saves/controls.ini") == 'walk = G' ]]
+echo 'PASS   New engine: presets, frame rates, 2x to 4x frame generation, saves and pad buttons.'
+
 # Use the exact pin over a local file transport, an isolated HOME and no Wine.
 # --prepare fetches and verifies sources without installing dependencies.
 export HOME="$tmp/installer-home"

@@ -7,6 +7,9 @@ Portions copyright (C) 2026 Raj Aryan (@rajaryan2204)
 Portions copyright (C) 2026 WinMac contributors
 https://github.com/Dhwaj1108/WinMac-16GB (commit c5e5aa9)
 https://github.com/sahib453/WinMac (reverb code in smooth.patch, commit f3376aa)
+https://github.com/sahib453/WinMac (the included engine from version 1.1 on, commit
+54821e1 with pull requests 350, 375, 472, 508, 546, 584, 586, 590, 597, 598, 599,
+600, 606, 608 and 613, and changes by Silvex)
 
 Released under GPL-3.0-or-later, without warranty. See LICENSE. Modified in
 December 2026.

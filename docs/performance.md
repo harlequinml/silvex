@@ -2,39 +2,54 @@
 
 What limits the frame rate, what each setting changes, and how to measure it. Figures marked *measured* come from a fanless MacBook Air M5 with 16 GB, sound on. Everything else is a starting point to test.
 
+This page describes the engine that comes with Silvex 1.1. If Silvex built the engine on your Mac, you have the previous one: it has 60 Hz frame generation in place of 2x, 3x and 4x.
+
 ## What limits the frame rate
 
-- **Heat, on a MacBook Air.** Flat out, the fast CPU cores fell from about 4.2 to 1.3 GHz within minutes *(measured)*. Then the game lags and the sound breaks. Silvex holds a MacBook Air to 16 rendered FPS in 3D play, so it stays above that point.
-- **The CPU, as much as the GPU.** In the city the GPU was busy 62 to 79% of the time *(measured)*. Less render scale alone does not reach 40 FPS there.
-- **Memory.** WinMac's 16 GB profile is Series S, whose picture is 1920 × 1080 at most. 1440p and 4K need the Series X profile of upstream WinMac and 24 GB or more.
+- **The game's own CPU work.** The game is made for an Xbox, and Rosetta translates it as it runs. Outdoors, the thread that draws waited for the game for about half of each frame *(measured)*. Less render scale alone does not fix that.
+- **Lighting.** Most graphics time goes to the game's lighting and other compute work, spread over dozens of passes. No single one is large *(measured)*.
+- **Heat, on a MacBook Air.** It has no fan. If the game renders all it can, the Mac slows down within minutes. Auto holds a MacBook Air to 20 rendered FPS for that reason.
+- **Memory.** The game uses about 11 GB *(measured)*. About half of that is the memory the game expects to find in the console, which Silvex cannot make smaller. Close other large apps on a 16 GB Mac.
 
 | Setting | Rendered FPS | Shown FPS | Cost |
 | --- | --- | --- | --- |
-| Render scale | Up when the GPU is the limit | Same | Softer picture |
-| Traffic, crowds, draw distance | Up when the CPU is the limit | Same | Emptier streets |
-| Shadows and effects (`WINMAC_GRAPHICS_PRESET`) | Up | Same | Flatter light |
-| 60 Hz frame generation | Slightly down | Up to 60 | About one rendered frame of delay |
+| Lower render scale | Up when the GPU is the limit | Up with it | Softer picture |
+| Lighter traffic and crowds | Up when the CPU is the limit | Up with it | Emptier streets |
+| 2x, 3x or 4x frame generation | Slightly down | Up to 2, 3 or 4 times the rendered FPS | About one rendered frame of delay |
+| Sharp full screen off | Slightly up | Up with it | Softer picture on a Retina display |
 
-## Presets
+## How a frame reaches your display
 
-| | Render | Output | Shadows | Frame generation | Rendered / shown, *measured* |
-| --- | --- | --- | --- | --- | --- |
-| Native 40 | 768 × 432 | 1080p | Lightest | Off | 17.5 / 18 |
-| Smooth 1080 | 960 × 544 | 1080p | Reduced | 60 Hz | 12.4 / 56 |
-| Quality 1080 | 1152 × 656 | 1080p | Full | 60 Hz | 10.0 / 52 |
-| Detail 1080 | 1440 × 816 | 1080p | Full | 60 Hz | Not measured |
+1. The game renders a small picture, such as 864 × 480.
+2. MetalFX Temporal rebuilds it at 1920 × 1080 from several frames.
+3. Frame generation makes the pictures in between, from the motion the game reports.
+4. MetalFX Spatial enlarges the result to every pixel of the display. This is **Sharp full screen** in Graphics. With it off, macOS stretches 1080 lines over the display.
 
-One run of about three minutes each, averages of the hot part. Hot runs vary by up to 30%. All four use MetalFX Temporal, and `RAYS=0`: hardware rays cost too much on a 16 GB Mac.
+## Measured
+
+Smooth 1080 with 2x and Auto, version 1.1, on a MacBook Air M5 with 16 GB:
+
+| Scene | Rendered FPS | Shown FPS |
+| --- | --- | --- |
+| Story scenes | About 19.5 | About 39 |
+| Open world | 11 to 16 | 22 to 31 |
+| Worst 30 seconds, while new shaders were built | 7.5 | 14 |
+
+One session of about five minutes, warm Mac, before Sharp full screen was added. No gap in the sound was longer than 44 ms. In later runs with the display locked, Sharp full screen added about 3 ms of graphics time a frame.
+
+These did not help, and are left at WinMac's defaults: smaller texture and buffer heaps, giving back idle memory, leaving out the largest texture level, and running the game's background threads later. Memory stayed at about 11 GB with each of them.
+
+3x, 4x, Quality 1080 and Detail 1080 have not been measured in this version. All presets use `RAYS=0`: hardware rays cost too much on a 16 GB Mac.
 
 ## Launch from Terminal
 
-The launcher sets every `WINMAC_*` value for a preset and checks it. For 16 GB, choose preset 2:
+The launcher sets every `WINMAC_*` value for a preset and checks it. Smooth 1080 is number 7:
 
 ```bash
-SILVEX_FULLSCREEN=1 "/Applications/Silvex.app/Contents/Resources/Play Silvex.command" 2 "/path/to/your game.exe"
+SILVEX_FULLSCREEN=1 "/Applications/Silvex.app/Contents/Resources/Play Silvex.command" 7 "/path/to/your game.exe"
 ```
 
-For a Max or Ultra with 32 GB, use preset 4. These override a preset:
+Native 40 is 6, Quality 1080 is 8 and Detail 1080 is 9. These override a preset:
 
 | Variable | Values | Meaning |
 | --- | --- | --- |
@@ -42,26 +57,13 @@ For a Max or Ultra with 32 GB, use preset 4. These override a preset:
 | `SILVEX_SCALE` | 40 to 100 | Render scale in percent |
 | `SILVEX_SHARP` | 0 to 100 | MetalFX sharpness |
 | `SILVEX_FG` | 0, 1 | Frame generation |
-| `SILVEX_FG60` | 0, 1 | The 60 Hz display thread. 0 is WinMac's own frame generation |
-| `SILVEX_FG60_REAL` | 0, 15 to 60 | Limit on rendered FPS in 3D play. 0 is no limit |
+| `SILVEX_FG_MULTIPLIER` | 2, 3, 4 | Frames shown for each rendered one |
+| `SILVEX_PRESENT_HZ` | 0, 20, 24, 30, 40, 60 | Most rendered FPS. 0 is Auto |
+| `SILVEX_SCREEN_SCALE` | 0, 1 | MetalFX up to the display's own pixels |
 | `SILVEX_LIGHT_WORLD` | 0, 1 | Less traffic, fewer people, shorter view |
-| `SILVEX_PRESENT_HZ` | 0, 30, 40 | Pacing with frame generation off |
-| `SILVEX_AUDIO_CUSHION_MS` | 0, 10 to 200 | Sound buffer. 60 by default |
+| `SILVEX_AUDIO_CUSHION_MS` | 0, 10 to 100 | Sound buffer. 60 by default |
 
-WinMac keeps the choices of its F10 menu in `settings.ini`, under `drive_c/users/crossover/AppData/Local/winmac/data/<title id>/` in the Wine prefix. Edit it only with the game closed:
-
-```ini
-[picture]
-upscaler = temporal
-frame_generation = on
-frame_generation_cleanup = on
-present_filter = linear
-frame_counter = on
-```
-
-## FSR 4
-
-The WinMac revision Silvex builds does not contain FSR 4, and ignores `WINMAC_FSR4`. [Upstream WinMac](https://github.com/sahib453/WinMac) does. Its notes give about 2.1 ms a frame for FSR 4 Lite against 0.4 ms for MetalFX Temporal at 1080p on an M5 Pro, and more on M1 to M4. It keeps thin things such as wires whole. Consider it there on a Pro or Max with GPU time to spare. On a 16 GB Mac or a MacBook Air, stay with MetalFX Temporal.
+WinMac keeps the choices of its F10 menu in `settings.ini`, next to your saves. A choice made there wins over Silvex. Set it to Default to give it back.
 
 ## Measure
 
@@ -69,12 +71,11 @@ The WinMac revision Silvex builds does not contain FSR 4, and ignores `WINMAC_FS
 2. Open **Graphics → Benchmark**, choose 60 seconds, press **Start Test** and drive the same streets again. Repeat three times.
 3. Compare **rendered** FPS between settings. Shown FPS includes generated frames.
 4. Keep a change if rendered FPS rises in all three runs, the 1% low does not fall, and the sound does not break.
-5. Otherwise note the Mac, macOS version, preset, scene, both FPS figures and whether the Mac was hot.
+5. Keep the display on. A locked Mac does less work, so its figures do not compare with normal play.
 
 ## If it does not run well
 
-1. Choose **Smooth 1080**.
+1. Choose **Smooth 1080** and leave Frame rate on **Auto**.
 2. Turn on **Lighter traffic and crowds**.
-3. Lower the output to 936p, then 720p.
+3. Turn off **Sharp full screen**, then lower the output to 936p or 720p.
 4. If controls feel late, choose **Native 40**. Generated frames add delay.
-5. On other Macs without a fan, start with `SILVEX_FG60_REAL=16`.

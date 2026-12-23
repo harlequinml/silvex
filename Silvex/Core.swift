@@ -9,7 +9,7 @@ struct Preset: Identifiable {
     let name, resolution, symbol, hint: String
     let tint: UInt32
     var temporal: Bool { id >= 3 }
-    var scale: Int { [60, 40, 60, 80, 100, 40, 50, 60, 75][id-1] }
+    var scale: Int { [60, 40, 60, 80, 100, 40, 45, 60, 75][id-1] }
     var quality: String { id >= 8 ? "High" : id == 5 || id == 7 ? "Low" : "Ultra Low" }
     var legacy: Int { [6:3, 7:4, 8:5, 9:5][id] ?? id } // for linked launchers, which only know 1 to 5
     var full: Bool { id >= 6 } // 1080p output
@@ -23,9 +23,9 @@ struct Preset: Identifiable {
         Preset(id: 3, name: "Smooth", resolution: "768 × 432", symbol: "waveform.path.ecg", hint: "Temporal upscaling with frame generation on supported Macs.", tint: 0xBBA2FF),
         Preset(id: 4, name: "Balanced", resolution: "1024 × 576", symbol: "slider.horizontal.3", hint: "80% render scale with mild sharpening. A good starting point for 16 GB Macs.", tint: 0x65F1CF),
         Preset(id: 5, name: "Detail", resolution: "1280 × 720", symbol: "viewfinder", hint: "Full 720p with longer draw distance. Switch to Balanced if the game stutters.", tint: 0xFF88BF),
-        Preset(id: 6, name: "Native 40", resolution: "768 × 432", symbol: "bolt.fill", hint: "1080p output without generated frames. Lowest input delay. Aims for 40 rendered FPS on fast Macs.", tint: 0x80C9FF),
-        Preset(id: 7, name: "Smooth 1080", resolution: "960 × 544", symbol: "waveform.path.ecg", hint: "1080p with 60 Hz frame generation. The starting point for 16 GB Macs and MacBook Air.", tint: 0x65F1CF),
-        Preset(id: 8, name: "Quality 1080", resolution: "1152 × 656", symbol: "slider.horizontal.3", hint: "Full shadows and longer draw distance at 1080p, with 60 Hz frame generation. Fewer rendered frames.", tint: 0xBBA2FF),
+        Preset(id: 6, name: "Native 40", resolution: "768 × 432", symbol: "bolt.fill", hint: "No generated frames, so the lowest input delay. Up to 40 FPS on fast Macs.", tint: 0x80C9FF),
+        Preset(id: 7, name: "Smooth 1080", resolution: "864 × 480", symbol: "waveform.path.ecg", hint: "Frame generation on a light render. The smoothest and coolest choice for MacBook Air and 16 GB Macs.", tint: 0x65F1CF),
+        Preset(id: 8, name: "Quality 1080", resolution: "1152 × 656", symbol: "slider.horizontal.3", hint: "A sharper picture with a longer view, and frame generation. Runs hotter with fewer rendered frames.", tint: 0xBBA2FF),
         Preset(id: 9, name: "Detail 1080", resolution: "1440 × 816", symbol: "viewfinder", hint: "The sharpest 1080p. For Max and Ultra chips with 32 GB or more.", tint: 0xFF88BF)
     ]
     static func find(_ id: Int) -> Preset { all.first { $0.id == id } ?? all[6] }

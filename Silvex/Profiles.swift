@@ -17,7 +17,22 @@ struct Graphics: Codable, Equatable {
     var extraDetail: Bool?
     var lightWorld: Bool?
     var presentHz: Int?
-    var pacing: Int { !fg && (presentHz == 30 || presentHz == 40) ? (presentHz ?? 0) : 0 }
+    // Frames shown for each rendered one while frame generation is on.
+    var multiplier: Int?
+    // MetalFX enlarges the finished picture to the screen's own pixels. On unless turned off.
+    var sharpScreen: Bool?
+    static let rates = [20,24,30,40,60]
+    // The most frames the game renders each second. 0 leaves it to the preset.
+    var pacing: Int { presentHz.flatMap { Self.rates.contains($0) ? $0 : nil } ?? 0 }
+    var frames: Int { fg ? min(4,max(2, multiplier ?? 2)) : 1 }
+    var motion: String {
+        guard pacing != 0 else { return frames == 1 ? "Only rendered frames" : "\(frames - 1) generated for each rendered frame" }
+        return frames == 1 ? "Up to \(pacing) FPS" : "\(pacing) rendered, up to \(pacing * frames) FPS shown"
+    }
+    mutating func generate(_ count:Int) {
+        generation = count > 1
+        multiplier = count > 1 ? count : nil
+    }
     var base: Preset { .find(preset) }
     var percent: Int { min(100, max(40, scale ?? base.scale)) }
     var sharpen: Int { min(100,max(0, sharpness ?? ([4,7].contains(base.id) ? 35 : base.id == 5 ? 25 : base.id == 6 ? 40 : base.id >= 8 ? 30 : 0))) }
@@ -30,7 +45,7 @@ struct Graphics: Codable, Equatable {
         return false
     }
     var fg: Bool { Self.modern && base.temporal && (generation ?? (base.id != 6)) }
-    var custom: Bool { output != (base.full ? .full : .hd) || scale != nil || sharpness != nil || generation != nil || extraDetail == true || lightWorld == true || pacing != 0 }
+    var custom: Bool { output != (base.full ? .full : .hd) || scale != nil || sharpness != nil || generation != nil || multiplier != nil || extraDetail == true || lightWorld == true || pacing != 0 || sharpScreen == false }
     static func auto(chip: String = Hardware.chip, memory: Int = Hardware.memory, modern: Bool = modern) -> Self {
         let id = Preset.recommend(chip:chip, memory:memory, modern:modern)
         return Graphics(preset:id)
@@ -38,7 +53,9 @@ struct Graphics: Codable, Equatable {
     var environment: [String:String] {
         var env = ["SILVEX_OUTPUT":output.dimensions, "SILVEX_SCALE":String(percent),
                    "SILVEX_FG":fg ? "1":"0"]
+        if fg { env["SILVEX_FG_MULTIPLIER"] = String(frames) }
         if extraDetail == true { env["SILVEX_DETAIL"] = "1" }
+        if sharpScreen == false { env["SILVEX_SCREEN_SCALE"] = "0" }
         if base.temporal && sharpness != nil { env["SILVEX_SHARP"] = String(sharpen) }
         return env
     }

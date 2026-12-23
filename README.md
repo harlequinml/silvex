@@ -5,7 +5,7 @@
 <p align="center">A native game launcher for Apple Silicon Macs, by <a href="https://github.com/zidhuship">Sidharth S</a></p>
 
 <p align="center">
-<a href="https://github.com/zidhuship/silvex/releases/latest/download/Silvex.dmg"><img src="https://img.shields.io/badge/Download-Silvex%201.0.1-4A63F0?style=for-the-badge&logo=apple&logoColor=white" alt="Download Silvex 1.0.1"></a>
+<a href="https://github.com/zidhuship/silvex/releases/latest/download/Silvex.dmg"><img src="https://img.shields.io/badge/Download-Silvex%201.1-4A63F0?style=for-the-badge&logo=apple&logoColor=white" alt="Download Silvex 1.1"></a>
 </p>
 
 <p align="center"><a href="https://buymeacoffee.com/zidhuxd"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="48" alt="Buy me a coffee"></a></p>
@@ -14,13 +14,14 @@
 
 ![Silvex with GTA VI selected and the Smooth 1080 preset](docs/play-page.png)
 
-Silvex sets up the [WinMac](https://github.com/Dhwaj1108/WinMac-16GB) compatibility layer, tunes the picture for your Mac and starts your own game.
+Silvex sets up the [WinMac](https://github.com/sahib453/WinMac) compatibility layer, tunes the picture for your Mac and starts your own game.
 
-- **1080p with 60 Hz frame generation.** A display thread fills in the pictures between rendered frames.
+- **2x, 3x and 4x frame generation.** Pick how many frames to show for each one the game renders, and a frame rate from 20 to 60.
+- **Sharp on the whole screen.** Apple's MetalFX enlarges the game to 1080p, then to every pixel of your display.
 - **Steady sound.** The sound gets its own share of the CPU, and a MacBook Air is kept from overheating.
-- **The engine is included.** The 47 MB download holds a ready-built WinMac. It installs in about a minute, with a progress bar.
+- **The engine is included.** The 51 MB download holds a ready-built WinMac. It installs in about a minute, with a progress bar.
 - **Four presets and a benchmark** that counts rendered frames separately from generated ones.
-- **Controller, keyboard and mouse**, with remapping, stick calibration and driving keys.
+- **Controller, keyboard and mouse**, with remapping and driving keys.
 - **Save backups** that are compared with the originals.
 
 > [!IMPORTANT]
@@ -38,7 +39,7 @@ Silvex sets up the [WinMac](https://github.com/Dhwaj1108/WinMac-16GB) compatibil
 
 ![The Setup page with its engine checklist and Install Engine button](docs/setup-page.png)
 
-The included engine needs macOS 26.4 or newer. On an older macOS, Silvex builds the engine on your Mac instead: that also needs Apple's Command Line Tools and [Homebrew](https://brew.sh), and takes about an hour.
+The included engine needs macOS 26.4 or newer. On an older macOS, Silvex builds the previous engine on your Mac instead: that also needs Apple's Command Line Tools and [Homebrew](https://brew.sh), and takes about an hour. It has 60 Hz frame generation in place of 2x, 3x and 4x.
 
 Prefer to do it by hand? Follow the [manual setup](docs/manual-setup.md).
 
@@ -57,34 +58,34 @@ Silvex has been tested on one Mac: a MacBook Air M5 with 16 GB. The other rows a
 
 ## Picture settings
 
-![The Graphics page with resolution, render scale and frame generation](docs/graphics-page.png)
-
 | Key | Preset | Render size | Output | Frame generation | Meant for |
 | --- | --- | --- | --- | --- | --- |
 | 1 | **Native 40** | 768 × 432 | 1080p | Off | Lowest input delay |
-| 2 | **Smooth 1080** | 960 × 544 | 1080p | 60 Hz | 16 GB Macs and MacBook Air |
-| 3 | **Quality 1080** | 1152 × 656 | 1080p | 60 Hz | Full shadows |
-| 4 | **Detail 1080** | 1440 × 816 | 1080p | 60 Hz | Max and Ultra with 32 GB |
+| 2 | **Smooth 1080** | 864 × 480 | 1080p | 2x | 16 GB Macs and MacBook Air |
+| 3 | **Quality 1080** | 1152 × 656 | 1080p | 2x | Full shadows |
+| 4 | **Detail 1080** | 1440 × 816 | 1080p | 2x | Max and Ultra with 32 GB |
 
-**Graphics** also sets the resolution, render scale, sharpness, traffic and pacing. Changes apply the next time you play.
+**Graphics** also sets the resolution, render scale, sharpness and traffic. Changes apply the next time you play. The two that matter most for smoothness:
+
+- **Frame rate** is the most frames the game renders each second. **Auto** holds a MacBook Air to 20, so heat does not slow it down halfway through.
+- **Frame generation** is how many frames you see for each rendered one. 20 rendered at 2x shows up to 40, and at 3x up to 60. 3x and 4x can smear fast motion, and have not been tested in long play.
 
 ### Measured results
 
-City driving on a fanless MacBook Air M5 with 16 GB, after it was hot:
+Smooth 1080 with 2x frame generation on a fanless MacBook Air M5 with 16 GB, once it was warm:
 
-| Preset | Rendered FPS | FPS on screen |
+| Scene | Rendered FPS | FPS on screen |
 | --- | --- | --- |
-| Native 40 | 17.5 | 18 |
-| Smooth 1080 | 12.4 | 56 |
-| Quality 1080 | 10.0 | 52 |
+| Story scenes | About 19.5 | About 39 |
+| Open world | 11 to 16 | 22 to 31 |
 
-Generated frames make motion smoother. They do not make controls faster: those follow the rendered frames, about one frame later. The 40 in Native 40 is a target, and this Mac did not reach it.
+It is not a steady 60. The game's own work on the CPU is the main limit outdoors. The game uses about 11 GB of memory, so close other large apps on a 16 GB Mac.
+
+Generated frames make motion smoother. They do not make controls faster: those follow the rendered frames, about one frame later. The 40 in Native 40 is a target, and this Mac did not reach it in version 1.0.
 
 [How it works, Terminal options and how to measure](docs/performance.md)
 
 ## Controls
-
-![The Controls page with controller input and stick settings](docs/controls-page.png)
 
 Pair a DualSense, DualShock or Xbox controller in macOS, or use the keyboard and mouse:
 
@@ -104,7 +105,7 @@ Pair a DualSense, DualShock or Xbox controller in macOS, or use the keyboard and
 
 **Controls → Remap Buttons and Keys** changes them.
 
-**Full screen** uses macOS's own. Game Mode does not start by itself for a Wine game. With Xcode installed, Silvex asks Apple's `gamepolicyctl` to turn it on. That part has not been tested yet.
+**Full screen** uses macOS's own, and the game runs as an app of its own, called Silvex Game. macOS decides whether to turn on Game Mode for it. That part has not been confirmed yet.
 
 ## Shaders
 
@@ -117,7 +118,7 @@ A new game compiles thousands of shaders on its first run, and new places can ad
 ## Saves and your files
 
 - **Setup → Choose Saves → Back Up** copies your saves to a new dated folder. Silvex can also do it before each game. Quit the game before you back up.
-- The engine and its Wine folder, including the saves made there, are in `~/Library/Application Support/Silvex/Engines/WinMac-1.2`. Do not delete that folder if you want to keep them.
+- Saves are in `~/Library/Application Support/Silvex/Saves`. The first time you play after updating from 1.0, Silvex copies your saves there and leaves the originals in `Engines/WinMac-1.2`. Keep that folder until you have loaded a save.
 - Removing a game from Silvex leaves its files alone.
 
 ## Troubleshooting
@@ -129,7 +130,7 @@ A new game compiles thousands of shaders on its first run, and new places can ad
 | **Black screen** | See whether the count on the Shaders page changes. If it does not, quit the game and use **Setup → Check Setup** |
 | **Trails behind moving things** | Turn off frame generation in Graphics |
 | **Presets change nothing** | Press Fn + F10 in the game and set its upscaler, frame generation and scaling to Default |
-| **"Silvex can't be opened"** | Version 1.0 could fail like this after installing itself. Download 1.0.1 and drag it to Applications |
+| **"Silvex can't be opened"** | Version 1.0 could fail like this after installing itself. Download the newest version and drag it to Applications |
 | **Setup stopped** | Open **Setup**, finish any step without a tick, then click the button again. Your saves stay in place |
 | **"WinMac source changed"** | Setup never overwrites your edits. Move the engine folder aside, keep it for its saves, and set up again |
 | **The game is not accepted** | Choose the main 64-bit `.exe` inside the complete game folder |
@@ -171,7 +172,7 @@ git clone https://github.com/zidhuship/silvex.git
 The output shows where `Silvex.app` and the DMG are. This builds the launcher only, and Silvex then builds WinMac on your Mac. To include a ready-built engine, pack a finished WinMac folder first. Apple's files are left out:
 
 ```bash
-python3 ./silvex/Silvex/Engine/pack.py "$HOME/Library/Application Support/Silvex/Engines/WinMac-1.2" ./engine
+python3 ./silvex/Silvex/Engine/pack.py "$HOME/Library/Application Support/Silvex/Engines/WinMac-1.3" ./engine
 ```
 
 ```bash
@@ -194,7 +195,7 @@ The first tests the app. The second applies every patch to a temporary copy of W
 
 Silvex is made by [Sidharth S](https://github.com/zidhuship) and released under [GPL-3.0-or-later](LICENSE), without warranty.
 
-It runs games through [WinMac](https://github.com/Dhwaj1108/WinMac-16GB) by its contributors. [NOTICE](NOTICE) lists what came from whom. The source code of the included engine is on the [release page](https://github.com/zidhuship/silvex/releases/latest).
+It runs games through [WinMac](https://github.com/sahib453/WinMac) by its contributors. [NOTICE](NOTICE) lists what came from whom. The source code of the included engine is on the [release page](https://github.com/zidhuship/silvex/releases/latest).
 
 Silvex is an independent project. It is not affiliated with or endorsed by Rockstar Games, Take-Two Interactive, Apple or Microsoft. Trademarks belong to their owners.
 

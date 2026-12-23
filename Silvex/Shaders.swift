@@ -120,11 +120,11 @@ enum ShaderCache {
         var items = [Entry]()
         for folder in try children(root) {
             let name = folder.lastPathComponent
-            guard name.hasPrefix("metal-cache-v1-f"),
-                  Int(name.dropFirst("metal-cache-v1-f".count)) != nil else { continue }
+            // metal-cache-v1-f1010 (WinMac 1.2), metal-cache-m4-v2-f1010-c0123456789abcdef-h1 (1.3).
+            guard name.range(of:"^metal-cache-(m4-)?v[0-9]+-f[0-9]+(-c?[0-9a-f]+)?(-h[0-9a-f]+)?$",options:.regularExpression) != nil else { continue }
             let meta = try folder.resourceValues(forKeys:keys)
             guard meta.isDirectory == true, meta.isSymbolicLink == false else { throw Problem("Invalid Metal cache folder.") }
-            var candidates = try children(folder).filter { $0.lastPathComponent == "pipelines.metallib" }
+            var candidates = try children(folder).filter { $0.lastPathComponent.hasPrefix("pipelines") && $0.pathExtension == "metallib" }
             let ir = folder.appendingPathComponent("ir",isDirectory:true)
             if fm.fileExists(atPath:ir.path) {
                 let info = try ir.resourceValues(forKeys:keys)

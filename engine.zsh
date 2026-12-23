@@ -5,7 +5,8 @@ set -euo pipefail
 umask 077
 here=${0:A:h}
 parent="$HOME/Library/Application Support/Silvex/Engines"
-root="$parent/WinMac-1.2"
+root="$parent/WinMac-1.3"
+older="$parent/WinMac-1.2" # the engine before this one, only read
 wine="$root/target/wine-cx"
 prefix="$root/target/wineprefix-play"
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
@@ -27,17 +28,19 @@ autoload -Uz is-at-least
 is-at-least "$facts[macos]" "$(sw_vers -productVersion)" || fail "The ready-built engine needs macOS $facts[macos] or later."
 arch -x86_64 /usr/bin/true 2>/dev/null || need rosetta 'Install Rosetta from Apple, then try again.'
 for dir in "${parent:h}" "$parent" "$root" "$root/target" "$wine" "$prefix"; do
-  [[ ! -L "$dir" ]] || fail 'A setup folder is a symbolic link. Move Engines/WinMac-1.2 aside, then try again.'
+  [[ ! -L "$dir" ]] || fail 'A setup folder is a symbolic link. Move Engines/WinMac-1.3 aside, then try again.'
 done
 mkdir -p "$parent"
-lock="$parent/.setup-12.lock"
+lock="$parent/.setup-13.lock"
 [[ ! -L "$lock" ]] || fail 'Invalid lock file.'
 : >> "$lock"
 zsystem flock -t 0 -f fd "$lock" || fail 'Another Silvex setup is already running.'
 [[ ! -e "$root" || -f "$root/.silvex-prebuilt" ]] ||
-  fail 'Engines/WinMac-1.2 holds an engine that was built on this Mac. Move it aside before you install the ready-built one.'
+  fail 'Engines/WinMac-1.3 holds an engine that was built on this Mac. Move it aside before you install the ready-built one.'
 framework="$wine/lib/external/D3DMetal.framework"
-if [[ ! -e "$wine/.apple-added" ]]; then
+inherit=0
+[[ ! -d "$older/target/wine-cx/lib/external/D3DMetal.framework" || -L "$older" || -f "${GPTK_DMG:-}" ]] || inherit=1
+if [[ ! -e "$wine/.apple-added" ]] && (( ! inherit )); then
   [[ -f "${GPTK_DMG:-}" && "${GPTK_DMG:e:l}" == dmg ]] ||
     need toolkit 'Choose the Game Porting Toolkit disk image from Apple, then try again.'
 fi
@@ -66,7 +69,21 @@ count=0 last=5
 done
 percent 60
 
-if [[ ! -e "$wine/.apple-added" ]]; then
+if [[ ! -e "$wine/.apple-added" ]] && (( inherit )); then
+  step "Adding Apple graphics"
+  # The same files the toolkit's disk image holds, from the engine they were already added to.
+  from="$older/target/wine-cx/lib"
+  mkdir -p "$wine/lib/external"
+  /bin/cp -cRp "$from/external/" "$wine/lib/external/" 2>/dev/null || ditto "$from/external" "$wine/lib/external" ||
+    fail 'Copying Apple graphics from the earlier engine failed. Check your free space, then try again.'
+  for name in d3d10 d3d11 d3d12 d3d12core dxgi nvapi64 nvngx-on-metalfx; do
+    for file in wine/x86_64-unix/$name.so wine/x86_64-windows/$name.dll; do
+      [[ ! -e "$from/$file" ]] || /bin/cp -RpP "$from/$file" "$wine/lib/$file" ||
+        fail 'Copying Apple graphics from the earlier engine failed. Check your free space, then try again.'
+    done
+  done
+  : > "$wine/.apple-added"
+elif [[ ! -e "$wine/.apple-added" ]]; then
   step "Adding Apple graphics"
   outer=$(mktemp -d); inner=$(mktemp -d)
   unmount() {

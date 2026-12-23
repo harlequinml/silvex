@@ -13,7 +13,7 @@ struct HomePage: View {
     private var summary: String {
         let config = store.library.graphics
         let size = config.output.dimensions.replacingOccurrences(of:"x",with:" × ")
-        return "\(size), rendered at \(config.render). \(config.fg ? "Frame generation at 60 Hz." : "No generated frames.")"
+        return "\(size), rendered at \(config.render). \(config.fg ? "\(config.frames)x frame generation." : "No generated frames.")"
     }
     private var presets: some View {
         GlassPicker(choices:Preset.visible.map { ($0.id,$0.name) },
@@ -58,7 +58,7 @@ struct HomePage: View {
             Text(summary).font(.system(size:14,weight:.medium)).monospacedDigit().padding(.top,16).padding(.leading,6)
             HStack(spacing:16) {
                 Text(store.library.graphics == store.profile(store.preset) ? store.preset.hint : "These are your own settings. Pick a preset to replace them.").foregroundStyle(Color.soft)
-                if store.needsAudioUpdate || store.needsSmoothUpdate || store.needsPerformanceUpdate {
+                if store.needsAudioUpdate || store.needsSmoothUpdate || store.needsPerformanceUpdate || store.outdated {
                     Button("Update the engine") { store.page = .setup }.buttonStyle(.link)
                 }
             }.font(.system(size:13)).padding(.top,4).padding(.leading,6)

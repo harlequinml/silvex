@@ -51,14 +51,14 @@ struct ControllerPanel: View {
             Group {
                 Heading("Input")
                 Row(title:"Use controllers") { Toggle("Use controllers",isOn:$store.library.input.enabled).toggleStyle(.switch) }
-                Row(title:"Combine with the keyboard",detail:"Try this if the game ignores a connected controller") { Toggle("Combine",isOn:$store.library.input.unified).toggleStyle(.switch) }
+                if !store.modernEngine { Row(title:"Combine with the keyboard",detail:"Try this if the game ignores a connected controller") { Toggle("Combine",isOn:$store.library.input.unified).toggleStyle(.switch) } }
                 Row(title:"Rumble",detail:"Where the controller supports it") { Toggle("Rumble",isOn:$store.library.input.rumble).toggleStyle(.switch) }.disabled(!store.library.input.enabled)
                 Heading("Sticks")
                 Adjustment(name:"Dead zone",value:$store.library.input.zone,range:0...40,step:1)
-                Adjustment(name:"Right stick speed",value:$store.library.input.gain,range:50...200,step:5).disabled(!store.enhanced)
-                Button("Remap Buttons and Keys…") { showingMap = true }.glassButton().disabled(!store.enhanced).padding(.top,12)
+                if !store.modernEngine { Adjustment(name:"Right stick speed",value:$store.library.input.gain,range:50...200,step:5).disabled(!store.enhanced) }
+                Button(store.modernEngine ? "Remap Buttons…" : "Remap Buttons and Keys…") { showingMap = true }.glassButton().disabled(!store.enhanced).padding(.top,12)
             }.disabled(store.locked || !store.canTune)
-            Note(store.enhanced ? "Changes apply the next time you play." : store.game?.linked == true ? "The linked game manages its own input."
+            Note(store.modernEngine ? "Changes apply the next time you play. Stick speed and curves are in the game: press Fn F10." : store.enhanced ? "Changes apply the next time you play." : store.game?.linked == true ? "The linked game manages its own input."
                  : "Add a game and update the engine in Setup to remap buttons.")
         }.onAppear { monitor.scan() }.onReceive(pulse) { _ in if NSApp.isActive && !store.locked { monitor.scan() } }
             .sheet(isPresented:$showingMap) { RemapPanel(store:store) }
@@ -79,10 +79,12 @@ struct RemapPanel:View {
             HStack {
                 Text("Button mapping").font(.title2.bold())
                 Spacer()
-                Picker("Device",selection:$pad) {
-                    Text("Gamepad").tag(true)
-                    Text("Keyboard").tag(false)
-                }.pickerStyle(.segmented).labelsHidden().frame(width:215)
+                if !store.modernEngine {
+                    Picker("Device",selection:$pad) {
+                        Text("Gamepad").tag(true)
+                        Text("Keyboard").tag(false)
+                    }.pickerStyle(.segmented).labelsHidden().frame(width:215)
+                }
             }
             Text("Pick a physical button for each action. Occupied buttons swap places. Changes apply next launch.")
                 .foregroundStyle(Color.soft)

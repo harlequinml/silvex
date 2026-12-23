@@ -136,7 +136,15 @@ struct PackedEngine: Equatable {
 }
 
 enum Installer {
-    static let root = Library.directory.appendingPathComponent("Engines/WinMac-1.2",isDirectory:true)
+    /// The engine Silvex built or unpacked before 1.1. It stays as it is when the new one is installed.
+    static let previous = Library.directory.appendingPathComponent("Engines/WinMac-1.2",isDirectory:true)
+    /// A copy of Silvex without a packed engine builds the earlier one from source.
+    static let root = FileManager.default.fileExists(atPath:Job.resources.appendingPathComponent("Engine.txt").path)
+        ? Library.directory.appendingPathComponent("Engines/WinMac-1.3",isDirectory:true) : previous
+    /// Apple's files can come from the earlier engine, so an update asks for no download.
+    static var inherits: Bool {
+        root != previous && FileManager.default.fileExists(atPath:previous.appendingPathComponent("target/wine-cx/lib/external/D3DMetal.framework").path)
+    }
     static var ready: Bool { FileManager.default.fileExists(atPath:root.appendingPathComponent(".silvex-ready").path) }
     static func hasMetalUpdate(at folder: URL) -> Bool {
         let fm = FileManager.default
@@ -173,7 +181,7 @@ enum Installer {
         if !passes("/usr/bin/arch",["-x86_64","/usr/bin/true"]) { result.insert(.rosetta) }
         if !packed && !fm.isExecutableFile(atPath:"/opt/homebrew/bin/brew") { result.insert(.brew) }
         let added = fm.fileExists(atPath:root.appendingPathComponent(packed ? "target/wine-cx/.apple-added" : "target/wine-cx/lib/external/D3DMetal.framework").path)
-        if !added && !(toolkit.map { fm.fileExists(atPath:$0.path) } ?? false) { result.insert(.toolkit) }
+        if !added && !(packed && inherits) && !(toolkit.map { fm.fileExists(atPath:$0.path) } ?? false) { result.insert(.toolkit) }
         return result
     }
     static func percent(_ line: String) -> Int? {
@@ -252,10 +260,10 @@ extension Store {
             let job = try Installer.job(toolkit:toolkit)
             let selected = play ? game : nil
             let original = try selected.map { try GameFile.inspect(URL(fileURLWithPath:$0.path)) }
-            let detail = packed ? (managed ? "Silvex puts the engine files back. Your games and saves stay in place." : "Silvex unpacks the engine that came with it and adds Apple's graphics from your toolkit. This takes about a minute and 2 GB.") : managed ? "Verify the managed source and rebuild WinMac components in place. Setup can install missing tools. Your game folder, Wine prefix and saves stay in place." : "Silvex downloads pinned WinMac source, installs build tools with Homebrew and Rust, and builds Wine in a separate folder. Allow about an hour and 15 GB free. Apple may ask you to sign in for the toolkit."
+            let detail = packed ? (managed ? "Silvex puts the engine files back. Your games and saves stay in place." : outdated ? "Silvex unpacks its new engine beside the one you have, and copies your saves to it. The old engine and its saves stay where they are. This takes about a minute and 2 GB." : "Silvex unpacks the engine that came with it and adds Apple's graphics from your toolkit. This takes about a minute and 2 GB.") : managed ? "Verify the managed source and rebuild WinMac components in place. Setup can install missing tools. Your game folder, Wine prefix and saves stay in place." : "Silvex downloads pinned WinMac source, installs build tools with Homebrew and Rust, and builds Wine in a separate folder. Allow about an hour and 15 GB free. Apple may ask you to sign in for the toolkit."
             let notice = selected.map { "\n\nAfter setup, Wine will run the following file and can access your files. Continue only if you own and trust this game.\n\n" + $0.path } ?? ""
-            let title = packed ? (managed ? "Repair the engine?" : play ? "Install the engine and play?" : "Install the engine?") : needsMetalUpdate ? "Update WinMac for shader loading?" : needsPerformanceUpdate ? "Update WinMac for frame timing?" : needsAudioUpdate ? "Update WinMac for smoother audio?" : needsSmoothUpdate ? "Update WinMac for 60 Hz frame generation?" : (play ? "Download WinMac and play?" : managed ? "Set up WinMac?" : "Download WinMac?")
-            let action = packed ? (managed ? "Repair" : play ? "Install & Play" : "Install") : needsMetalUpdate || needsPerformanceUpdate || needsAudioUpdate || needsSmoothUpdate ? (play ? "Update & Play" : "Update WinMac") : (play ? "Download & Play" : managed ? "Install" : "Download")
+            let title = packed ? (managed ? "Repair the engine?" : outdated ? "Update the engine?" : play ? "Install the engine and play?" : "Install the engine?") : needsMetalUpdate ? "Update WinMac for shader loading?" : needsPerformanceUpdate ? "Update WinMac for frame timing?" : needsAudioUpdate ? "Update WinMac for smoother audio?" : needsSmoothUpdate ? "Update WinMac for 60 Hz frame generation?" : (play ? "Download WinMac and play?" : managed ? "Set up WinMac?" : "Download WinMac?")
+            let action = packed ? (managed ? "Repair" : outdated ? "Update" : play ? "Install & Play" : "Install") : needsMetalUpdate || needsPerformanceUpdate || needsAudioUpdate || needsSmoothUpdate ? (play ? "Update & Play" : "Update WinMac") : (play ? "Download & Play" : managed ? "Install" : "Download")
             guard confirm(title,detail+notice,button:action) else { return }
             page = .setup
             busy = packed ? "Installing the engine…" : "Setting up WinMac…"

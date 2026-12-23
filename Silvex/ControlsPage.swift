@@ -17,15 +17,23 @@ struct ControlsPage: View {
         }.frame(maxWidth:.infinity)
     }
     var body: some View {
-        PageView(title:"Controls",detail:"Fn F8 frees the pointer. Fn F10 opens the in-game settings.") {
+        PageView(title:"Controls",detail:"\(store.modernEngine ? "Fn F6" : "Fn F8") frees the pointer. Fn F10 opens the in-game settings.") {
             GlassPicker($controller,[(true,"Controller"),(false,"Keyboard and Mouse")])
         } content: {
             if controller { ControllerPanel(store:store) } else {
-                HStack(alignment:.top,spacing:44) {
-                    keys("On foot",[("Move","W A S D"),("Sprint, jump","Shift, Space"),("Look","Mouse"),("Aim","Right click"),("Fire","Left click"),("Weapon wheel","Tab")])
-                    keys("Driving",[("Get in or out","F"),("Gas","W"),("Brake, reverse","S"),("Steer","A, D"),("Horn","E"),("Driving keys","H on, G switch")])
-                    keys("Button prompts",[("A, B","Return, B"),("X, Y","X, Y"),("LT, RT","U, O"),("LB, RB","Tab, Q"),("D-pad","Arrow keys"),("View, Menu","V, Esc")])
-                }.padding(.top,22)
+                if store.modernEngine {
+                    HStack(alignment:.top,spacing:44) {
+                        keys("On foot",[("Move","W A S D"),("Sprint, jump","Shift, Space"),("Crouch, cover","Ctrl, Q"),("Aim, fire","Right, left click"),("Interact","E"),("Weapon wheel","Tab")])
+                        keys("Driving",[("Get in or out","F"),("Gas","W"),("Brake, reverse","S"),("Steer","A, D"),("Handbrake","Space"),("Horn, radio","N, Z")])
+                        keys("Phone and menus",[("Move, phone","Arrow keys"),("Accept","Return"),("Back","Backspace"),("Pause, view","Esc, M"),("Change keys","Fn F10, Keys")])
+                    }.padding(.top,22)
+                } else {
+                    HStack(alignment:.top,spacing:44) {
+                        keys("On foot",[("Move","W A S D"),("Sprint, jump","Shift, Space"),("Look","Mouse"),("Aim","Right click"),("Fire","Left click"),("Weapon wheel","Tab")])
+                        keys("Driving",[("Get in or out","F"),("Gas","W"),("Brake, reverse","S"),("Steer","A, D"),("Horn","E"),("Driving keys","H on, G switch")])
+                        keys("Button prompts",[("A, B","Return, B"),("X, Y","X, Y"),("LT, RT","U, O"),("LB, RB","Tab, Q"),("D-pad","Arrow keys"),("View, Menu","V, Esc")])
+                    }.padding(.top,22)
+                }
                 Heading("Mouse and steering")
                 Group {
                     Row(title:"Mouse input") { Toggle("Mouse input",isOn:$store.library.options.mouse).toggleStyle(.switch) }
@@ -38,7 +46,7 @@ struct ControlsPage: View {
                         store.library.options.sensitivity = 1; store.library.options.smoothing = true; store.library.options.mouse = true
                     }.glassButton().padding(.top,12)
                 }.disabled(store.locked)
-                Note(store.enhanced && store.library.input.keys != InputSettings.keyboard ? "These are the default keys. Controller, Remap shows yours."
+                Note(store.modernEngine ? "Keys you change in the game are kept for the next start." : store.enhanced && store.library.input.keys != InputSettings.keyboard ? "These are the default keys. Controller, Remap shows yours."
                      : "If W walks when you want to drive, tap G.")
             }
         }

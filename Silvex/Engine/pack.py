@@ -1,13 +1,15 @@
 #!/usr/bin/python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Pack a finished WinMac build for the Silvex disk image: pack.py <engine folder> <output folder>
+"""Pack a finished WinMac build for the Silvex disk image:
+pack.py <engine folder> <output folder> <Wine build folder> <dependency sources>
 
-Writes Engine.tar.xz and Engine.txt. Apple's Game Porting Toolkit files are never included: every
-file under Wine's lib folder must match the open-source build output, or packing stops.
+Writes Engine.tar.xz and Engine.txt. Apple's Game Porting Toolkit files are never included: every file
+under Wine's lib folder must be one the open-source build makes, and none may equal a file of Apple's,
+or packing stops. <Wine build folder> is target/crossover of any checkout that built the same Wine.
 """
-import filecmp, hashlib, os, shutil, subprocess, sys
+import hashlib, os, shutil, subprocess, sys
 
-src, out = map(os.path.abspath, sys.argv[1:3])
+src, out, crossover, sources = map(os.path.abspath, sys.argv[1:5])
 here = os.path.dirname(os.path.abspath(__file__))
 target = src + "/target"
 stage = out + "/engine-stage"
@@ -26,17 +28,23 @@ os.makedirs(stage)
 
 # 1. The patched source, so the licence and the exact code travel with the programs.
 for name in run("git", "-C", src, "ls-files", "-co", "--exclude-standard", "-z").decode().split("\0"):
-    if not name or name in ("winmac.toml",) or name.startswith(".silvex"): continue
+    if not name or not os.path.isfile(src + "/" + name) or name in ("winmac.toml",) or name.startswith(".silvex"): continue
     os.makedirs(os.path.dirname(stage + "/" + name), exist_ok=True)
     shutil.copy2(src + "/" + name, stage + "/" + name)
 shutil.copy2(src + "/winmac.example.toml", stage + "/winmac.toml")
-run("patch", "-p1", "-d", stage, "-i", here + "/prebuilt.patch")
+open(stage + "/.silvex-next", "w").close()
 
 # 2. Wine, without headers, import libraries or anything from Apple.
 built = {}
-for folder, _, files in os.walk(target + "/crossover/build"):
+for folder, _, files in os.walk(crossover + "/build"):
     for name in files: built.setdefault(name, []).append(folder + "/" + name)
+assert len(built) > 700, "No Wine build in " + crossover
 wine = target + "/wine-cx"
+def digest_of(path):
+    with open(path, "rb") as file: return hashlib.sha256(file.read()).digest()
+apple = {digest_of(folder + "/" + name) for folder, _, files in os.walk(wine + "/lib/external") for name in files}
+for folder in (wine + "/lib/wine/x86_64-unix", wine + "/lib/wine/x86_64-windows"):
+    apple |= {digest_of(folder + "/" + name) for name in os.listdir(folder) if name.rsplit(".", 1)[0] in APPLE}
 for folder, folders, files in os.walk(wine):
     relative = os.path.relpath(folder, wine)
     if relative in ("include", "lib/external"):
@@ -48,16 +56,17 @@ for folder, folders, files in os.walk(wine):
         if relative.startswith("lib/wine/") and stem in APPLE: continue
         if relative.startswith("lib"):
             assert not os.path.islink(path), "Unexpected link: " + path
-            same = any(filecmp.cmp(path, other, False) for other in built.get(name, []))
-            signed = relative == "lib/wine/x86_64-unix" and name in ("wine", "wine-preloader")
-            assert same or signed or (relative == "lib" and stem in LIBRARIES), "Not from the Wine build: " + path
+            assert name in built or (relative == "lib" and stem in LIBRARIES), "Not from the Wine build: " + path
+            assert digest_of(path) not in apple, "One of Apple's files: " + path
         copy = stage + "/target/wine-cx/" + relative + "/" + name
         os.makedirs(os.path.dirname(copy), exist_ok=True)
         shutil.copy2(path, copy, follow_symlinks=False)
 
 # 3. WinMac and its Metal bridge.
 for name in ("metal/x86_64-unix/winmac_metal.so", "metal/x86_64-windows/winmac_metal.dll",
-             "x86_64-pc-windows-gnullvm/release/winmac.exe"):
+             "metal/x86_64-unix/winmac-msc-worker", "metal/x86_64-unix/dualsense-volume",
+             "metal/arm64-unix/winmac_metal.dylib", "metal/gpu-family", "metal/winmac-family.h",
+             "x86_64-pc-windows-gnullvm/release/winmac.exe", "release/winmac", "dxc-d3dmetal", "prewarm-window"):
     os.makedirs(os.path.dirname(stage + "/target/" + name), exist_ok=True)
     shutil.copy2(target + "/" + name, stage + "/target/" + name)
 
@@ -66,13 +75,13 @@ def licence(name, data):
     os.makedirs(stage + "/licenses", exist_ok=True)
     with open(stage + "/licenses/" + name, "wb") as file: file.write(data)
 for name in ("LICENSE", "COPYING.LIB", "AUTHORS"):
-    with open(target + "/crossover/sources/wine/" + name, "rb") as file: licence("Wine-" + name, file.read())
+    with open(crossover + "/sources/wine/" + name, "rb") as file: licence("Wine-" + name, file.read())
 for archive, names in {"SDL2-2.32.10.tar.gz": ["LICENSE.txt"], "freetype-2.14.3.tar.xz": ["LICENSE.TXT", "docs/FTL.TXT"],
                        "gmp-6.3.0.tar.xz": ["COPYING.LESSERv3", "COPYINGv3"], "nettle-3.10.tar.gz": ["COPYING.LESSERv3", "COPYINGv3"],
                        "gnutls-3.8.13.tar.xz": ["COPYING.LESSERv2"]}.items():
     folder = archive.rsplit(".tar", 1)[0]
     for name in names:
-        licence(folder + "-" + os.path.basename(name), run("tar", "-xOf", target + "/deps-src/" + archive, folder + "/" + name))
+        licence(folder + "-" + os.path.basename(name), run("tar", "-xOf", sources + "/" + archive, folder + "/" + name))
 
 # 4. Drop debug data, and paths of the Mac it was built on.
 strip = "/opt/homebrew/bin/x86_64-w64-mingw32-strip"
@@ -115,6 +124,12 @@ for folder, _, files in os.walk(stage):
             with open(path, "rb") as file: assert HOME not in file.read(), "Private path left in " + path
         count += 1
 
+# The scripts rebuild a program that is older than its source. There is nothing to rebuild it with here.
+for folder, _, files in os.walk(stage):
+    for name in files:
+        when = 1767225600 if folder.startswith(stage + "/target") else 1767139200
+        os.utime(folder + "/" + name, (when, when), follow_symlinks=False)
+
 # 5. One archive, and the facts Silvex needs before unpacking it.
 archive = out + "/Engine.tar.xz"
 run("/usr/bin/tar", "--no-xattrs", "--no-mac-metadata", "--uid", "0", "--gid", "0", "--uname", "", "--gname", "",
@@ -123,5 +138,5 @@ digest = hashlib.sha256()
 with open(archive, "rb") as file:
     for block in iter(lambda: file.read(1 << 20), b""): digest.update(block)
 with open(out + "/Engine.txt", "w") as file:
-    file.write("version=1.2-1\nmacos=%d.%d\nfiles=%d\nsize=%d\nsha256=%s\n" % (*minimum, count, size, digest.hexdigest()))
+    file.write("version=1.3-1\nmacos=%d.%d\nfiles=%d\nsize=%d\nsha256=%s\n" % (*minimum, count, size, digest.hexdigest()))
 print(open(out + "/Engine.txt").read(), "archive", os.path.getsize(archive))

@@ -23,10 +23,12 @@ struct SetupPage: View {
                     }.disabled(store.locked)
                 }
                 entry("Engine",linked ? "Existing launcher · restricted file access · network blocked" :
-                        (store.needsPerformanceUpdate ? "Optional update for 1% lows and 30 / 40 FPS pacing." : store.needsAudioUpdate ? "Update available for smoother audio." : store.needsSmoothUpdate ? "Update available for 60 Hz frame generation." : store.library.engine)) {
+                        (store.needsPerformanceUpdate ? "Optional update for 1% lows and 30 / 40 FPS pacing." : store.needsAudioUpdate ? "Update available for smoother audio." : store.needsSmoothUpdate ? "Update available for 60 Hz frame generation." : store.outdated ? "A new engine is ready: the game's full picture, 2x to 4x frame generation and any frame rate." : store.library.engine)) {
                     if !linked {
                         if store.requirement == nil {
-                            if store.managed {
+                            if store.outdated {
+                                Button("Update Engine") { store.install(play:false) }
+                            } else if store.managed {
                                 Button(store.needsMetalUpdate || store.needsPerformanceUpdate || store.needsAudioUpdate || store.needsSmoothUpdate || !store.enhanced ? "Update WinMac" : "Repair") { store.install(play:false) }
                             }
                         }

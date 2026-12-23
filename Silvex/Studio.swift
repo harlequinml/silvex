@@ -39,16 +39,21 @@ struct GraphicsPanel: View {
                 Adjustment(name:"Sharpness",value:Binding(
                     get:{store.game?.linked == true && config.sharpness == nil && config.base.id == 5 ? 50 : config.sharpen},
                     set:{store.library.graphics.sharpness=$0}),range:0...100,step:5).disabled(!config.base.temporal)
+                Row(title:"Sharp full screen",detail:"MetalFX fits the picture to every pixel of your display") {
+                    Toggle("Sharp full screen",isOn:Binding(get:{config.sharpScreen != false},set:{store.library.graphics.sharpScreen = $0 ? nil : false}))
+                        .toggleStyle(.switch).disabled(!Graphics.modern)
+                }
                 Row(title:"Extra detail",detail:"The game's own light and shadows, with a longer view") {
                     Toggle("Extra detail",isOn:Binding(get:{config.extraDetail == true},set:{store.library.graphics.extraDetail=$0; if $0 { store.library.graphics.lightWorld=nil }})).toggleStyle(.switch)
                 }
                 Heading("Motion")
-                Row(title:"Frame generation",detail:!Graphics.modern ? "Needs macOS 26 or newer" : "Smoother motion. Controls keep the speed of the rendered frames") {
-                    Toggle("Frame generation",isOn:Binding(get:{config.fg},set:{store.library.graphics.generation=$0; store.library.graphics.presentHz=nil}))
-                        .toggleStyle(.switch).disabled(!config.base.temporal || !Graphics.modern)
+                Row(title:"Frame rate",detail:"The most frames the game renders each second. Lower runs cooler") {
+                    GlassPicker(Binding(get:{config.pacing},set:{store.library.graphics.presentHz = $0 == 0 ? nil : $0}),
+                                [(0,"Auto")] + Graphics.rates.map { ($0,"\($0)") })
                 }
-                Row(title:"Frame pacing",detail:config.fg ? "Turn off frame generation to set a pace" : "Auto keeps the engine's own pace") {
-                    GlassPicker(Binding(get:{config.pacing},set:{store.library.graphics.presentHz = $0}),[(0,"Auto"),(30,"30 FPS"),(40,"40 FPS")]).disabled(config.fg || (!store.supportsTiming && !store.managed))
+                Row(title:"Frame generation",detail:!Graphics.modern ? "Needs macOS 26 or newer" : config.motion) {
+                    GlassPicker(Binding(get:{config.frames},set:{store.library.graphics.generate($0)}),[(1,"Off"),(2,"2x"),(3,"3x"),(4,"4x")])
+                        .disabled(!config.base.temporal || !Graphics.modern)
                 }
                 Row(title:"Lighter traffic and crowds",detail:"Fewer cars and people, and a shorter view, in busy areas") {
                     Toggle("Lighter traffic",isOn:Binding(get:{config.lightWorld == true},set:{store.library.graphics.lightWorld=$0; if $0 { store.library.graphics.extraDetail = nil }}))
