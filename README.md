@@ -12,7 +12,7 @@
 
 <p align="center"><a href="#quick-start">Quick start</a> · <a href="#will-it-run-on-my-mac">Compatibility</a> · <a href="#picture-settings">Picture</a> · <a href="#controls">Controls</a> · <a href="#shaders">Shaders</a> · <a href="#troubleshooting">Troubleshooting</a> · <a href="https://github.com/zidhuship/silvex/releases">Releases</a></p>
 
-![Silvex with GTA VI selected and the Smooth 1080 preset](docs/silvex.png)
+![Silvex with GTA VI selected and the Smooth 1080 preset](docs/play-page.png)
 
 Silvex sets up the [WinMac](https://github.com/Dhwaj1108/WinMac-16GB) compatibility layer, tunes the picture for your Mac and starts your own game.
 
@@ -55,7 +55,7 @@ Silvex has been tested on one Mac: a MacBook Air M5 with 16 GB. The other rows a
 
 ## Picture settings
 
-![The Graphics page with resolution, render scale and frame generation](docs/graphics.png)
+![The Graphics page with resolution, render scale and frame generation](docs/graphics-page.png)
 
 | Key | Preset | Render size | Output | Frame generation | Meant for |
 | --- | --- | --- | --- | --- | --- |
@@ -82,7 +82,7 @@ Generated frames make motion smoother. They do not make controls faster: those f
 
 ## Controls
 
-![The Controls page with controller input and stick settings](docs/controls.png)
+![The Controls page with controller input and stick settings](docs/controls-page.png)
 
 Pair a DualSense, DualShock or Xbox controller in macOS, or use the keyboard and mouse:
 
