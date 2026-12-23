@@ -1,0 +1,25 @@
+--- a/tools/macos/metal-bridge.sh
++++ b/tools/macos/metal-bridge.sh
+@@ -2145,6 +2145,22 @@
+     struct present_args *a = p;
+     atomic_store_explicit(&hud_pipes_left, a->pipes_left, memory_order_relaxed);
+     atomic_store_explicit(&hud_pipes_done, a->pipes_done, memory_order_relaxed);
++    // Silvex can track the real queue even when the in-game HUD is hidden.
++    static int report_queue = -1;
++    static u64 last_queue_ns;
++    if (report_queue < 0) {
++        const char *value = getenv("SILVEX_SHADER_STATUS");
++        report_queue = value && strcmp(value, "1") == 0;
++    }
++    if (report_queue) {
++        u64 tick = now_ns();
++        if (!last_queue_ns || tick - last_queue_ns >= 1000000000ull) {
++            fprintf(stderr, "SHADER_SAMPLE t=%.6f queue=%llu built=%llu\n",
++                    (double)tick / 1e9, (unsigned long long)a->pipes_left, (unsigned long long)a->pipes_done);
++            fflush(stderr);
++            last_queue_ns = tick;
++        }
++    }
+     @autoreleasepool {
+         if (!layer) return 0;
+         u64 start = now_ns();

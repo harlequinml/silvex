@@ -1,0 +1,22 @@
+Silvex
+Copyright (C) 2026 Sidharth S (@zidhuship)
+
+Silvex is an upgraded version of PixelRush which uses the WinMac engine.
+
+Portions copyright (C) 2026 Raj Aryan (@rajaryan2204)
+Portions copyright (C) 2026 WinMac contributors
+https://github.com/Dhwaj1108/WinMac-16GB (commit c5e5aa9)
+https://github.com/sahib453/WinMac (reverb code in smooth.patch, commit f3376aa)
+
+Released under GPL-3.0-or-later, without warranty. See LICENSE. Modified in
+December 2026.
+
+The disk image from version 1.0.1 on includes a built engine: WinMac and its
+Rust crates (GPL-3.0-or-later), Wine from CrossOver 26.3.0 (LGPL-2.1-or-later),
+GMP 6.3.0 and Nettle 3.10 (LGPL-3.0-or-later), GnuTLS 3.8.13
+(LGPL-2.1-or-later), FreeType 2.14.3 (FreeType License) and SDL 2.32.10 (zlib
+License). Their notices are in the installed engine folder, and their source
+code is on https://github.com/zidhuship/silvex/releases.
+
+Apple's Game Porting Toolkit and games are not included. Silvex is not
+affiliated with any game developer, publisher or platform holder.

@@ -1,0 +1,563 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+
+@main struct Checks {
+    static func reject(_ work: () throws -> Void) {
+        do { try work(); fatalError("Invalid input was accepted") } catch { }
+    }
+    @MainActor static func main() throws {
+        let fm = FileManager.default
+        let base = URL(fileURLWithPath:CommandLine.arguments[1]).resolvingSymlinksInPath()
+        try installTests(base)
+        try progressTests(base)
+        try performanceTests(base)
+        let files = base.appendingPathComponent("Two Words")
+        let backend = base.appendingPathComponent("engine")
+        var managedLibrary = Library()
+        managedLibrary.engine = Installer.root.path
+        precondition(managedLibrary.waitsForQueue)
+        managedLibrary.waitForShaders = false
+        precondition(!managedLibrary.waitsForQueue)
+        let cacheFixture = base.appendingPathComponent("Managed cache test")
+        let bridge = cacheFixture.appendingPathComponent("target/metal/x86_64-unix/winmac_metal.so")
+        try fm.createDirectory(at:bridge.deletingLastPathComponent(),withIntermediateDirectories:true)
+        try Data().write(to:cacheFixture.appendingPathComponent(".silvex-studio"))
+        precondition(!Installer.hasMetalUpdate(at:cacheFixture))
+        try Data().write(to:cacheFixture.appendingPathComponent(".silvex-metal-ir"))
+        precondition(!Installer.hasMetalUpdate(at:cacheFixture))
+        try Data("cacheFixture".utf8).write(to:bridge)
+        precondition(Installer.hasMetalUpdate(at:cacheFixture))
+        print("PASS · managed Metal upgrade detection")
+        let script = base.appendingPathComponent("outputs/Play Silvex.command")
+        try fm.createDirectory(at:script.deletingLastPathComponent(),withIntermediateDirectories:true)
+        let exe = files.appendingPathComponent("Test $(whoami) & copy.exe")
+        let settings = base.appendingPathComponent("Library.json")
+        let runner = backend.appendingPathComponent("tools/macos/repro-native.sh")
+        try fm.createDirectory(at:files,withIntermediateDirectories:true)
+        try fm.createDirectory(at:runner.deletingLastPathComponent(),withIntermediateDirectories:true)
+        try Data().write(to:exe)
+        reject { _ = try GameFile.choose(exe) }
+        var header = Data(repeating:0,count:512)
+        header[0]=77; header[1]=90; header[60]=128
+        header[128]=80; header[129]=69; header[132]=100; header[133]=134
+        header[150]=2; header[152]=11; header[153]=2
+        try header.write(to:exe)
+        reject { _ = try GameFile.choose(files) }
+        header[211] = 8  // The in-memory image spans 128 MiB.
+        try header.write(to:exe)
+        let picked = try GameFile.choose(files)
+        precondition(picked.url == exe)
+        let alternateFile = files.appendingPathComponent("alternateFile.exe")
+        var dll = header
+        dll[151] = 32
+        try dll.write(to:alternateFile)
+        reject { _ = try GameFile.choose(files) }
+        reject { _ = try GameFile.choose(alternateFile) }
+        dll[132] = 76; dll[151] = 0
+        try dll.write(to:alternateFile)
+        reject { _ = try GameFile.choose(alternateFile) }
+        try fm.removeItem(at:alternateFile)
+        let title = files.appendingPathComponent("Americas.exe")
+        let archive = files.appendingPathComponent("appdata0.rpf")
+        try header.write(to:title)
+        reject { _ = try GameFile.inspect(title) }
+        try Data("test".utf8).write(to:archive)
+        reject { _ = try GameFile.inspect(title) }
+        try Data("9FPR".utf8).write(to:archive)
+        _ = try GameFile.inspect(title)
+        try fm.removeItem(at:title)
+        try fm.removeItem(at:archive)
+        precondition(Preset.recommend(chip:"Apple M3 Pro",memory:36,modern:true) == 8)
+        precondition(Preset.recommend(chip:"Apple M4",memory:16,modern:true) == 7)
+        precondition(Preset.recommend(chip:"Apple M5",memory:16,modern:false) == 1)
+        precondition(Preset.recommend(chip:"Apple M2",memory:16,modern:true) == 3)
+        precondition(Preset.recommend(chip:"Apple M1",memory:8,modern:true) == 1)
+        precondition(Installer.stage("SX_STEP Verifying WinMac source") == "Verifying WinMac source")
+        let dmg = base.appendingPathComponent("Apple Toolkit.dmg")
+        try Data().write(to:base.appendingPathComponent("install.zsh"))
+        let install = try Installer.job(toolkit:dmg,bundle:base)
+        precondition(install.arguments.isEmpty && install.environment == ["GPTK_DMG":dmg.path])
+        print("PASS · folder selection, PE headers, Auto, installer isolation")
+        try Data().write(to:backend.appendingPathComponent(".winmac-root"))
+        try Data().write(to:runner)
+        try fm.setAttributes([.posixPermissions:0o700],ofItemAtPath:runner.path)
+        // Emit a split FPS line via a harmless stand-in. It never executes the .exe.
+        let stub = """
+        [[ "$#" == 2 && "$1" == [1-9] && -f "$2" ]] || exit 99
+        [[ "$WINMAC_MOUSE_SENS" == 1.5 && "$WINMAC_METAL_FPS_OVERLAY" == 0 ]] || exit 98
+        printf 'line one\nFPS_SAM'
+        printf 'PLE t=55.0 duration=5 real=80 generated=60 queue=6 built=14\n'
+        """
+        try Data(stub.utf8).write(to:script)
+        var lib = Library()
+        lib.choose(5)
+        try lib.add(files)
+        try lib.add(exe)
+        precondition(lib.games.count == 1 && lib.preset.id == 5)
+        reject { _ = try Job.make(lib,check:false,bundle:base) }
+        reject { try lib.add(script) }
+        lib.engine = backend.path
+        lib.options.sensitivity=1.5
+        lib.options.hud=false
+        try lib.save(to:settings)
+        let old = try Library.load(from:settings)
+        precondition(old.options.fullscreen == nil)
+        lib.options.fullscreen=true
+        try lib.save(to:settings)
+        lib = try Library.load(from:settings)
+        let kit = base.appendingPathComponent("resources")
+        try fm.createDirectory(at:kit,withIntermediateDirectories:false)
+        try fm.copyItem(at:script,to:kit.appendingPathComponent("Play Silvex.command"))
+        for preset in Preset.all {
+            lib.choose(preset.id)
+            let job = try Job.make(lib,check:false,bundle:kit)
+            precondition(job.arguments == [String(preset.id),exe.path])
+            precondition(job.environment["SILVEX_FULLSCREEN"] == "1")
+            precondition(job.environment["WINMAC_ROOT"] == backend.path)
+            var measured: Sample?
+            var queued: ShaderTick?
+            try Session.run(job,queue:{ queued=$0 }) { measured=$0 }
+            precondition(queued == ShaderTick(time:55,left:6,built:14))
+            precondition(job.environment["SILVEX_SHADER_STATUS"] == "1")
+            precondition(job.environment["WINMAC_METAL_CACHE"] == lib.cacheRoot?.path)
+            precondition(measured?.real == 16 && measured?.total == 28)
+        }
+        let check = try Job.make(lib,check:true,bundle:kit)
+        precondition(check.arguments == ["--check-runtime"])
+        try Data().write(to:exe)
+        reject { _ = try Job.make(lib,check:true,bundle:kit) }
+        reject { _ = try Job.make(lib,check:false,bundle:kit) }
+        try header.write(to:exe)
+        let pinned = try Job.digest(script)
+        lib.games.append(Game(name:"Linked",path:script.path,linkedHash:pinned))
+        lib.selected=lib.games.last!.id
+        lib.waitForShaders = true
+        for n in 1...9 {
+            lib.choose(n)
+            let job = try Job.make(lib,check:false,bundle:kit)
+            precondition(job.arguments == ["--silvex",String(n < 6 ? n : [3,4,5,5][n-6])])
+            precondition(job.environment["SILVEX_FULLSCREEN"] == nil)
+            precondition(job.environment["WINMAC_METAL_FPS_OVERLAY"] == "1")
+            precondition(job.environment["WINMAC_METAL_CACHE"] == nil)
+        }
+        lib.waitForShaders = false
+        let noPanel = try Job.make(lib,check:false,bundle:kit)
+        precondition(noPanel.environment["WINMAC_METAL_FPS_OVERLAY"] == "0")
+        let safety = Store(preview:true)
+        safety.library = lib
+        precondition(safety.needsPlayPrompt(safety.game!))
+        let fps = base.appendingPathComponent("work/fps")
+        try fm.createDirectory(at:fps,withIntermediateDirectories:true)
+        let guardFile = fps.appendingPathComponent("bench.sb")
+        try Data("local".utf8).write(to:fps.appendingPathComponent("start.py"))
+        try Data("profile".utf8).write(to:guardFile)
+        safety.setAskBeforePlay(false)
+        try safety.library.save(to:settings)
+        let reopened = Store(preview:true)
+        reopened.library = try Library.load(from:settings)
+        precondition(!reopened.needsPlayPrompt(reopened.game!))
+        var other = reopened.game!
+        other.id = UUID()
+        precondition(reopened.needsPlayPrompt(other))
+        precondition(reopened.needsPlayPrompt(lib.games[0]))
+        try Data("changed".utf8).write(to:guardFile)
+        precondition(reopened.needsPlayPrompt(reopened.game!))
+        try Data("profile".utf8).write(to:guardFile)
+        reopened.setAskBeforePlay(true)
+        precondition(reopened.needsPlayPrompt(reopened.game!))
+        print("PASS · Play preference survives reopening and is scoped to one linked setup")
+        try Data("Changed".utf8).write(to:script)
+        reject { _ = try Job.make(lib,check:true,bundle:kit) }
+        lib.removeCurrent()
+        precondition(lib.games.count == 1 && lib.current?.path == exe.path && lib.preset.id == 9)
+        lib.removeCurrent()
+        precondition(lib.current == nil && fm.fileExists(atPath:exe.path))
+        precondition(Sample.read("FPS_SAMPLE duration=0 real=1 generated=0") == nil)
+        let saves = base.appendingPathComponent("Saves")
+        let save = saves.appendingPathComponent("slot 01/example.sav")
+        try fm.createDirectory(at:save.deletingLastPathComponent(),withIntermediateDirectories:true)
+        try Data("fixture".utf8).write(to:save)
+        let folder = try SaveCopy.backup(from:saves,into:base)
+        precondition(fm.contentsEqual(atPath:save.path,andPath:folder.appendingPathComponent("slot 01/example.sav").path))
+        reject { _ = try SaveCopy.backup(from:saves,into:saves) }
+        try fm.createSymbolicLink(at:saves.appendingPathComponent("link"),withDestinationURL:exe)
+        reject { _ = try SaveCopy.backup(from:saves,into:base) }
+        // Exercise the bridge-only format, linked HUD samples and a warm empty queue.
+        precondition(ShaderTick.read("SHADER_SAMPLE t=nan queue=2 built=3") == nil)
+        precondition(ShaderTick.read("SHADER_SAMPLE t=1.0 queue=-1 built=3") == nil)
+        precondition(ShaderTick.read("FPS_SAMPLE duration=5 real=10 generated=0") == nil)
+        var stats = ShaderQueue()
+        stats.receive(ShaderTick.read("SHADER_SAMPLE t=1 queue=120 built=30")!)
+        precondition(stats.eta == nil && stats.percent == "20%")
+        stats.receive(ShaderTick.read("FPS_SAMPLE t=6 queue=100 built=50 real=10 generated=0")!)
+        precondition(stats.eta == 25 && !stats.settled)
+        stats.receive(ShaderTick(time:11,left:0,built:150))
+        precondition(!stats.settled)
+        stats.receive(ShaderTick(time:12,left:4,built:150))
+        precondition(!stats.settled && stats.eta == nil)
+        stats.receive(ShaderTick(time:14,left:0,built:154))
+        stats.receive(ShaderTick(time:19,left:0,built:154))
+        precondition(stats.settled && stats.fraction == 1)
+        stats.receive(ShaderTick(time:22,left:8,built:155))
+        precondition(!stats.settled && stats.eta == nil)
+        stats.receive(ShaderTick(time:34,left:0,built:155))
+        stats.receive(ShaderTick(time:54,left:0,built:155))
+        precondition(!stats.settled)
+        let store = Store(preview:true)
+        store.library.waitForShaders = true
+        store.beginTracking()
+        precondition(store.waiting)
+        store.receive(ShaderTick(time:2,left:0,built:0))
+        store.receive(ShaderTick(time:7,left:0,built:0))
+        precondition(store.waiting)
+        store.receive(ShaderTick(time:12,left:0,built:0))
+        precondition(!store.waiting && store.shaders.settled)
+        store.receive(ShaderTick(time:17,left:9,built:0))
+        precondition(!store.waiting && !store.shaders.settled)
+        store.endTracking()
+        precondition(store.shaders.latest == nil)
+        store.library.waitForShaders = false
+        store.beginTracking()
+        precondition(!store.waiting)
+        store.endTracking()
+        let metal = base.appendingPathComponent("Test cache")
+        let family = metal.appendingPathComponent("metal-cache-v1-f1010")
+        let ir = family.appendingPathComponent("ir")
+        try fm.createDirectory(at:ir,withIntermediateDirectories:true)
+        let file = ir.appendingPathComponent(String(repeating:"a",count:64)+".ir")
+        try Data("shader".utf8).write(to:file)
+        try Data("pipeline".utf8).write(to:family.appendingPathComponent("pipelines.metallib"))
+        try Data("ignore".utf8).write(to:ir.appendingPathComponent("unrelated.exe"))
+        try Data("ignore".utf8).write(to:metal.appendingPathComponent("slot.sav"))
+        let original = try ShaderCache.measure(metal)
+        precondition(original.files == 2 && original.bytes == 14)
+        let saved = try ShaderCache.backup(metal,into:base)
+        let copied = try ShaderCache.measure(saved)
+        precondition(original == copied && !fm.fileExists(atPath:saved.appendingPathComponent("slot.sav").path))
+        precondition(!fm.fileExists(atPath:saved.appendingPathComponent("metal-cache-v1-f1010/ir/unrelated.exe").path))
+        reject { _ = try ShaderCache.backup(metal,into:ir) }
+        let evil = ir.appendingPathComponent(String(repeating:"b",count:64)+".ir")
+        try fm.createSymbolicLink(at:evil,withDestinationURL:exe)
+        reject { _ = try ShaderCache.backup(metal,into:base) }
+        print("PASS · shader queue, warm start, ETA, stale/reset conditions, wait panel lifecycle, selective cache copy")
+        print("PASS · Library, 4 presets plus legacy compatibility, 2 launch routes, linked integrity, settings, FPS parsing, safe save copy")
+        // A frozen 1.2 fixture exercises absent keys, a disconnected external
+        // drive and a game-specific preset. No access to the real home directory.
+        let v1 = base.appendingPathComponent("OldLibrary.json")
+        let v1ID = "00112233-4455-6677-8899-AABBCCDDEEFF"
+        let fixture = Data("""
+        {"games":[{"id":"\(v1ID)","name":"Original","preset":3,"path":"/Volumes/Absent/\(exe.lastPathComponent)","saves":"/Volumes/Absent/Slots"}],"selected":"\(v1ID)","engine":"/Original/Engine","defaultPreset":4,"options":{"sensitivity":1.75,"mouse":true,"smoothing":false,"hud":true,"fullscreen":true},"waitForShaders":true}
+        """.utf8)
+        try fixture.write(to:v1)
+        var migrated = try Library.openForUpgrade(at:v1)
+        let snapshot = base.appendingPathComponent("Library.before-2.0.json")
+        let originalBytes = try Data(contentsOf:v1)
+        precondition(originalBytes == fixture)
+        precondition(migrated.graphics == Graphics(preset:3) && migrated.options.fullscreen == true)
+        precondition(migrated.current?.id == UUID(uuidString:v1ID) && migrated.options.sensitivity == 1.75)
+        try migrated.relocate(exe)
+        precondition(migrated.current?.saves == "/Volumes/Absent/Slots" && migrated.current?.path == exe.path)
+        precondition(migrated.engine == "/Original/Engine" && migrated.waitsForQueue)
+        migrated.beginProfile()
+        migrated.endProfile(success:true)
+        migrated.graphics = Graphics(preset:5,output:.full,scale:75,sharpness:45,generation:false,extraDetail:true)
+        migrated.input.zone = 20
+        migrated.input.buttons = InputSettings.swapping("ABXYLR",in:InputSettings.pad,index:0,key:"B")
+        migrated.input.keys = InputSettings.swapping(InputSettings.keyboard,in:InputSettings.keyboard,index:0,key:"S")
+        migrated.input.gain = 150
+        migrated.input.sound = true
+        migrated.beginProfile()
+        try migrated.save(to:v1)
+        migrated = try Library.openForUpgrade(at:v1)
+        let archived = try Data(contentsOf:snapshot)
+        precondition(archived == fixture && migrated.format == 2)
+        precondition(migrated.current?.pendingProfile == migrated.graphics && migrated.current?.previous == Graphics(preset:3))
+        migrated.endProfile(success:false)
+        precondition(migrated.current?.previous == Graphics(preset:3) && migrated.current?.pendingProfile == nil)
+        let keep = migrated.current!.id
+        migrated.engine = backend.path
+        let custom = try Job.make(migrated,check:false,bundle:kit).environment
+        precondition(custom["SILVEX_FG"] == "0" && custom["SILVEX_OUTPUT"] == "1920x1080")
+        precondition(custom["SILVEX_KEYS"]?.hasPrefix("SAWD") == true && custom["SILVEX_BUTTONS"] == "BAXYLR")
+        precondition(custom["SILVEX_STICK"] == "1.5" && custom["WINMAC_STICK_DEADZONE"] == "0.2")
+        precondition(custom["SILVEX_SHARP"] == "45" && custom["SILVEX_SCALE"] == "75")
+        precondition(custom["WINMAC_AUDIO_RT"] == nil && custom["SILVEX_DETAIL"] == "1")
+        precondition(!Installer.hasAudioUpdate(at:backend))
+        try Data().write(to:backend.appendingPathComponent(".silvex-audio"))
+        precondition(Installer.hasAudioUpdate(at:backend) && Installer.stage("SX_STEP Adding smooth audio support") != nil)
+        precondition(!Installer.hasSmoothUpdate(at:backend))
+        try Data().write(to:backend.appendingPathComponent(".silvex-smooth"))
+        precondition(Installer.hasSmoothUpdate(at:backend) && Installer.stage("SX_STEP Adding 60 Hz frame generation") != nil)
+        migrated.games.append(Game(name:"Other",path:"other.exe",preset:1))
+        migrated.selected = migrated.games.last!.id
+        precondition(migrated.graphics.output == .hd)
+        migrated.selected = keep
+        precondition(migrated.graphics.output == .full)
+        migrated.choose(1)
+        precondition(!migrated.graphics.custom && !migrated.graphics.fg)
+        let corrupt = Data("{bad json}".utf8)
+        try corrupt.write(to:v1)
+        reject { _ = try Library.openForUpgrade(at:v1) }
+        let after = try Data(contentsOf:v1)
+        precondition(after == corrupt)
+        print("PASS · 1.2 migration, backup, offline paths, relocation, recovery and per-game graphics")
+        precondition(Graphics.auto(chip:"Apple M5",memory:16,modern:true) == Graphics(preset:7))
+        precondition(Graphics.auto(chip:"Apple M5 Pro",memory:24,modern:true) == Graphics(preset:8))
+        precondition(Graphics(preset:7).output == .full && Graphics(preset:7).fg && Graphics(preset:7).render == "960 × 544")
+        precondition(!Graphics(preset:7).custom && !Graphics(preset:6).fg && Graphics.refined(.find(6)).pacing == 40)
+        precondition(Graphics(preset:4).output == .hd && !Graphics(preset:4).custom)
+        precondition(Graphics.auto(chip:"Apple M5 Max",memory:36,modern:true).output == .full)
+        precondition(Graphics.auto(chip:"Apple M3 Max",memory:36,modern:false).output == .hd)
+        precondition(Graphics(preset:4,scale:999).percent == 100)
+        precondition(InputSettings.validated("AAAYLR",InputSettings.pad) == "ABXYLR")
+        var measure = Benchmark()
+        for n in 0...6 {
+            measure.record(Sample(real:15,total:30,duration:5,time:Double(n)*5),settled:true,constrained:false)
+        }
+        precondition(measure.seconds == 30)
+        measure.record(Sample(real:20,total:40,duration:5,time:35),settled:false,constrained:false)
+        precondition(measure.seconds == 0)
+        for n in 0...12 {
+            measure.record(Sample(real:15,total:30,duration:5,time:40+Double(n)*5),settled:true,constrained:false)
+        }
+        precondition(measure.complete && measure.adviseLower && measure.rendered == 15 && measure.displayed == 30)
+        precondition(Graphics(preset:4).lighter.percent == 70)
+        var autosave = Game(name:"Example",path:exe.path,saves:saves.path)
+        try fm.removeItem(at:saves.appendingPathComponent("link"))
+        let copy = try SaveCopy.automatic(autosave,root:base)
+        precondition(fm.contentsEqual(atPath:save.path,andPath:copy.appendingPathComponent("slot 01/example.sav").path))
+        autosave.saves = base.path
+        reject { _ = try SaveCopy.automatic(autosave,root:base) }
+        print("PASS · performance suggestions, measured FPS, shader resets, mapping, automatic backups")
+    }
+
+    @MainActor static func performanceTests(_ base:URL) throws {
+        precondition(Preset.visible.map(\.id) == [6,7,8,9] && Preset.visible.map(\.position) == [1,2,3,4])
+        let game = Game(name:"game_scarlett_master",path:"original.exe",preset:2)
+        precondition(game.homeTitle == "GTA VI" && game.name == "game_scarlett_master")
+        precondition(Game(name:"game scarlett master",path:"a.exe").homeTitle == "GTA VI" && Game(name:"Another game",path:"a.exe").homeTitle == "Another game")
+        var lib = Library(games:[game])
+        precondition(lib.graphics.percent == 40)
+        let store = Store(preview:true)
+        store.library = lib
+        let smooth = store.speedProfile
+        precondition(smooth.render == "768 × 432" && smooth.percent == 40 && smooth.pacing == 40)
+        precondition(smooth.lightWorld == true && !smooth.fg && smooth.environment["SILVEX_FG"] == "0")
+        precondition(Graphics.refined(.find(1)).render == "832 × 464")
+        precondition(Graphics.refined(.find(3),linked:true).pacing == 0)
+        store.applyPerformance(smooth)
+        precondition(store.library.graphics == smooth && store.profileLabel == "Native 40")
+        store.undoPerformance()
+        precondition(store.library.graphics == Graphics(preset:2))
+        precondition(store.profileLabel == "Legacy")
+        store.applyPerformance(smooth)
+        store.busy = "Testing"
+        store.undoPerformance()
+        precondition(store.library.graphics == smooth)
+        store.beginTracking()
+        store.receive(ShaderTick(time:0,left:0,built:500))
+        store.receive(ShaderTick(time:6,left:0,built:500))
+        let us = ([50000]+[Int](repeating:25000,count:38)).map(String.init).joined(separator:",")
+        let line = "FPS_SAMPLE t=6 duration=1 real=39 generated=0 queue=0 built=500 max_ms=50 us=" + us
+        let sample = Sample.read(line)!
+        precondition(sample.intervals?.count == 39)
+        precondition(Sample.read(line+",")?.intervals == nil && Sample.read(line+"0")?.intervals == nil)
+        precondition(Sample.read(line.replacingOccurrences(of:"real=39",with:"real=38"))?.intervals == nil)
+        store.handleSample(sample)
+        store.startMeasurement()
+        for t in 7...67 {
+            var next = sample
+            next.time = Double(t)
+            store.receive(ShaderTick(time:Double(t),left:0,built:500))
+            store.handleSample(next)
+        }
+        precondition(!store.measuring && store.runs.count == 1)
+        let report = store.runs[0]
+        precondition(report.fps == 39 && report.gap == 50 && report.low == 20 && report.cleanTarget)
+        store.endTracking()
+        store.busy = ""
+        lib = try JSONDecoder().decode(Library.self,from:JSONEncoder().encode(store.library))
+        precondition(lib.current?.results?.first?.low == 20 && lib.current?.beforeOptimization?.preset == 2)
+        var test = Benchmark(length:.sustained)
+        for i in 0...900 {
+            test.record(Sample(real:27,total:54,duration:1,time:Double(i),gap:95),
+                        settled:i != 140,constrained:i == 222,thermal:i == 650,gpu:92,measuringShaders:i == 140)
+        }
+        precondition(test.complete && test.seconds == 900 && test.shaderTime == 1 && test.pressure)
+        let result = RunReport(test,profile:smooth)!
+        precondition(result.generated && !result.reached && result.gpu == 92 && result.low == nil)
+        precondition(result.memory && result.hot && result.next(linked:false) == nil)
+        var quick = Benchmark()
+        for n in 0...60 {
+            quick.record(Sample(real:28,total:28,duration:1,time:Double(n)),settled:true,constrained:false,gpu:96)
+        }
+        let under = RunReport(quick,profile:Graphics.refined(.find(3)))!
+        precondition(quick.adviseLower && under.next(linked:false)?.percent == 65)
+        precondition(RunReport(quick,profile:Graphics(preset:4,generation:false))?.next(linked:false)?.pacing == 40)
+        quick.reset()
+        quick.record(sample,settled:true,constrained:false)
+        quick.record(Sample(real:40,total:40,duration:1,time:9),settled:true,constrained:false)
+        precondition(quick.seconds == 0 && !quick.complete)
+        quick.record(Sample(real:40,total:40,duration:1,time:.nan),settled:true,constrained:false)
+        precondition(!quick.started)
+        print("PASS · 2.1 home, four profiles, undo, timing parser, real 1% lows, 15-minute samples, per-game reports and 35 FPS advice")
+    }
+
+    @MainActor static func progressTests(_ base:URL) throws {
+        let root = base.appendingPathComponent("Build with spaces")
+        let target = root.appendingPathComponent("target")
+        let fm = FileManager.default
+        let start = Date(timeIntervalSince1970:1_700_000_000)
+        let reader = SetupReader(root:root, now:start)
+        func time(_ seconds:Int) -> Date { start.addingTimeInterval(Double(seconds)) }
+        func write(_ file:String, _ text:String, _ when:Int) throws {
+            let url = target.appendingPathComponent(file)
+            try fm.createDirectory(at:url.deletingLastPathComponent(),withIntermediateDirectories:true)
+            try Data(text.utf8).write(to:url)
+            try fm.setAttributes([.modificationDate:time(when)],ofItemAtPath:url.path)
+        }
+        let first=reader.snapshot(now:time(1))
+        precondition(first.phase == .prepare && first.percent == nil)
+        precondition(Installer.stage("SX_STEP /private/local/path") == nil)
+        precondition(Installer.stage("==> building the x86_64 libraries Wine needs") == "Building libraries")
+        precondition(Installer.stage("==> building CrossOver Wine (about 30 minutes the first time)") == "Building Wine")
+        precondition(Installer.stage("==> adding D3DMetal from sample.dmg") == "Preparing Apple graphics")
+        precondition(Installer.stage("==> building WinMac") == "Building WinMac")
+        precondition(Installer.stage("==> building the Metal bridge") == "Building the Metal bridge")
+        reader.record("Building libraries",now:time(2))
+        try write("deps-x86/lib/libgmp.10.dylib","lib",3)
+        try write("deps-x86/lib/libnettle.8.9.dylib","lib",4)
+        try fm.createSymbolicLink(atPath:target.appendingPathComponent("deps-x86/lib/libnettle.8.dylib").path,
+                                  withDestinationPath:"libnettle.8.9.dylib")
+        let libs = reader.snapshot(now:time(6))
+        precondition(libs.completed == 2 && libs.total == 5)
+        let dir = "crossover/build/"
+        try write(dir+"make.log","previous run",-60)
+        try write(dir+"install.log","previous run",-50)
+        reader.record("Building Wine",now:time(10))
+        let stale = reader.snapshot(now:time(10))
+        precondition(stale.title == "Building Wine" && stale.fraction == nil)
+        try write(dir+"make.log","busy",11)
+        try write(dir+"compile_commands.json","[",11)
+        precondition(reader.snapshot(now:time(12)).fraction == nil)
+        try write(dir+"compile_commands.json",#"[{"output":"../escape.o"}]"#,12)
+        precondition(reader.snapshot(now:time(12)).fraction == nil)
+        let paths = (1...200).map { ["output":"objects/\($0).o"] }
+        try write(dir+"compile_commands.json",String(decoding:try JSONEncoder().encode(paths),as:UTF8.self),13)
+        try write(dir+"objects/1.o","",13)
+        try write(dir+"objects/other.o","ignore",13)
+        precondition(reader.snapshot(now:time(13)).completed == 0)
+        for i in 1...120 {
+            try write(dir+"objects/\(i).o","OK",13+i)
+            if i%30 == 0 { _ = reader.snapshot(now:time(13+i)) }
+        }
+        let wine = reader.snapshot(now:time(133))
+        precondition(wine.completed == 120 && wine.total == 200 && wine.percent == "60.0%")
+        precondition(wine.estimate == 80 && wine.elapsed == 133 && !wine.paused)
+        let quiet = reader.snapshot(now:time(225))
+        precondition(quiet.paused && quiet.estimate == nil)
+        try write(dir+"make.log","still busy",226)
+        precondition(!reader.snapshot(now:time(227)).paused)
+        try write(dir+"install.log","linking",228)
+        let install = reader.snapshot(now:time(229))
+        precondition(install.title == "Installing Wine" && install.percent == nil && install.estimate == nil)
+        reader.record("Preparing Apple graphics",now:time(230))
+        reader.record("Building WinMac",now:time(231))
+        reader.record("Building libraries",now:time(232))
+        precondition(reader.snapshot(now:time(232)).phase == .engine)
+        reader.record("Checking the finished build",now:time(233))
+        precondition(reader.snapshot(now:time(234)).phase == .verify)
+        let store = Store(preview:true)
+        store.installing = true
+        store.setupProgress = wine
+        store.autoPlay = true
+        store.pendingGame = UUID()
+        store.skipAutoPlay()
+        precondition(!store.autoPlay && store.pendingGame == nil && store.installing)
+        precondition(store.readyLabel.contains("60.0%"))
+        store.installing = false
+        store.beginTracking()
+        precondition(store.readyLabel.contains("Starting WinMac"))
+        store.receive(ShaderTick(time:1,left:150,built:50))
+        precondition(store.readyLabel.contains("25%"))
+        store.endTracking()
+        print("PASS · live stages, library symlinks, scoped Wine counts, retries, stale activity, ETA, skip and game startup")
+    }
+
+    static func installTests(_ root: URL) throws {
+        let fm = FileManager.default
+        let shared = root.appendingPathComponent("Applications")
+        let home = root.appendingPathComponent("Test User")
+        let personal = home.appendingPathComponent("Applications")
+        let folders = [shared,personal]
+        let source = home.appendingPathComponent("Downloads/Silvex.app")
+        let target = shared.appendingPathComponent("Silvex.app")
+        let old = personal.appendingPathComponent("Silvex.app")
+        let saved = home.appendingPathComponent("Library.json")
+        func writeApp(_ app: URL, _ version: String, _ build: Int, id: String = AppInstall.identifier) throws {
+            let exec = app.appendingPathComponent("Contents/MacOS/Silvex")
+            try fm.createDirectory(at:exec.deletingLastPathComponent(),withIntermediateDirectories:true)
+            try Data("stub".utf8).write(to:exec)
+            try fm.setAttributes([.posixPermissions:0o700],ofItemAtPath:exec.path)
+            let info = ["CFBundleIdentifier":id, "CFBundleExecutable":"Silvex",
+                        "CFBundleShortVersionString":version, "CFBundleVersion":String(build)]
+            try PropertyListSerialization.data(fromPropertyList:info,format:.xml,options:0)
+                .write(to:app.appendingPathComponent("Contents/Info.plist"))
+        }
+        func plan() throws -> AppInstall { try AppInstall(source:source,folders:folders) }
+        try fm.createDirectory(at:shared,withIntermediateDirectories:true)
+        try writeApp(source,"2.0",5)
+        try Data("saved".utf8).write(to:saved)
+        precondition(AppInstall.isInstaller(source,home:home))
+        precondition(!AppInstall.isInstaller(target,home:home))
+        precondition(AppInstall.isInstaller(URL(fileURLWithPath:"/tmp/AppTranslocation/test/d/Silvex.app"),home:home))
+        let fresh = try plan()
+        precondition(fresh.action == "Install" && fresh.target.path == target.path)
+        try fresh.apply(isRunning:{false},verify:{_ in})
+        reject { try fresh.apply(isRunning:{false},verify:{_ in}) }
+        let same = try plan()
+        precondition(same.action == "Replace" && same.existing?.build == 5)
+        try same.apply(isRunning:{false},verify:{_ in})
+        try fm.removeItem(at:target)
+        try writeApp(old,"1.2.0",3)
+        let update = try plan()
+        precondition(update.action == "Replace" && update.target.path == old.path)
+        reject { try update.apply(isRunning:{true},verify:{_ in}) }
+        reject { try update.apply(isRunning:{false},verify:{url in
+            if url != old { throw Problem("Corrupt staged app") }
+        }) }
+        let before = try plan()
+        precondition(before.existing == update.existing)
+        try update.apply(isRunning:{false},verify:{_ in})
+        let after = try plan()
+        let personalContents = try fm.contentsOfDirectory(atPath:personal.path)
+        precondition(after.existing?.build == 5 && personalContents == ["Silvex.app"])
+        precondition(!fm.fileExists(atPath:target.path) && fm.contents(atPath:saved.path) == Data("saved".utf8))
+        try writeApp(target,"2.0.0",5)
+        reject { _ = try plan() }
+        try fm.removeItem(at:target)
+        try writeApp(old,"3.0.0",6)
+        reject { _ = try plan() }
+        try writeApp(source,"2.1",9)
+        for (version, build) in [("1.0",1), ("1.4",4), ("2.0",8), ("2.1",9)] {
+            try writeApp(old,version,build)
+            let upgrade = try plan()
+            precondition(upgrade.action == "Replace" && upgrade.target.path == old.path)
+            try upgrade.apply(isRunning:{false},verify:{_ in})
+            let installed = try AppInstall.Copy(at:old)
+            precondition(installed.build == 9 && installed.version == "2.1")
+            precondition(fm.contents(atPath:saved.path) == Data("saved".utf8))
+        }
+        for (version, build) in [("2.1",10), ("2.2",9), ("2.2",8)] {
+            try writeApp(old,version,build)
+            reject { _ = try plan() }
+        }
+        print("PASS · a newer build replaces an older one, and never the reverse")
+        try writeApp(old,"1.0",1,id:"unrelated.application")
+        reject { _ = try plan() }
+        try fm.removeItem(at:old)
+        try fm.createSymbolicLink(at:old,withDestinationURL:source)
+        reject { _ = try plan() }
+        print("PASS · install, replace in place, conflicts, failed checks, running app, saved library and downgrade guards")
+    }
+}

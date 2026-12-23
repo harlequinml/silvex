@@ -1,0 +1,106 @@
+--- a/tools/macos/metal-bridge.sh
++++ b/tools/macos/metal-bridge.sh
+@@ -2486,7 +2486,16 @@
+             }
+         }];
+         // With a frame made in between, the real one follows it by half a frame's time.
++        // Silvex 2.1. Request pacing on the drawable without sleeping
++        // under submit_lock. Interpolation retains its own scheduling.
++        static double pr_minimum = -1;
++        if (pr_minimum < 0) {
++            const char *rate = getenv("SILVEX_PRESENT_HZ");
++            pr_minimum = rate && !strcmp(rate, "30") ? 1.0/30.0 :
++                         rate && !strcmp(rate, "40") ? 1.0/40.0 : 0.0;
++        }
+         if (fg_paced_real) [commands presentDrawable:drawable afterMinimumDuration:fg_pace_dt];
++        else if (pr_minimum > 0) [commands presentDrawable:drawable afterMinimumDuration:pr_minimum];
+         else [commands presentDrawable:drawable];
+         [commands commit];
+         // Count submitted real and intermediate frames independently of HUD visibility.
+@@ -2494,15 +2503,31 @@
+         if (report_queue) {
+             static u64 since, real_count, prev_tick, peak;
+             static unsigned generated_start;
++            // Collect one interval per submitted real frame. A long second
++            // with >512 presents has no interval list, never a partial one.
++            static uint32_t pr_us[512];
+             u64 tick = now_ns();
+             if (since) {
++                if (real_count < 512) {
++                    u64 us = (tick - prev_tick + 500) / 1000;
++                    pr_us[real_count] = us > UINT32_MAX ? UINT32_MAX : (uint32_t)us;
++                }
+                 real_count++;
+                 if (tick - prev_tick > peak) peak = tick - prev_tick;
+                 if (tick - since >= 1000000000ull) {
+-                    fprintf(stderr, "FPS_SAMPLE t=%.6f duration=%.6f real=%llu generated=%u queue=%llu built=%llu max_ms=%.2f\n",
++                    char list[512*11+1] = "";
++                    size_t used = 0;
++                    if (real_count <= 512) {
++                        for (unsigned i=0; i<real_count; i++) {
++                            int n = snprintf(list+used, sizeof(list)-used, "%s%u", i ? "," : "", pr_us[i]);
++                            if (n <= 0 || (size_t)n >= sizeof(list)-used) { list[0] = 0; break; }
++                            used += (size_t)n;
++                        }
++                    }
++                    fprintf(stderr, "FPS_SAMPLE t=%.6f duration=%.6f real=%llu generated=%u queue=%llu built=%llu max_ms=%.2f us=%s\n",
+                             (double)tick/1e9, (double)(tick-since)/1e9, (unsigned long long)real_count,
+                             fg_shown_head-generated_start, (unsigned long long)a->pipes_left,
+-                            (unsigned long long)a->pipes_done, (double)peak/1e6);
++                            (unsigned long long)a->pipes_done, (double)peak/1e6, list);
+                     fflush(stderr);
+                     since = 0;
+                 }
+--- a/crates/winmac-game/src/hooks.rs
++++ b/crates/winmac-game/src/hooks.rs
+@@ -316,6 +316,13 @@
+ 
+ /// Writes all field overrides for `preset` into a `SETTINGS_BLOCK_LEN` byte settings buffer.
+ pub fn apply_preset_to_block(block: &mut [u8], preset: GraphicsPreset) -> usize {
++    let rate = std::env::var("SILVEX_PRESENT_HZ").ok();
++    apply_with_pacing(block, preset, rate.as_deref())
++}
++
++// Silvex 2.1. Preserve the tested setting unless 40 was explicitly
++// requested. Use the existing preset field, bounds checks and value type.
++fn apply_with_pacing(block: &mut [u8], preset: GraphicsPreset, rate: Option<&str>) -> usize {
+     let mut count = 0;
+     for list in slices_for_preset(preset) {
+         for entry in *list {
+@@ -329,7 +336,10 @@
+             match entry.value {
+                 PresetValue::Bool(v) => block[entry.offset] = u8::from(v),
+                 PresetValue::I32(v) => block[entry.offset..entry.offset + 4].copy_from_slice(&v.to_le_bytes()),
+-                PresetValue::U32(v) => block[entry.offset..entry.offset + 4].copy_from_slice(&v.to_le_bytes()),
++                PresetValue::U32(v) => {
++                    let value = if entry.name == "frame_rate" && rate == Some("40") { 40 } else { v };
++                    block[entry.offset..entry.offset + 4].copy_from_slice(&value.to_le_bytes());
++                }
+                 PresetValue::F32(v) => block[entry.offset..entry.offset + 4].copy_from_slice(&v.to_le_bytes()),
+             }
+             count += 1;
+@@ -441,6 +451,24 @@
+             assert!(f.entry.len() >= 5, "a detour's jump needs five bytes");
+             assert!(f.rip_relative.iter().all(|&at| at + 4 <= f.entry.len()));
+         }
++    }
++
++    #[test]
++    fn silvex_pacing_is_bounded_and_opt_in() {
++        let mut original = [0u8; SETTINGS_BLOCK_LEN];
++        let mut experimental = original;
++        for preset in [GraphicsPreset::Cap, GraphicsPreset::UltraLow, GraphicsPreset::Low] {
++            apply_with_pacing(&mut original, preset, None);
++            for rate in [Some("30"), Some("0"), Some("41"), Some("40x"), None] {
++                apply_with_pacing(&mut experimental, preset, rate);
++                assert_eq!(experimental, original);
++            }
++            apply_with_pacing(&mut experimental, preset, Some("40"));
++            assert!(describe_block_fields(&experimental).contains("frame_rate=40"));
++            assert_eq!(original.iter().zip(experimental).filter(|(a,b)| **a != *b).count(), 1);
++            assert_eq!(apply_with_pacing(&mut [], preset, Some("40")), 0);
++        }
++        assert_eq!(apply_with_pacing(&mut experimental, GraphicsPreset::Inspect, Some("40")), 0);
+     }
+ 
+     #[test]

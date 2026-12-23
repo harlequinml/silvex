@@ -1,0 +1,253 @@
+diff --git a/crates/winmac-gpu/src/overlay.rs b/crates/winmac-gpu/src/overlay.rs
+--- a/crates/winmac-gpu/src/overlay.rs
++++ b/crates/winmac-gpu/src/overlay.rs
+@@ -150,14 +150,12 @@
+
+ /// Shows `panel` in the middle of the top from the next present on, in
+ /// place of the one shown there.
+-#[allow(dead_code)] // the performance panel and pipeline progress are not on this line yet
+-pub(crate) fn show_at_top(panel: Panel) {
++pub fn show_at_top(panel: Panel) {
+     put(Place::Top, panel);
+ }
+
+ /// Shows no panel at the top from the next present on.
+-#[allow(dead_code)] // the performance panel and pipeline progress are not on this line yet
+-pub(crate) fn hide_top() {
++pub fn hide_top() {
+     take_away(Place::Top);
+ }
+
+diff --git a/crates/winmac-hle/src/modules/gameinput.rs b/crates/winmac-hle/src/modules/gameinput.rs
+--- a/crates/winmac-hle/src/modules/gameinput.rs
++++ b/crates/winmac-hle/src/modules/gameinput.rs
+@@ -186,8 +186,9 @@
+ /// (sprint / confirm), Space = X (jump / handbrake), F = Y (enter vehicle), R / Backspace = B (reload / cancel), Tab =
+ /// LB (weapon wheel), Q / E = RB (cover / interact), Left Ctrl / C = L3 (crouch / horn), Z / middle button = R3 (look
+ /// behind), V = View (camera), Esc / P = Menu (pause), arrows = D-pad, left button = RT, right button = LT; I/J/K/L
+-/// still swing the camera. Scripted keys (`WINMAC_KEYS`) keep the table above, so run scripts mean what they did.
+-const PC_BUTTONS: [(u8, u32); 20] = [
++/// still swing the camera. U and O flank I and hold LT and RT. F also switches the driving
++/// layout, G switches only the layout. Scripted keys retain the old table.
++const PC_BUTTONS: [(u8, u32); 23] = [
+     (0x1B, MENU),           // Esc -> Pause
+     (b'P', MENU),           // P -> Pause
+     (b'V', VIEW),           // V -> Camera view
+@@ -195,9 +196,12 @@
+     (0xA1, A),              // Right Shift -> Sprint / Confirm
+     (0x0D, A),              // Enter -> Confirm
+     (b'R', B),              // R -> Reload / Cancel
++    (b'B', B),              // Match the Xbox B prompt
+     (0x08, B),              // Backspace -> Cancel
+     (0x20, X),              // Space -> Jump / Handbrake
++    (b'X', X),              // Match the Xbox X prompt
+     (b'F', Y),              // F -> Enter / Exit vehicle
++    (b'Y', Y),              // Match the Xbox Y prompt
+     (0x09, LEFT_SHOULDER),  // Tab -> Weapon wheel / LB
+     (b'Q', RIGHT_SHOULDER), // Q -> Cover / RB
+     (b'E', RIGHT_SHOULDER), // E -> Interact / RB
+@@ -217,7 +221,7 @@
+             .ok()
+             .is_some_and(|v| v.trim().eq_ignore_ascii_case("pc"));
+         if pc {
+-            tracing::info!("keyboard: PC layout (WINMAC_KEYMAP=pc): WASD, Shift sprint, Space jump, F vehicle, mouse look");
++            tracing::info!("keyboard: PC layout (WINMAC_KEYMAP=pc): F vehicle, G switch, DRIVE W=RT S=LT, U=LT O=RT");
+         }
+         pc
+     })
+@@ -359,8 +363,8 @@
+                 .iter()
+                 .filter(|(vk, _)| on(*vk) != 0.0)
+                 .fold(0, |all, (_, bit)| all | bit),
+-            left_trigger: 0.0,
+-            right_trigger: 0.0,
++            left_trigger: on(b'U'),
++            right_trigger: on(b'O'),
+             left_x: (on(b'D') - on(b'A')) * walk_scale,
+             left_y: (on(b'W') - on(b'S')) * walk_scale,
+             right_x: on(b'L') - on(b'J'),
+@@ -599,6 +603,66 @@
+     history: VecDeque<Ref>,
+ }
+
++/// Local to the virtual pad. The input API does not tell us if a vehicle entry succeeded.
++/// F sends Y as usual and changes layout. G corrects the layout without sending Y.
++#[derive(Default)]
++struct DrivingKeys {
++    driving: bool,
++    switch_held: bool,
++    wait_for_release: bool,
++}
++
++impl DrivingKeys {
++    fn apply(&mut self, host: &[KeyState], pad: &mut PadState) {
++        let down = |vk| host.iter().any(|key| key.virtual_key == vk);
++        let switch = down(b'F') || down(b'G');
++        let (gas, brake) = (down(b'W'), down(b'S'));
++        if switch && !self.switch_held {
++            self.driving = !self.driving;
++            self.show_layout();
++        }
++        self.switch_held = switch;
++        // Never turn the W held while approaching a car into an RT press.
++        self.wait_for_release = self.driving && (gas || brake) && (switch || self.wait_for_release);
++        if !self.driving {
++            return;
++        }
++        pad.left_y = 0.0;
++        if !self.wait_for_release {
++            if brake {
++                pad.left_trigger = 1.0;
++            } else if gas {
++                pad.right_trigger = 1.0;
++            }
++        }
++        // E becomes the horn (stick click). Q can still press the right bumper.
++        if down(b'E') {
++            if !down(b'Q') {
++                pad.buttons &= !RIGHT_SHOULDER;
++            }
++            pad.buttons |= LEFT_STICK;
++        }
++    }
++
++    fn show_layout(&self) {
++        use winmac_gpu::overlay::{self, Band, Panel, Row, Span, Tone};
++        if self.driving {
++            overlay::show_at_top(Panel {
++                columns: 33,
++                rows: vec![Row {
++                    band: Band::Plain,
++                    spans: vec![
++                        Span { column: 0, text: "DRIVE".into(), tone: Tone::Now },
++                        Span { column: 7, text: "W Gas   S Brake   G Walk".into(), tone: Tone::Text },
++                    ],
++                }],
++            });
++        } else {
++            overlay::hide_top();
++        }
++    }
++}
++
+ struct State {
+     slots: [Slot; DEVICES],
+     /// Host slots that have reported non-rest input on their current connection.
+@@ -613,6 +677,7 @@
+     /// Smoothed keyboard steering axis (`left_x`) and previous poll timestamp (`WINMAC_STEER_RAMP`).
+     steer_x: f32,
+     last_steer_us: u64,
++    driving_keys: DrivingKeys,
+ }
+
+ pub struct Hub {
+@@ -660,6 +725,7 @@
+                 mac: mac::Mac::default(),
+                 steer_x: 0.0,
+                 last_steer_us: 0,
++                driving_keys: DrivingKeys::default(),
+             }),
+             returned: Condvar::new(),
+         }));
+@@ -865,6 +931,7 @@
+         if !pc {
+             return if scripted.is_empty() { kb } else { merge_pad(kb, fallback(&scripted)) };
+         }
++        self.driving_keys.apply(&host, &mut kb);
+         if steer_ramp_enabled() {
+             let dt_s = if self.last_steer_us != 0 {
+                 (now.saturating_sub(self.last_steer_us) as f32 * 1e-6).clamp(0.001, 0.1)
+@@ -2834,6 +2901,93 @@
+     }
+
+     #[test]
++    fn pc_driving_switch_steer_and_exit() {
++        let (hub, _host) = fake();
++        let mut state = hub.state();
++        let mut tick = 0;
++        let mut sample = |letters: &[u8]| {
++            tick += 100_000;
++            let keys = letters.iter().copied().map(key).collect::<Vec<_>>();
++            state.keyboard_pad_as(&keys, &[], tick, true)
++        };
++        let walk = sample(b"W");
++        assert_eq!((walk.left_y, walk.right_trigger), (1.0, 0.0));
++        assert_eq!(sample(b"WF").buttons, Y);
++        for _ in 0..20 {
++            let entering = sample(b"WF");
++            assert_eq!((entering.left_y, entering.right_trigger), (0.0, 0.0));
++        }
++        assert_eq!(sample(b"W").right_trigger, 0.0);
++        sample(b"");
++        let go = sample(b"WA");
++        assert!(go.left_x < 0.0);
++        assert_eq!((go.right_trigger, go.left_trigger, go.left_y), (1.0, 0.0, 0.0));
++        let brake = sample(b"SD");
++        assert_eq!((brake.right_trigger, brake.left_trigger, brake.left_y), (0.0, 1.0, 0.0));
++        assert!(sample(b"SD").left_x > 0.0);
++        let both = sample(b"WS");
++        assert_eq!((both.right_trigger, both.left_trigger), (0.0, 1.0));
++        assert_eq!(sample(b"E").buttons, LEFT_STICK);
++        assert_eq!(sample(b"EQ").buttons, LEFT_STICK | RIGHT_SHOULDER);
++        assert_eq!(sample(b" ").buttons, X);
++        assert_eq!(sample(b"F").buttons, Y);
++        let back = sample(b"S");
++        assert_eq!((back.left_y, back.left_trigger, back.right_trigger), (-1.0, 0.0, 0.0));
++        assert_eq!(sample(b"E").buttons, RIGHT_SHOULDER);
++    }
++
++    #[test]
++    fn pc_driving_manual_recovery_and_script_isolation() {
++        let (hub, _host) = fake();
++        let mut s = hub.state();
++        s.keyboard_pad_as(&[key(b'F')], &[b'F'], 1, true);
++        assert!(!s.driving_keys.driving);
++        s.keyboard_pad_as(&[key(b'Y')], &[], 2, true);
++        assert!(!s.driving_keys.driving);
++        for tick in 3..20 {
++            assert_eq!(s.keyboard_pad_as(&[key(b'G')], &[], tick, true).buttons, 0);
++            assert!(s.driving_keys.driving);
++        }
++        let gas = s.keyboard_pad_as(&[key(b'W')], &[], 20, true);
++        assert_eq!(gas.right_trigger, 1.0);
++        let released = s.keyboard_pad_as(&[], &[], 21, true);
++        assert_eq!((released.left_trigger, released.right_trigger), (0.0, 0.0));
++        let fixed = s.keyboard_pad_as(&[key(b'G')], &[], 22, true);
++        assert_eq!(fixed.buttons, 0);
++        assert!(!s.driving_keys.driving);
++        let walk = s.keyboard_pad_as(&[key(b'W')], &[], 23, true);
++        assert_eq!((walk.left_y, walk.right_trigger), (1.0, 0.0));
++    }
++
++    #[test]
++    fn pc_keyboard_triggers_and_prompts() {
++        let drive = fallback_with(&[key(b'O'), key(b'A')], true);
++        assert_eq!((drive.right_trigger, drive.left_trigger, drive.left_x), (1.0, 0.0, -1.0));
++        assert_eq!(drive.buttons, 0);
++        let brake = fallback_with(&[key(b'U'), key(b'D')], true);
++        assert_eq!((brake.right_trigger, brake.left_trigger, brake.left_x), (0.0, 1.0, 1.0));
++        let both = fallback_with(&[key(b'U'), key(b'O'), key(b'I')], true);
++        assert_eq!((both.left_trigger, both.right_trigger, both.right_y), (1.0, 1.0, 1.0));
++        let walk = fallback_with(&[key(b'W')], true);
++        assert_eq!((walk.left_y, walk.left_trigger, walk.right_trigger), (1.0, 0.0, 0.0));
++        for (vk, usual, button) in [(b'B', b'R', B), (b'X', 0x20, X), (b'Y', b'F', Y)] {
++            assert_eq!(fallback_with(&[key(vk)], true).buttons, button);
++            assert_eq!(fallback_with(&[key(usual)], true).buttons, button);
++        }
++        let (hub, _host) = fake();
++        let mut state = hub.state();
++        let held = state.keyboard_pad_as(&[key(b'O')], &[], 1, true);
++        assert_eq!(held.right_trigger, 1.0);
++        let mouse = PadState { left_trigger: 1.0, ..Default::default() };
++        let mix = merge_pad(held, mouse);
++        assert_eq!((mix.left_trigger, mix.right_trigger), (1.0, 1.0));
++        let released = state.keyboard_pad_as(&[], &[], 2, true);
++        assert_eq!((released.left_trigger, released.right_trigger), (0.0, 0.0));
++        let scripted = state.keyboard_pad_as(&[key(b'U'), key(b'O')], &[b'U', b'O'], 3, true);
++        assert_eq!((scripted.left_trigger, scripted.right_trigger), (0.0, 0.0));
++    }
++
++    #[test]
+     fn pc_keymap_leaves_scripted_keys_on_the_old_table() {
+         let (hub, _host) = fake();
+         let mut state = hub.state();

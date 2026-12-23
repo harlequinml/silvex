@@ -1,0 +1,137 @@
+diff --git a/crates/winmac-hle/src/modules/gameinput.rs b/crates/winmac-hle/src/modules/gameinput.rs
+index 2cb719f..67b5562 100644
+--- a/crates/winmac-hle/src/modules/gameinput.rs
++++ b/crates/winmac-hle/src/modules/gameinput.rs
+@@ -665,7 +665,7 @@ impl DrivingKeys {
+                     band: Band::Plain,
+                     spans: vec![
+                         Span { column: 0, text: "DRIVE".into(), tone: Tone::Now },
+-                        Span { column: 7, text: "W Gas   S Brake   G Walk".into(), tone: Tone::Text },
++                        Span { column: 7, text: format!("{} Gas   {} Brake   {} Walk", pr_keys()[0] as char, pr_keys()[2] as char, pr_keys()[5] as char), tone: Tone::Text },
+                     ],
+                 }],
+             });
+@@ -675,6 +675,45 @@ impl DrivingKeys {
+     }
+ }
+ 
++// Silvex maps only host controls. Never translate scripted keys,
++// system shortcuts, menu navigation or a second time after merging pads.
++const PR_KEYS: &[u8] = b"WASDFGHQEUOVRCPIJKLBXY";
++const PR_PAD: &[u8] = b"ABXYLR";
++fn pr_layout(value: &[u8], base: &[u8]) -> Vec<u8> {
++    if value.len() == base.len() && base.iter().all(|k| value.contains(k)) {
++        value.to_vec()
++    } else {
++        base.to_vec()
++    }
++}
++fn pr_keys() -> &'static [u8] {
++    static KEYS: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
++    KEYS.get_or_init(|| pr_layout(std::env::var("SILVEX_KEYS").unwrap_or_default().as_bytes(), PR_KEYS))
++}
++fn pr_remap(mut pad: PadState, layout: &[u8], sensitivity: f32) -> PadState {
++    let masks = [A, B, X, Y, LEFT_SHOULDER, RIGHT_SHOULDER];
++    let input = pad.buttons;
++    for (i, physical) in layout.iter().enumerate() {
++        let j = PR_PAD.iter().position(|key| key == physical).unwrap_or(i);
++        pad.buttons &= !masks[i];
++        if input & masks[j] != 0 {
++            pad.buttons |= masks[i];
++        }
++    }
++    pad.right_x = (pad.right_x * sensitivity).clamp(-1.0, 1.0);
++    pad.right_y = (pad.right_y * sensitivity).clamp(-1.0, 1.0);
++    pad
++}
++#[test]
++fn silvex_remap() {
++    assert_eq!(pr_layout(b"AAAYLR", PR_PAD), PR_PAD);
++    let input = PadState { buttons: A | MENU, right_x: 0.8, ..PadState::default() };
++    let out = pr_remap(input, b"BAXYLR", 1.5);
++    assert_eq!(out.buttons, B | MENU);
++    assert_eq!(out.right_x, 1.0);
++    assert_eq!(pr_remap(input, PR_PAD, 1.0), input);
++}
++
+ struct State {
+     slots: [Slot; DEVICES],
+     /// Host slots that have reported non-rest input on their current connection.
+@@ -937,8 +976,15 @@ impl State {
+     }
+ 
+     fn keyboard_pad_as(&mut self, keys: &[KeyState], script_keys: &[u8], now: u64, pc: bool) -> PadState {
+-        let (scripted, host): (Vec<KeyState>, Vec<KeyState>) =
++        let (scripted, mut host): (Vec<KeyState>, Vec<KeyState>) =
+             keys.iter().partition(|k| script_keys.contains(&k.virtual_key));
++        if pc {
++            for k in &mut host {
++                if let Some(index) = pr_keys().iter().position(|vk| *vk == k.virtual_key) {
++                    k.virtual_key = PR_KEYS[index];
++                }
++            }
++        }
+         let mut kb = fallback_with(&host, pc);
+         if !pc {
+             return if scripted.is_empty() { kb } else { merge_pad(kb, fallback(&scripted)) };
+@@ -1655,7 +1701,14 @@ mod host {
+     /// Raw values, no dead zone: titles apply their own.
+     pub(super) fn convert(pad: &XINPUT_GAMEPAD) -> PadState {
+         let stick = |v: i16| (f32::from(v) / 32767.0).max(-1.0);
+-        PadState {
++        static CONFIG: std::sync::OnceLock<(Vec<u8>, f32)> = std::sync::OnceLock::new();
++        let (layout, gain) = CONFIG.get_or_init(|| {
++            let map = pr_layout(std::env::var("SILVEX_BUTTONS").unwrap_or_default().as_bytes(), PR_PAD);
++            let speed = std::env::var("SILVEX_STICK").ok().and_then(|v| v.parse::<f32>().ok())
++                .filter(|n| (0.5..=2.0).contains(n)).unwrap_or(1.0);
++            (map, speed)
++        });
++        pr_remap(PadState {
+             buttons: BUTTONS
+                 .iter()
+                 .filter(|(host, _)| pad.wButtons & host != 0)
+@@ -1666,7 +1719,7 @@ mod host {
+             left_y: stick(pad.sThumbLY),
+             right_x: stick(pad.sThumbRX),
+             right_y: stick(pad.sThumbRY),
+-        }
++        }, layout, *gain)
+     }
+ 
+     /// The triggers `(right, left)` of a poll's buttons: the left button (bit 0) is RT, the right button (bit 1)
+diff --git a/tools/macos/metal-bridge.sh b/tools/macos/metal-bridge.sh
+index 55c9159..fd65545 100755
+--- a/tools/macos/metal-bridge.sh
++++ b/tools/macos/metal-bridge.sh
+@@ -2481,6 +2481,31 @@ static NTSTATUS present(void *p)
+         if (fg_paced_real) [commands presentDrawable:drawable afterMinimumDuration:fg_pace_dt];
+         else [commands presentDrawable:drawable];
+         [commands commit];
++        // Count submitted real and intermediate frames independently of HUD visibility.
++        // The first present is the time origin, not part of the first interval.
++        if (report_queue) {
++            static u64 since, real_count, prev_tick, peak;
++            static unsigned generated_start;
++            u64 tick = now_ns();
++            if (since) {
++                real_count++;
++                if (tick - prev_tick > peak) peak = tick - prev_tick;
++                if (tick - since >= 1000000000ull) {
++                    fprintf(stderr, "FPS_SAMPLE t=%.6f duration=%.6f real=%llu generated=%u queue=%llu built=%llu max_ms=%.2f\n",
++                            (double)tick/1e9, (double)(tick-since)/1e9, (unsigned long long)real_count,
++                            fg_shown_head-generated_start, (unsigned long long)a->pipes_left,
++                            (unsigned long long)a->pipes_done, (double)peak/1e6);
++                    fflush(stderr);
++                    since = 0;
++                }
++            }
++            if (!since) {
++                since = tick;
++                real_count = peak = 0;
++                generated_start = fg_shown_head;
++            }
++            prev_tick = tick;
++        }
+         if (lv_frame) cap_present(lv_next - 1);
+         pthread_mutex_unlock(&submit_lock);
+         a->width = target.width;

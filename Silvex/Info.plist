@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key><string>Silvex</string>
+    <key>CFBundleDisplayName</key><string>Silvex</string>
+    <key>CFBundleExecutable</key><string>Silvex</string>
+    <key>CFBundleIdentifier</key><string>io.github.zidhuship.Silvex</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>1.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleIconFile</key><string>Silvex.icns</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.games</string>
+    <key>LSMinimumSystemVersion</key><string>15.0</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSHumanReadableCopyright</key><string>© 2026 Sidharth S · GPL-3.0-or-later</string>
+    <key>NSDownloadsFolderUsageDescription</key><string>Silvex needs access to game files you selected in Downloads.</string>
+    <key>NSDocumentsFolderUsageDescription</key><string>Silvex uses the WinMac or save folder you selected.</string>
+    <key>NSDesktopFolderUsageDescription</key><string>Silvex uses your selected local launcher or game files.</string>
+</dict>
+</plist>

@@ -1,0 +1,487 @@
+diff --git a/crates/winmac-gpu/src/lib.rs b/crates/winmac-gpu/src/lib.rs
+index 5c0b2a1..ec8ddf0 100644
+--- a/crates/winmac-gpu/src/lib.rs
++++ b/crates/winmac-gpu/src/lib.rs
+@@ -496,8 +496,8 @@ pub use winmac_pipeline::make_dir;
+ /// optionally Mach real-time `THREAD_TIME_CONSTRAINT_POLICY`) via the Metal
+ /// Unix bridge so real-time audio threads stay on performance cores.
+ #[cfg(windows)]
+-pub fn promote_current_thread_qos(realtime: bool) -> (bool, i32, i64, i64) {
+-    metal::bridge::promote_current_thread_qos(realtime)
++pub fn promote_current_thread_qos(computation_ns: u64) -> (bool, i32, i64, i64) {
++    metal::bridge::promote_current_thread_qos(computation_ns)
+ }
+ 
+ #[cfg(test)]
+diff --git a/crates/winmac-gpu/src/metal/bridge.rs b/crates/winmac-gpu/src/metal/bridge.rs
+index ac8ca67..a5548a8 100644
+--- a/crates/winmac-gpu/src/metal/bridge.rs
++++ b/crates/winmac-gpu/src/metal/bridge.rs
+@@ -495,10 +495,11 @@ pub(crate) struct Bridge {
+ static SHARED: std::sync::OnceLock<Bridge> = std::sync::OnceLock::new();
+ 
+ /// Promotes the calling macOS thread to `QOS_CLASS_USER_INTERACTIVE` (0x21)
+-/// and optionally Mach `THREAD_TIME_CONSTRAINT_POLICY` (when `realtime` is
+-/// true) through the Metal Unix bridge so Apple Silicon keeps it on P-cores.
++/// and Mach `THREAD_TIME_CONSTRAINT_POLICY` (unless `computation_ns`, its
++/// work in each 5.33 ms audio block, is 0) through the Metal Unix bridge.
++/// Wine's threads can refuse the QoS class; the time constraint still holds.
+ /// Returns `(ok, status, qos_rc, rt_kr)`.
+-pub(crate) fn promote_current_thread_qos(realtime: bool) -> (bool, i32, i64, i64) {
++pub(crate) fn promote_current_thread_qos(computation_ns: u64) -> (bool, i32, i64, i64) {
+     const QOS_CLASS_USER_INTERACTIVE: u64 = 0x21;
+     let bridge = if let Some(&b) = SHARED.get() {
+         b
+@@ -508,11 +509,12 @@ pub(crate) fn promote_current_thread_qos(realtime: bool) -> (bool, i32, i64, i64
+     } else {
+         return (false, -1, -1, -1);
+     };
++    let realtime = computation_ns > 0;
+     let mut args = ThreadQosArgs {
+         qos_class: QOS_CLASS_USER_INTERACTIVE,
+         relative: 0,
+         rt_period_ns: if realtime { 5_333_333 } else { 0 },
+-        rt_comp_ns: if realtime { 4_800_000 } else { 0 },
++        rt_comp_ns: computation_ns,
+         rt_constraint_ns: if realtime { 5_200_000 } else { 0 },
+         ok: 0,
+         qos_rc: 0,
+diff --git a/crates/winmac-hle/src/modules/apu.rs b/crates/winmac-hle/src/modules/apu.rs
+index d34eb5f..950b37c 100644
+--- a/crates/winmac-hle/src/modules/apu.rs
++++ b/crates/winmac-hle/src/modules/apu.rs
+@@ -192,7 +192,8 @@ fn async_worker_count() -> usize {
+ /// (Wine's priorities do not reach macOS's scheduler), so it is not starved
+ /// by streaming, shader compilation or rendering threads.
+ /// `WINMAC_AUDIO_PRIORITY=1` turns it on; `WINMAC_AUDIO_RT=0` then keeps
+-/// the mixer off the real-time policy.
++/// these threads off the real-time policy. The Opus and DSP workers get it
++/// too: the mixer waits for their results within the same block.
+ pub(crate) fn promote_audio_thread(role: &'static str) {
+     #[cfg(windows)]
+     {
+@@ -215,9 +216,14 @@ pub(crate) fn promote_audio_thread(role: &'static str) {
+             };
+             // SAFETY: elevates only the calling thread to `THREAD_PRIORITY_HIGHEST`.
+             let ok = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST) } != 0;
+-            let realtime = matches!(role, "apu-mixer" | "apu-caller" | "dsp-caller")
+-                && std::env::var_os("WINMAC_AUDIO_RT").is_none_or(|v| v != "0");
+-            let (qos_ok, qos_status, qos_rc, rt_kr) = winmac_gpu::promote_current_thread_qos(realtime);
++            let computation_ns = match role {
++                _ if std::env::var_os("WINMAC_AUDIO_RT").is_some_and(|v| v == "0") => 0,
++                "apu-mixer" | "apu-caller" | "dsp-caller" => 4_800_000,
++                "apu-worker" | "dsp-worker" => 1_000_000,
++                _ => 0,
++            };
++            let realtime = computation_ns > 0;
++            let (qos_ok, qos_status, qos_rc, rt_kr) = winmac_gpu::promote_current_thread_qos(computation_ns);
+             // SAFETY: plain query of calling thread's Windows TID.
+             let tid = unsafe { GetCurrentThreadId() };
+             tracing::info!(
+diff --git a/tools/macos/patches/coreaudio-output-cushion.patch b/tools/macos/patches/coreaudio-output-cushion.patch
+new file mode 100644
+index 0000000..08e2fea
+--- /dev/null
++++ b/tools/macos/patches/coreaudio-output-cushion.patch
+@@ -0,0 +1,323 @@
++winecoreaudio: keep a cushion of sound queued for event-driven playback.
++
++Wine signals an event-driven stream from a fixed 10 ms clock. A client that
++writes one block per event, as ISpatialAudioClient's do, then runs with about
++one block queued, less than one CoreAudio callback can take. The event resets
++itself, so two signals during one late wake bring one block, and the queue
++stays a block shorter afterwards. Both are heard as crackling.
++
++With SILVEX_AUDIO_CUSHION_MS=<10 to 200> the stream starts with that much
++silence queued, and events follow what the device has played until the queue
++is full again. A gap that still happens gets short ramps in place of a click.
++The driver's own thread and the one that hands over blocks then run under a
++Mach time constraint, ahead of the game's other threads.
++Unset or 0 keeps Wine's behaviour. SILVEX_AUDIO_STATS=1 reports gaps.
++
++Like Wine, this patch is under the LGPL 2.1 or later.
++Applied by tools/macos/build-crossover-wine.sh.
++
++--- a/dlls/winecoreaudio.drv/coreaudio.c
+++++ b/dlls/winecoreaudio.drv/coreaudio.c
++@@ -48,6 +48,9 @@
++ #include <AudioToolbox/AudioConverter.h>
++ #include <AudioUnit/AudioUnit.h>
++ #include <os/lock.h>
+++#include <pthread.h>
+++#include <mach/mach.h>
+++#include <mach/mach_time.h>
++ 
++ #undef LoadResource
++ #undef CompareString
++@@ -78,6 +81,10 @@
++ WINE_DEFAULT_DEBUG_CHANNEL(coreaudio);
++ WINE_DECLARE_DEBUG_CHANNEL(winediag);
++ 
+++/* The longest ramp into or out of a gap, and the widest stream it covers. */
+++#define CUSHION_RAMP 128
+++#define CUSHION_MAX_CHANNELS 16
+++
++ struct coreaudio_stream
++ {
++     os_unfair_lock lock;
++@@ -103,6 +110,13 @@
++     INT32 getbuf_last;
++     WAVEFORMATEX *fmt;
++     BYTE *local_buffer, *cap_buffer, *wrap_buffer, *resamp_buffer, *tmp_buffer;
+++
+++    /* Silvex output cushion. cushion_frames 0 is Wine's own behaviour. */
+++    UINT32 cushion_frames;
+++    BOOL is_float, starved;
+++    float tail[CUSHION_MAX_CHANNELS]; /* the last frame handed to CoreAudio */
+++    UINT32 min_held;
+++    UINT64 gaps, gap_frames;
++ };
++ 
++ static const REFERENCE_TIME def_period = 100000;
++@@ -392,6 +406,57 @@
++ }
++ 
++ /* CA is pulling data from us */
+++/* SILVEX_AUDIO_CUSHION_MS: how much sound an event-driven playback stream
+++ * keeps queued ahead of the device (10 to 200). Unset or 0: Wine's behaviour. */
+++static UINT32 cushion_ms(void)
+++{
+++    const char *env = getenv("SILVEX_AUDIO_CUSHION_MS");
+++    int ms = env ? atoi(env) : 0;
+++    return ms < 10 ? 0 : min(ms, 200);
+++}
+++
+++static BOOL cushion_stats(void)
+++{
+++    const char *env = getenv("SILVEX_AUDIO_STATS");
+++    return env && !strcmp(env, "1");
+++}
+++
+++static BOOL is_float_format(const WAVEFORMATEX *fmt)
+++{
+++    if(fmt->wBitsPerSample != 32 || !fmt->nChannels || fmt->nChannels > CUSHION_MAX_CHANNELS)
+++        return FALSE;
+++    return fmt->wFormatTag == WAVE_FORMAT_IEEE_FLOAT ||
+++        (fmt->wFormatTag == WAVE_FORMAT_EXTENSIBLE &&
+++         IsEqualGUID(&((const WAVEFORMATEXTENSIBLE *)fmt)->SubFormat, &KSDATAFORMAT_SUBTYPE_IEEE_FLOAT));
+++}
+++
+++/* Called with the lock held, after `got` of `nframes` frames were copied and
+++ * the rest silenced. A hard edge into or out of silence is heard as a click,
+++ * so both edges become short ramps. */
+++static void cushion_smooth(struct coreaudio_stream *stream, float *out, UINT32 got, UINT32 nframes)
+++{
+++    const UINT32 channels = stream->fmt->nChannels;
+++    UINT32 i, c, ramp;
+++
+++    if(stream->starved && got){
+++        ramp = min(got, CUSHION_RAMP);
+++        for(i = 0; i < ramp; ++i)
+++            for(c = 0; c < channels; ++c)
+++                out[i * channels + c] *= (float)(i + 1) / ramp;
+++        stream->starved = FALSE;
+++    }
+++    if(got)
+++        memcpy(stream->tail, out + (got - 1) * channels, channels * sizeof(float));
+++    if(got < nframes){
+++        ramp = min(nframes - got, CUSHION_RAMP);
+++        for(i = 0; i < ramp; ++i)
+++            for(c = 0; c < channels; ++c)
+++                out[(got + i) * channels + c] = stream->tail[c] * (float)(ramp - 1 - i) / ramp;
+++        memset(stream->tail, 0, sizeof(stream->tail));
+++        stream->starved = TRUE;
+++    }
+++}
+++
++ static OSStatus ca_render_cb(void *user, AudioUnitRenderActionFlags *flags,
++         const AudioTimeStamp *ts, UInt32 bus, UInt32 nframes,
++         AudioBufferList *data)
++@@ -422,6 +487,16 @@
++ 
++     if(nframes > to_copy_frames)
++         silence_buffer(stream, ((BYTE *)data->mBuffers[0].mData) + to_copy_bytes, nframes - to_copy_frames);
+++
+++    if(stream->playing && stream->written_frames){
+++        stream->min_held = min(stream->min_held, stream->held_frames);
+++        if(nframes > to_copy_frames){
+++            stream->gaps++;
+++            stream->gap_frames += nframes - to_copy_frames;
+++        }
+++    }
+++    if(stream->cushion_frames && stream->is_float)
+++        cushion_smooth(stream, data->mBuffers[0].mData, to_copy_frames, nframes);
++ 
++     os_unfair_lock_unlock(&stream->lock);
++ 
++@@ -794,6 +869,17 @@
++     stream->bufsize_frames = muldiv(params->duration, stream->fmt->nSamplesPerSec, 10000000);
++     if(params->share == AUDCLNT_SHAREMODE_EXCLUSIVE)
++         stream->bufsize_frames -= stream->bufsize_frames % stream->period_frames;
+++
+++    stream->is_float = is_float_format(stream->fmt);
+++    stream->starved = TRUE;
+++    if(stream->flow == eRender && params->share == AUDCLNT_SHAREMODE_SHARED &&
+++       (params->flags & AUDCLNT_STREAMFLAGS_EVENTCALLBACK) && stream->period_frames && cushion_ms()){
+++        stream->cushion_frames = max(muldiv(cushion_ms(), stream->fmt->nSamplesPerSec, 1000),
+++                                     stream->period_frames);
+++        /* Room for the cushion and for the blocks that refill it. */
+++        stream->bufsize_frames = max(stream->bufsize_frames,
+++                                     stream->cushion_frames + 3 * stream->period_frames);
+++    }
++ 
++     stream->follow_default = stream->flow == eRender
++         && follow_default_output()
++@@ -887,6 +973,11 @@
++     struct release_stream_params *params = args;
++     struct coreaudio_stream *stream = handle_get_stream(params->stream);
++     SIZE_T size;
+++
+++    if(stream->flow == eRender && cushion_stats())
+++        fprintf(stderr, "AUDIO_TOTAL cushion_ms=%u written=%llu gaps=%llu gap_ms=%.1f\n", cushion_ms(),
+++                (unsigned long long)stream->written_frames, (unsigned long long)stream->gaps,
+++                stream->gap_frames * 1000.0 / stream->fmt->nSamplesPerSec);
++ 
++     if(params->timer_thread){
++         stream->please_quit = TRUE;
++@@ -1433,6 +1524,14 @@
++     else if(stream->playing)
++         params->result = AUDCLNT_E_NOT_STOPPED;
++     else{
+++        /* Start with the cushion as silence, less the block the first event brings. */
+++        if(stream->cushion_frames && !stream->held_frames && !stream->getbuf_last){
+++            stream->held_frames = stream->cushion_frames - stream->period_frames;
+++            silence_buffer(stream, stream->local_buffer, stream->bufsize_frames);
+++            stream->lcl_offs_frames = 0;
+++            stream->wri_offs_frames = stream->held_frames;
+++        }
+++        stream->min_held = stream->bufsize_frames;
++         stream->playing = TRUE;
++         params->result = S_OK;
++     }
++@@ -1487,6 +1586,98 @@
++ 
++     os_unfair_lock_unlock(&stream->lock);
++     return STATUS_SUCCESS;
+++}
+++
+++/* Wine's thread priorities do not reach the macOS scheduler. This thread only
+++ * signals an event, so it asks for 0.2 ms in every period, within 1 ms. */
+++static void cushion_realtime(REFERENCE_TIME period, UINT32 computation, UINT32 constraint)
+++{
+++    thread_time_constraint_policy_data_t policy;
+++    mach_timebase_info_data_t base;
+++    mach_port_t thread = pthread_mach_thread_np(pthread_self());
+++    double ticks;
+++
+++    mach_timebase_info(&base);
+++    ticks = (double)base.denom / base.numer;
+++    policy.period = period * 100 * ticks;
+++    policy.computation = computation * ticks;
+++    policy.constraint = constraint * ticks;
+++    policy.preemptible = TRUE;
+++    if(thread_policy_set(thread, THREAD_TIME_CONSTRAINT_POLICY, (thread_policy_t)&policy,
+++                         THREAD_TIME_CONSTRAINT_POLICY_COUNT) != KERN_SUCCESS)
+++        WARN("Couldn't set the time constraint policy\n");
+++}
+++
+++struct cushion_report
+++{
+++    LARGE_INTEGER time;
+++    UINT64 gaps, frames;
+++};
+++
+++/* SILVEX_AUDIO_STATS=1: every 5 s, the gaps since the last line and the least sound queued. */
+++static void cushion_report(struct coreaudio_stream *stream, struct cushion_report *last)
+++{
+++    const double rate = stream->fmt->nSamplesPerSec;
+++    UINT64 gaps, frames;
+++    LARGE_INTEGER now;
+++    UINT32 low;
+++
+++    NtQueryPerformanceCounter(&now, NULL);
+++    if(now.QuadPart - last->time.QuadPart < 50000000) return;
+++
+++    os_unfair_lock_lock(&stream->lock);
+++    gaps = stream->gaps;
+++    frames = stream->gap_frames;
+++    low = stream->min_held;
+++    stream->min_held = stream->bufsize_frames;
+++    os_unfair_lock_unlock(&stream->lock);
+++
+++    fprintf(stderr, "AUDIO_SAMPLE gaps=%llu gap_ms=%.1f low_ms=%.1f\n", (unsigned long long)(gaps - last->gaps),
+++            (frames - last->frames) * 1000.0 / rate, low * 1000.0 / rate);
+++    last->time = now;
+++    last->gaps = gaps;
+++    last->frames = frames;
+++}
+++
+++/* Asks for blocks by what the device has played, not by a clock of our own.
+++ * The event resets itself, so with a fixed clock two signals during one late
+++ * wake bring one block, and the queue stays a block shorter from then on. */
+++static void cushion_loop(struct coreaudio_stream *stream)
+++{
+++    const REFERENCE_TIME step = 10000; /* 1 ms */
+++    const BOOL stats = cushion_stats();
+++    UINT64 written, asked = ~(UINT64)0;
+++    LARGE_INTEGER delay, now, last = {{0}};
+++    struct cushion_report report = {{{0}}};
+++    UINT32 held;
+++    BOOL playing;
+++
+++    cushion_realtime(stream->period, 200000, 1000000);
+++
+++    while(!stream->please_quit){
+++        os_unfair_lock_lock(&stream->lock);
+++        playing = stream->playing;
+++        held = stream->held_frames;
+++        written = stream->written_frames;
+++        os_unfair_lock_unlock(&stream->lock);
+++
+++        NtQueryPerformanceCounter(&now, NULL);
+++        delay.QuadPart = -step;
+++        if(playing && held + stream->period_frames > stream->cushion_frames){
+++            /* Full. Sleep until a block has been played. */
+++            delay.QuadPart = -max(step, (REFERENCE_TIME)(held + stream->period_frames - stream->cushion_frames)
+++                                  * 10000000 / stream->fmt->nSamplesPerSec);
+++            if(delay.QuadPart < -stream->period) delay.QuadPart = -stream->period;
+++        }else if((playing && written != asked) || now.QuadPart - last.QuadPart >= stream->period){
+++            /* One request per block, repeated each period if none came. */
+++            NtSetEvent(stream->event, NULL);
+++            asked = written;
+++            last = now;
+++        }
+++
+++        if(stats) cushion_report(stream, &report);
+++        NtDelayExecution(FALSE, &delay);
+++    }
++ }
++ 
++ static NTSTATUS unix_timer_loop(void *args)
++@@ -1494,14 +1685,22 @@
++     struct timer_loop_params *params = args;
++     struct coreaudio_stream *stream = handle_get_stream(params->stream);
++     LARGE_INTEGER delay, next, last;
+++    struct cushion_report report = {{{0}}};
+++    const BOOL stats = stream->flow == eRender && cushion_stats();
++     int adjust;
++ 
+++    if(stream->cushion_frames){
+++        cushion_loop(stream);
+++        return STATUS_SUCCESS;
+++    }
+++
++     delay.QuadPart = -stream->period;
++     NtQueryPerformanceCounter(&last, NULL);
++     next.QuadPart = last.QuadPart + stream->period;
++ 
++     while(!stream->please_quit){
++         NtSetEvent(stream->event, NULL);
+++        if(stats) cushion_report(stream, &report);
++         NtDelayExecution(FALSE, &delay);
++         NtQueryPerformanceCounter(&last, NULL);
++ 
++@@ -1579,7 +1778,14 @@
++ {
++     struct release_render_buffer_params *params = args;
++     struct coreaudio_stream *stream = handle_get_stream(params->stream);
+++    static __thread BOOL promoted;
++     BYTE *buffer;
+++
+++    /* The thread that hands over blocks must not wait behind the game's others. */
+++    if(stream->cushion_frames && !promoted){
+++        promoted = TRUE;
+++        cushion_realtime(stream->period, 500000, 3000000);
+++    }
++ 
++     os_unfair_lock_lock(&stream->lock);
++ 
++@@ -1737,7 +1943,9 @@
++ 
++     os_unfair_lock_lock(&stream->lock);
++ 
++-    *params->pos = stream->written_frames - stream->held_frames;
+++    /* The cushion's opening silence is held and was never written. */
+++    *params->pos = stream->written_frames > stream->held_frames ?
+++        stream->written_frames - stream->held_frames : 0;
++ 
++     if(stream->share == AUDCLNT_SHAREMODE_SHARED)
++         *params->pos *= stream->fmt->nBlockAlign;
+diff --git a/tools/macos/patches/ntdll-timed-wait-yield.patch b/tools/macos/patches/ntdll-timed-wait-yield.patch
+new file mode 100644
+index 0000000..6be98ec
+--- /dev/null
++++ b/tools/macos/patches/ntdll-timed-wait-yield.patch
+@@ -0,0 +1,72 @@
++ntdll: do not yield around timed waits on macOS.
++
++Wine calls sched_yield before every timed sleep and after a server wait that
++times out. On macOS sched_yield holds the thread at the lowest priority for up
++to a scheduler quantum (10 ms) while other threads want the CPU. An audio mixer
++that sleeps 4 ms for each 5.3 ms block then falls behind real time whenever
++the game keeps every core busy. Sleep(0) and zero timeouts still yield.
++SILVEX_WAIT_YIELD=1 brings Wine's behaviour back.
++
++Like Wine, this patch is under the LGPL 2.1 or later.
++Applied by tools/macos/build-crossover-wine.sh.
++
++--- a/dlls/ntdll/unix/server.c
+++++ b/dlls/ntdll/unix/server.c
++@@ -813,7 +813,7 @@
++     /* A test on Windows 2000 shows that Windows always yields during
++        a wait, but a wait that is hit by an event gets a priority
++        boost as well.  This seems to model that behavior the closest.  */
++-    if (ret == STATUS_TIMEOUT) NtYieldExecution();
+++    if (ret == STATUS_TIMEOUT && (!abs_timeout || yield_on_timed_wait())) NtYieldExecution();
++     return ret;
++ }
++ 
++--- a/dlls/ntdll/unix/sync.c
+++++ b/dlls/ntdll/unix/sync.c
++@@ -2542,6 +2542,27 @@
++ }
++ 
++ 
+++/* On macOS sched_yield holds the thread at the lowest priority for as long as
+++ * a whole scheduler quantum (10 ms) while other threads want the CPU, so a
+++ * yield around a wait of a few ms makes it several times longer.
+++ * SILVEX_WAIT_YIELD=1 brings the yields back. */
+++BOOL yield_on_timed_wait(void)
+++{
+++#ifdef __APPLE__
+++    static int on = -1;
+++
+++    if (on == -1)
+++    {
+++        const char *env = getenv( "SILVEX_WAIT_YIELD" );
+++        on = env && !strcmp( env, "1" );
+++    }
+++    return on;
+++#else
+++    return TRUE;
+++#endif
+++}
+++
+++
++ /******************************************************************
++  *		NtYieldExecution (NTDLL.@)
++  */
++@@ -2600,7 +2621,7 @@
++ 
++         /* Note that we yield after establishing the desired timeout, but
++            we only care about the result of the yield for zero timeouts */
++-        status = NtYieldExecution();
+++        if (!when || yield_on_timed_wait()) status = NtYieldExecution();
++         if (!when) return status;
++ 
++         for (;;)
++--- a/dlls/ntdll/unix/unix_private.h
+++++ b/dlls/ntdll/unix/unix_private.h
++@@ -229,6 +229,7 @@
++ extern void server_leave_uninterrupted_section( pthread_mutex_t *mutex, sigset_t *sigset );
++ extern unsigned int server_select( const union select_op *select_op, data_size_t size, UINT flags,
++                                    timeout_t abs_timeout, struct context_data *context, struct user_apc *user_apc );
+++extern BOOL yield_on_timed_wait(void);
++ extern unsigned int server_wait( const union select_op *select_op, data_size_t size, UINT flags,
++                                  const LARGE_INTEGER *timeout );
++ extern unsigned int server_wait_for_object( HANDLE handle, BOOL alertable, const LARGE_INTEGER *timeout );

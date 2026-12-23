@@ -1,0 +1,201 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Test the real preset handoff in a temporary checkout without starting Wine.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd -P)
+launcher="$here/Play Silvex.command"
+pin=c5e5aa9f6ff596ead3bf9637c83151fe4a88ffa1
+source_dir=${WINMAC_ROOT:-"$here/../WinMac-16GB"}
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/wasd-check.XXXXXXXX")
+tmp=$(cd "$tmp" && pwd -P)
+trap 'rm -rf -- "$tmp"' EXIT
+export WINMAC_ROOT="$tmp/WinMac-16GB"
+git clone --quiet --no-hardlinks --no-checkout -- "$source_dir" "$WINMAC_ROOT"
+git -C "$WINMAC_ROOT" checkout --quiet --detach "$pin"
+if "$launcher" --check >/dev/null 2>&1; then
+  echo 'Unpatched tree was accepted' >&2
+  exit 1
+fi
+git -C "$WINMAC_ROOT" apply --check --whitespace=error "$here/wasd.patch"
+git -C "$WINMAC_ROOT" apply "$here/wasd.patch"
+git -C "$WINMAC_ROOT" apply --check --whitespace=error "$here/shader-progress.patch"
+git -C "$WINMAC_ROOT" apply "$here/shader-progress.patch"
+git -C "$WINMAC_ROOT" apply --reverse --check "$here/shader-progress.patch"
+git -C "$WINMAC_ROOT" diff --check
+"$launcher" --check
+if "$launcher" --check-runtime >/dev/null 2>&1; then
+  echo 'Missing runtime was accepted' >&2
+  exit 1
+fi
+printf 'K\n\n' | "$launcher" > "$tmp/menu"
+grep -q 'W gas' "$tmp/menu"
+# Check the same layouts used for a standard Terminal and a vertical recording.
+/usr/bin/python3 -I -B - "$here/menu.py" <<'PY'
+import runpy
+import sys
+
+menu = runpy.run_path(sys.argv[1])
+for cols, rows in [(80, 24), (42, 37), (35, 18)]:
+    for selected in range(5):
+        width, lines = menu["layout"](cols, rows, selected, preview=True)
+        assert all(sum(len(piece[0]) for piece in line) <= width for line in lines)
+        frame = menu["frame"](cols, rows, selected, False, True, False)
+        assert "PREVIEW" in frame and "Launch" not in frame
+        for name in ("Native 40", "Smooth", "Quality", "Detail"):
+            assert name in frame
+PY
+# Replace the last build/launch step in the throwaway copy. Keep the two
+# upstream preset scripts intact so the check catches unwanted overrides.
+mkdir -p "$WINMAC_ROOT/target/wine-cx/bin" "$WINMAC_ROOT/target/metal/x86_64-windows"
+mkdir -p "$tmp/Local Folder"
+touch "$WINMAC_ROOT/target/metal/x86_64-windows/winmac_metal.dll" "$tmp/Local Folder/Test.exe"
+printf '#!/bin/sh\nexit 99\n' > "$WINMAC_ROOT/target/wine-cx/bin/wine"
+chmod +x "$WINMAC_ROOT/target/wine-cx/bin/wine"
+mkdir -p "$WINMAC_ROOT/target/metal/x86_64-unix" "$WINMAC_ROOT/target/x86_64-pc-windows-gnullvm/release"
+touch "$WINMAC_ROOT/target/metal/x86_64-unix/winmac_metal.so" "$WINMAC_ROOT/target/x86_64-pc-windows-gnullvm/release/winmac.exe"
+"$launcher" --check-runtime
+cat > "$WINMAC_ROOT/tools/macos/winmac.sh" <<'STUB'
+#!/bin/bash
+set -eu
+[[ "$#" == 5 && "$1" == run && "$2" == --execute && "$3" == "$WINMAC_GAME_DIR\\Test.exe" ]]
+[[ "$4" == --console && "$5" == series-s && "$WINMAC_KEYMAP" == pc && -z "$WINMAC_KEYS" ]]
+[[ "$WINMAC_OUTPUT" == "$WINMAC_OUTPUT_SIZE" && "$SILVEX_AUDIO_CUSHION_MS" == "${EXPECT_CUSHION:-60}" ]]
+[[ "$WINMAC_AUDIO_PRIORITY$WINMAC_APU_ASYNC$WINMAC_DSP_ASYNC" == "${EXPECT_AUDIO:-111}" && -z "${WINMAC_AUDIO_RT:-}" ]]
+[[ "$WINMAC_SET" == 16gb && "$WINMAC_OUTPUT" == "${EXPECT_OUTPUT:-1920x1080}" && "$WINMAC_METAL_PRESENT_FILTER" == linear ]]
+if [[ "${TEST_SPEED:-0}" == 1 ]]; then
+  [[ "$WINMAC_DRAW_SCALE" == 0.33 && "$WINMAC_TRAFFIC_DENSITY" == 0.15 && "$WINMAC_CROWD_DENSITY" == 0.15 ]]
+  [[ "$WINMAC_METALFX_FG" == 0 && "$SILVEX_PRESENT_HZ" == 40 ]]
+fi
+[[ "$SILVEX_FG60" == "${EXPECT_FG60:-$WINMAC_METALFX_FG}" ]]
+[[ "$WINMAC_METALFX_FG" == 0 || "$SILVEX_FG60_REAL" == "${EXPECT_REAL:-$SILVEX_FG60_REAL}" ]]
+echo "$WINMAC_RENDER_SCALE $WINMAC_GRAPHICS_PRESET $WINMAC_FIDELITYFX_METALFX $WINMAC_METALFX_FG ${WINMAC_METALFX_SHARPNESS:-auto}" > "$TEST_REPORT"
+STUB
+chmod +x "$WINMAC_ROOT/tools/macos/winmac.sh"
+export TEST_REPORT="$tmp/report"
+while read -r mode expected; do
+  : > "$TEST_REPORT"
+  "$launcher" "$mode" "$tmp/Local Folder/Test.exe" > "$tmp/out"
+  [[ $(cat "$TEST_REPORT") == "$expected" ]] || { echo "Preset $mode failed" >&2; exit 1; }
+done <<'CASES'
+1 0.40 ultralow temporal 0 0.40
+2 0.50 low temporal 1 0.35
+3 0.60 cap temporal 1 0.30
+4 0.75 cap temporal 1 0.30
+CASES
+if SILVEX_PRESENT_HZ=40 "$launcher" 1 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
+printf 'SILVEX_PRESENT_HZ' > "$WINMAC_ROOT/target/metal/x86_64-unix/winmac_metal.so"
+while read -r id expected; do
+  EXPECT_OUTPUT=1280x720 SILVEX_SAVED_ID=1 "$launcher" "$id" "$tmp/Local Folder/Test.exe" >/dev/null
+  [[ $(cat "$TEST_REPORT") == "$expected" ]] || { echo "Saved preset $id failed" >&2; exit 1; }
+done <<'SAVED'
+1 0.60 ultralow spatial 0 auto
+4 0.80 ultralow temporal 1 0.35
+5 1.00 low temporal 1 0.25
+SAVED
+EXPECT_OUTPUT=1280x720 TEST_SPEED=1 SILVEX_SAVED_ID=1 SILVEX_SCALE=70 SILVEX_SHARP=40 SILVEX_FG=0 SILVEX_LIGHT_WORLD=1 SILVEX_PRESENT_HZ=40 "$launcher" 3 "$tmp/Local Folder/Test.exe" >/dev/null
+[[ $(cat "$TEST_REPORT") == "0.70 ultralow temporal 0 0.40" ]]
+if SILVEX_PRESENT_HZ=99 "$launcher" 2 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
+if "$launcher" 5 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
+for mode in 1280x720 1664x936 1920x1080; do
+  EXPECT_OUTPUT="$mode" SILVEX_OUTPUT="$mode" SILVEX_SCALE=75 SILVEX_SHARP=8 SILVEX_FG=0 "$launcher" 4 "$tmp/Local Folder/Test.exe" >/dev/null
+  [[ $(cat "$TEST_REPORT") == "0.75 cap temporal 0 0.08" ]]
+done
+SILVEX_DETAIL=1 "$launcher" 2 "$tmp/Local Folder/Test.exe" >/dev/null
+[[ $(cat "$TEST_REPORT") == "0.50 cap temporal 1 0.35" ]]
+for ms in 5 09 201 1000 x; do
+  if SILVEX_AUDIO_CUSHION_MS=$ms "$launcher" 4 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
+done
+EXPECT_AUDIO=000 WINMAC_AUDIO_PRIORITY=0 WINMAC_APU_ASYNC=0 WINMAC_DSP_ASYNC=0 "$launcher" 4 "$tmp/Local Folder/Test.exe" >/dev/null
+EXPECT_FG60=0 SILVEX_FG60=0 "$launcher" 4 "$tmp/Local Folder/Test.exe" >/dev/null
+EXPECT_REAL=30 SILVEX_FG60_REAL=30 "$launcher" 4 "$tmp/Local Folder/Test.exe" >/dev/null
+for rate in 14 61 x; do
+  if SILVEX_FG60_REAL=$rate "$launcher" 4 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
+done
+EXPECT_CUSHION=0 SILVEX_AUDIO_CUSHION_MS=0 "$launcher" 4 "$tmp/Local Folder/Test.exe" >/dev/null
+if SILVEX_SCALE=101 "$launcher" 4 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
+if SILVEX_OUTPUT=4k "$launcher" 4 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
+if "$launcher" 6 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then exit 1; fi
+if "$launcher" 3 "$WINMAC_ROOT/target/wine-cx/bin/wine" >/dev/null 2>&1; then exit 1; fi
+touch "$WINMAC_ROOT/inside.exe"
+if "$launcher" 3 "$WINMAC_ROOT/inside.exe" >/dev/null 2>&1; then exit 1; fi
+git -C "$WINMAC_ROOT" apply --reverse --check "$here/wasd.patch"
+echo 'PASS   Patch, keyboard guide, four profiles, pacing, light traffic and input validation. No game required.'
+
+# Use the exact pin over a local file transport, an isolated HOME and no Wine.
+# --prepare fetches and verifies sources without installing dependencies.
+export HOME="$tmp/installer-home"
+export GIT_CONFIG_COUNT=1
+export GIT_CONFIG_KEY_0="url.file://$(cd "$source_dir" && pwd -P).insteadOf"
+export GIT_CONFIG_VALUE_0="https://github.com/Dhwaj1108/WinMac-16GB.git"
+install="$here/install.zsh"
+managed="$HOME/Library/Application Support/Silvex/Engines/WinMac-1.2"
+"$install" --prepare
+"$install" --prepare
+test -f "$managed/.silvex-managed"
+test ! -f "$managed/.silvex-ready"
+WINMAC_ROOT="$managed" "$launcher" --check >/dev/null
+git -C "$managed" apply --reverse --check "$here/smooth.patch"
+git -C "$managed" apply --reverse "$here/smooth.patch"
+WINMAC_ROOT="$managed" "$launcher" --check >/dev/null
+"$install" --prepare
+git -C "$managed" apply --reverse "$here/smooth.patch"
+git -C "$managed" apply --reverse --check "$here/audio.patch"
+git -C "$managed" apply --reverse "$here/audio.patch"
+WINMAC_ROOT="$managed" "$launcher" --check >/dev/null
+"$install" --prepare
+git -C "$managed" apply --reverse "$here/smooth.patch"
+git -C "$managed" apply --reverse --check "$here/audio.patch"
+git -C "$managed" apply --reverse "$here/audio.patch"
+echo "PASS   Version 2.1 upgrade adds the audio patches, and a retry keeps them."
+git -C "$managed" apply --reverse --check "$here/performance.patch"
+git -C "$managed" apply --reverse "$here/performance.patch"
+WINMAC_ROOT="$managed" "$launcher" --check >/dev/null
+git -C "$managed" apply --reverse "$here/metal-cache.patch"
+if WINMAC_ROOT="$managed" "$launcher" --check >/dev/null 2>&1; then
+  echo "2.0.0 Metal bridge accepted without update" >&2
+  exit 1
+fi
+mkdir -p "$managed/target/wineprefix-play"
+echo saved > "$managed/target/wineprefix-play/original"
+"$install" --prepare
+test "$(cat "$managed/target/wineprefix-play/original")" = saved
+git -C "$managed" apply --reverse --check "$here/metal-cache.patch"
+WINMAC_ROOT="$managed" "$launcher" --check >/dev/null
+mkdir -p "$managed/target/metal/x86_64-unix" "$managed/target/metal/x86_64-windows" "$managed/target/wine-cx/bin" "$managed/target/x86_64-pc-windows-gnullvm/release"
+cp "$WINMAC_ROOT/target/wine-cx/bin/wine" "$managed/target/wine-cx/bin/wine"
+touch "$managed/target/metal/x86_64-unix/winmac_metal.so" "$managed/target/metal/x86_64-windows/winmac_metal.dll" "$managed/target/x86_64-pc-windows-gnullvm/release/winmac.exe"
+if WINMAC_ROOT="$managed" "$launcher" --check-runtime >/dev/null 2>&1; then
+  echo "Outdated compiled bridge accepted" >&2
+  exit 1
+fi
+printf 'SILVEX_BINARY_ARCHIVE' > "$managed/target/metal/x86_64-unix/winmac_metal.so"
+WINMAC_ROOT="$managed" "$launcher" --check-runtime >/dev/null
+echo "PASS   Version 2.0.0 upgrade preserves prefix, rejects stale source and detects an old compiled bridge."
+git -C "$managed" apply --reverse "$here/smooth.patch"
+git -C "$managed" apply --reverse "$here/audio.patch"
+git -C "$managed" apply --reverse "$here/performance.patch"
+WINMAC_ROOT="$managed" "$launcher" --check >/dev/null
+git -C "$managed" apply --reverse "$here/metal-cache.patch"
+git -C "$managed" apply --reverse "$here/studio.patch"
+git -C "$managed" apply --reverse --check "$here/managed.patch" "$here/shader-progress.patch"
+mkdir -p "$managed/target/wineprefix-play"
+echo existing > "$managed/target/wineprefix-play/sentinel"
+"$install" --prepare
+test "$(cat "$managed/target/wineprefix-play/sentinel")" = existing
+git -C "$managed" apply --reverse --check "$here/smooth.patch"
+WINMAC_ROOT="$managed" "$launcher" --check >/dev/null
+echo "PASS   In-place v1.2 engine patch preserves Wine prefix. Custom resolution, scale, sharpness, FG and input ranges."
+printf '\n# edited locally\n' >> "$managed/setup.sh"
+if "$install" --prepare >/dev/null 2>&1; then
+  echo 'Local setup changes were accepted' >&2
+  exit 1
+fi
+grep -q 'edited locally' "$managed/setup.sh"
+git -C "$WINMAC_ROOT" apply -R "$here/wasd.patch"
+git -C "$WINMAC_ROOT" apply "$here/wasd-v1.1.patch"
+"$launcher" --check-runtime
+if SILVEX_FULLSCREEN=1 "$launcher" --check-runtime >/dev/null 2>&1; then
+  echo 'Fullscreen enabled on an old patch' >&2
+  exit 1
+fi
+echo 'PASS   Fresh setup, retry, source change detection and legacy fallback.'

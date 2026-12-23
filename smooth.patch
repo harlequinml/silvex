@@ -1,0 +1,1059 @@
+diff --git a/crates/winmac-hle/src/modules/dsp/convolve.rs b/crates/winmac-hle/src/modules/dsp/convolve.rs
+index a21bc9a..8ab40a3 100644
+--- a/crates/winmac-hle/src/modules/dsp/convolve.rs
++++ b/crates/winmac-hle/src/modules/dsp/convolve.rs
+@@ -20,10 +20,14 @@ const N: usize = 2048;
+ const B: usize = 1024;
+ const TRAILER: u32 = 0xFFFF_ACE1;
+ 
+-/// A complex radix-2 FFT of 2048 points.
++/// A complex radix-2 FFT of 2048 points with contiguous per-stage twiddle
++/// tables for SIMD butterfly kernels.
+ struct Fft {
+-    cos: Vec<f32>,
+-    sin: Vec<f32>,
++    /// Per-stage contiguous `(cos, sin)` tables for stages `len = 2, 4, ..., N`
++    /// (both forward and inverse signs precomputed so the inner loop has no
++    /// sign multiply).
++    stages_fwd: Vec<(Vec<f32>, Vec<f32>)>,
++    stages_inv: Vec<(Vec<f32>, Vec<f32>)>,
+     rev: Vec<u16>,
+ }
+ 
+@@ -31,14 +35,33 @@ fn fft() -> &'static Fft {
+     static FFT: std::sync::OnceLock<Fft> = std::sync::OnceLock::new();
+     FFT.get_or_init(|| {
+         let bits = N.trailing_zeros();
+-        let rev = (0..N).map(|i| (i.reverse_bits() >> (usize::BITS - bits)) as u16).collect();
+-        let (cos, sin) = (0..N / 2)
++        let rev = (0..N)
++            .map(|i| (i.reverse_bits() >> (usize::BITS - bits)) as u16)
++            .collect();
++        let (cos, sin): (Vec<f32>, Vec<f32>) = (0..N / 2)
+             .map(|k| {
+                 let a = -2.0 * std::f64::consts::PI * k as f64 / N as f64;
+                 (a.cos() as f32, a.sin() as f32)
+             })
+             .unzip();
+-        Fft { cos, sin, rev }
++        let mut stages_fwd = Vec::new();
++        let mut stages_inv = Vec::new();
++        let mut len = 2;
++        while len <= N {
++            let half = len / 2;
++            let step = N / len;
++            let wr: Vec<f32> = (0..half).map(|k| cos[k * step]).collect();
++            let wi_fwd: Vec<f32> = (0..half).map(|k| sin[k * step]).collect();
++            let wi_inv: Vec<f32> = wi_fwd.iter().map(|&v| -v).collect();
++            stages_fwd.push((wr.clone(), wi_fwd));
++            stages_inv.push((wr, wi_inv));
++            len *= 2;
++        }
++        Fft {
++            stages_fwd,
++            stages_inv,
++            rev,
++        }
+     })
+ }
+ 
+@@ -52,27 +75,321 @@ impl Fft {
+                 im.swap(i, j);
+             }
+         }
+-        let sign = if inverse { -1.0 } else { 1.0 };
+-        let mut len = 2;
+-        while len <= N {
+-            let half = len / 2;
+-            let step = N / len;
++        let stages = if inverse {
++            &self.stages_inv
++        } else {
++            &self.stages_fwd
++        };
++        fft_stages(re, im, stages);
++    }
++}
++
++fn fft_stages(re: &mut [f32; N], im: &mut [f32; N], stages: &[(Vec<f32>, Vec<f32>)]) {
++    #[cfg(target_arch = "x86_64")]
++    {
++        if std::arch::is_x86_feature_detected!("avx2")
++            && std::arch::is_x86_feature_detected!("fma")
++        {
++            // SAFETY: AVX2 and FMA verified above.
++            unsafe { fft_stages_avx2(re, im, stages) };
++            return;
++        }
++        // SAFETY: SSE2 is baseline on x86-64.
++        unsafe { fft_stages_sse2(re, im, stages) };
++        return;
++    }
++    #[cfg(target_arch = "aarch64")]
++    {
++        // SAFETY: NEON is baseline on aarch64.
++        unsafe { fft_stages_neon(re, im, stages) };
++        return;
++    }
++    #[allow(unreachable_code)]
++    fft_stages_scalar(re, im, stages);
++}
++
++fn fft_stages_scalar(re: &mut [f32; N], im: &mut [f32; N], stages: &[(Vec<f32>, Vec<f32>)]) {
++    for (wr, wi) in stages {
++        let half = wr.len();
++        let len = half * 2;
++        for start in (0..N).step_by(len) {
++            for k in 0..half {
++                let (c, s) = (wr[k], wi[k]);
++                let (a, b) = (start + k, start + k + half);
++                let (br, bi) = (re[b] * c - im[b] * s, re[b] * s + im[b] * c);
++                re[b] = re[a] - br;
++                im[b] = im[a] - bi;
++                re[a] += br;
++                im[a] += bi;
++            }
++        }
++    }
++}
++
++#[cfg(target_arch = "x86_64")]
++#[target_feature(enable = "sse2")]
++unsafe fn fft_stage_sse2(re: &mut [f32; N], im: &mut [f32; N], wr: &[f32], wi: &[f32]) {
++    use std::arch::x86_64::*;
++    let half = wr.len();
++    let len = half * 2;
++    if half < 4 {
++        for start in (0..N).step_by(len) {
++            for k in 0..half {
++                let (c, s) = (wr[k], wi[k]);
++                let (a, b) = (start + k, start + k + half);
++                let (br, bi) = (re[b] * c - im[b] * s, re[b] * s + im[b] * c);
++                re[b] = re[a] - br;
++                im[b] = im[a] - bi;
++                re[a] += br;
++                im[a] += bi;
++            }
++        }
++        return;
++    }
++    for start in (0..N).step_by(len) {
++        let mut k = 0;
++        while k < half {
++            let a = start + k;
++            let b = a + half;
++            // SAFETY: `half` is a power of two >= 4 and `b + 4 <= N`.
++            unsafe {
++                let c = _mm_loadu_ps(wr.as_ptr().add(k));
++                let s = _mm_loadu_ps(wi.as_ptr().add(k));
++                let ar = _mm_loadu_ps(re.as_ptr().add(a));
++                let ai = _mm_loadu_ps(im.as_ptr().add(a));
++                let br = _mm_loadu_ps(re.as_ptr().add(b));
++                let bi = _mm_loadu_ps(im.as_ptr().add(b));
++                let tr = _mm_sub_ps(_mm_mul_ps(br, c), _mm_mul_ps(bi, s));
++                let ti = _mm_add_ps(_mm_mul_ps(br, s), _mm_mul_ps(bi, c));
++                _mm_storeu_ps(re.as_mut_ptr().add(a), _mm_add_ps(ar, tr));
++                _mm_storeu_ps(im.as_mut_ptr().add(a), _mm_add_ps(ai, ti));
++                _mm_storeu_ps(re.as_mut_ptr().add(b), _mm_sub_ps(ar, tr));
++                _mm_storeu_ps(im.as_mut_ptr().add(b), _mm_sub_ps(ai, ti));
++            }
++            k += 4;
++        }
++    }
++}
++
++#[cfg(target_arch = "x86_64")]
++#[target_feature(enable = "sse2")]
++unsafe fn fft_stages_sse2(re: &mut [f32; N], im: &mut [f32; N], stages: &[(Vec<f32>, Vec<f32>)]) {
++    for (wr, wi) in stages {
++        // SAFETY: SSE2 enabled on caller.
++        unsafe { fft_stage_sse2(re, im, wr, wi) };
++    }
++}
++
++#[cfg(target_arch = "x86_64")]
++#[target_feature(enable = "avx2,fma")]
++unsafe fn fft_stages_avx2(re: &mut [f32; N], im: &mut [f32; N], stages: &[(Vec<f32>, Vec<f32>)]) {
++    use std::arch::x86_64::*;
++    for (wr, wi) in stages {
++        let half = wr.len();
++        let len = half * 2;
++        if half < 8 {
++            // SAFETY: SSE2 is a subset of AVX2.
++            unsafe { fft_stage_sse2(re, im, wr, wi) };
++            continue;
++        }
++        for start in (0..N).step_by(len) {
++            let mut k = 0;
++            while k < half {
++                let a = start + k;
++                let b = a + half;
++                // SAFETY: `half` is a power of two >= 8 and `b + 8 <= N`.
++                unsafe {
++                    let c = _mm256_loadu_ps(wr.as_ptr().add(k));
++                    let s = _mm256_loadu_ps(wi.as_ptr().add(k));
++                    let ar = _mm256_loadu_ps(re.as_ptr().add(a));
++                    let ai = _mm256_loadu_ps(im.as_ptr().add(a));
++                    let br = _mm256_loadu_ps(re.as_ptr().add(b));
++                    let bi = _mm256_loadu_ps(im.as_ptr().add(b));
++                    let tr = _mm256_fmsub_ps(br, c, _mm256_mul_ps(bi, s));
++                    let ti = _mm256_fmadd_ps(br, s, _mm256_mul_ps(bi, c));
++                    _mm256_storeu_ps(re.as_mut_ptr().add(a), _mm256_add_ps(ar, tr));
++                    _mm256_storeu_ps(im.as_mut_ptr().add(a), _mm256_add_ps(ai, ti));
++                    _mm256_storeu_ps(re.as_mut_ptr().add(b), _mm256_sub_ps(ar, tr));
++                    _mm256_storeu_ps(im.as_mut_ptr().add(b), _mm256_sub_ps(ai, ti));
++                }
++                k += 8;
++            }
++        }
++    }
++}
++
++#[cfg(target_arch = "aarch64")]
++#[target_feature(enable = "neon")]
++unsafe fn fft_stages_neon(re: &mut [f32; N], im: &mut [f32; N], stages: &[(Vec<f32>, Vec<f32>)]) {
++    use std::arch::aarch64::*;
++    for (wr, wi) in stages {
++        let half = wr.len();
++        let len = half * 2;
++        if half < 4 {
+             for start in (0..N).step_by(len) {
+                 for k in 0..half {
+-                    let (wr, wi) = (self.cos[k * step], sign * self.sin[k * step]);
++                    let (c, s) = (wr[k], wi[k]);
+                     let (a, b) = (start + k, start + k + half);
+-                    let (br, bi) = (re[b] * wr - im[b] * wi, re[b] * wi + im[b] * wr);
++                    let (br, bi) = (re[b] * c - im[b] * s, re[b] * s + im[b] * c);
+                     re[b] = re[a] - br;
+                     im[b] = im[a] - bi;
+                     re[a] += br;
+                     im[a] += bi;
+                 }
+             }
+-            len *= 2;
++            continue;
++        }
++        for start in (0..N).step_by(len) {
++            let mut k = 0;
++            while k < half {
++                let a = start + k;
++                let b = a + half;
++                // SAFETY: `half` is a power of two >= 4 and `b + 4 <= N`.
++                unsafe {
++                    let c = vld1q_f32(wr.as_ptr().add(k));
++                    let s = vld1q_f32(wi.as_ptr().add(k));
++                    let ar = vld1q_f32(re.as_ptr().add(a));
++                    let ai = vld1q_f32(im.as_ptr().add(a));
++                    let br = vld1q_f32(re.as_ptr().add(b));
++                    let bi = vld1q_f32(im.as_ptr().add(b));
++                    let tr = vfmsq_f32(vmulq_f32(br, c), bi, s);
++                    let ti = vfmaq_f32(vmulq_f32(br, s), bi, c);
++                    vst1q_f32(re.as_mut_ptr().add(a), vaddq_f32(ar, tr));
++                    vst1q_f32(im.as_mut_ptr().add(a), vaddq_f32(ai, ti));
++                    vst1q_f32(re.as_mut_ptr().add(b), vsubq_f32(ar, tr));
++                    vst1q_f32(im.as_mut_ptr().add(b), vsubq_f32(ai, ti));
++                }
++                k += 4;
++            }
+         }
+     }
+ }
+ 
++/// Complex multiply-accumulate over `B = 1024` frequency bins:
++/// `yr[i] += xr[i]*hr[i] - xi[i]*hi[i]`, `yi[i] += xr[i]*hi[i] + xi[i]*hr[i]`.
++fn accumulate(yr: &mut [f32], yi: &mut [f32], xr: &[f32], xi: &[f32], hr: &[f32], hi: &[f32]) {
++    debug_assert_eq!(yr.len(), B);
++    debug_assert_eq!(yi.len(), B);
++    debug_assert_eq!(xr.len(), B);
++    debug_assert_eq!(xi.len(), B);
++    debug_assert_eq!(hr.len(), B);
++    debug_assert_eq!(hi.len(), B);
++    #[cfg(target_arch = "x86_64")]
++    {
++        if std::arch::is_x86_feature_detected!("avx2")
++            && std::arch::is_x86_feature_detected!("fma")
++        {
++            // SAFETY: AVX2 and FMA verified above; all slices have length B = 1024.
++            unsafe { accumulate_avx2(yr, yi, xr, xi, hr, hi) };
++            return;
++        }
++        // SAFETY: SSE2 is baseline on x86-64; all slices have length B = 1024.
++        unsafe { accumulate_sse2(yr, yi, xr, xi, hr, hi) };
++        return;
++    }
++    #[cfg(target_arch = "aarch64")]
++    {
++        // SAFETY: NEON is baseline on aarch64; all slices have length B = 1024.
++        unsafe { accumulate_neon(yr, yi, xr, xi, hr, hi) };
++        return;
++    }
++    #[allow(unreachable_code)]
++    for bin in 0..B {
++        yr[bin] += xr[bin] * hr[bin] - xi[bin] * hi[bin];
++        yi[bin] += xr[bin] * hi[bin] + xi[bin] * hr[bin];
++    }
++}
++
++#[cfg(target_arch = "x86_64")]
++#[target_feature(enable = "sse2")]
++unsafe fn accumulate_sse2(
++    yr: &mut [f32],
++    yi: &mut [f32],
++    xr: &[f32],
++    xi: &[f32],
++    hr: &[f32],
++    hi: &[f32],
++) {
++    use std::arch::x86_64::*;
++    let mut bin = 0;
++    while bin < B {
++        // SAFETY: all slices have length B = 1024, multiple of 4.
++        unsafe {
++            let vxr = _mm_loadu_ps(xr.as_ptr().add(bin));
++            let vxi = _mm_loadu_ps(xi.as_ptr().add(bin));
++            let vhr = _mm_loadu_ps(hr.as_ptr().add(bin));
++            let vhi = _mm_loadu_ps(hi.as_ptr().add(bin));
++            let vyr = _mm_loadu_ps(yr.as_ptr().add(bin));
++            let vyi = _mm_loadu_ps(yi.as_ptr().add(bin));
++            let dr = _mm_sub_ps(_mm_mul_ps(vxr, vhr), _mm_mul_ps(vxi, vhi));
++            let di = _mm_add_ps(_mm_mul_ps(vxr, vhi), _mm_mul_ps(vxi, vhr));
++            _mm_storeu_ps(yr.as_mut_ptr().add(bin), _mm_add_ps(vyr, dr));
++            _mm_storeu_ps(yi.as_mut_ptr().add(bin), _mm_add_ps(vyi, di));
++        }
++        bin += 4;
++    }
++}
++
++#[cfg(target_arch = "x86_64")]
++#[target_feature(enable = "avx2,fma")]
++unsafe fn accumulate_avx2(
++    yr: &mut [f32],
++    yi: &mut [f32],
++    xr: &[f32],
++    xi: &[f32],
++    hr: &[f32],
++    hi: &[f32],
++) {
++    use std::arch::x86_64::*;
++    let mut bin = 0;
++    while bin < B {
++        // SAFETY: all slices have length B = 1024, multiple of 8.
++        unsafe {
++            let vxr = _mm256_loadu_ps(xr.as_ptr().add(bin));
++            let vxi = _mm256_loadu_ps(xi.as_ptr().add(bin));
++            let vhr = _mm256_loadu_ps(hr.as_ptr().add(bin));
++            let vhi = _mm256_loadu_ps(hi.as_ptr().add(bin));
++            let vyr = _mm256_loadu_ps(yr.as_ptr().add(bin));
++            let vyi = _mm256_loadu_ps(yi.as_ptr().add(bin));
++            let nr = _mm256_fnmadd_ps(vxi, vhi, _mm256_fmadd_ps(vxr, vhr, vyr));
++            let ni = _mm256_fmadd_ps(vxi, vhr, _mm256_fmadd_ps(vxr, vhi, vyi));
++            _mm256_storeu_ps(yr.as_mut_ptr().add(bin), nr);
++            _mm256_storeu_ps(yi.as_mut_ptr().add(bin), ni);
++        }
++        bin += 8;
++    }
++}
++
++#[cfg(target_arch = "aarch64")]
++#[target_feature(enable = "neon")]
++unsafe fn accumulate_neon(
++    yr: &mut [f32],
++    yi: &mut [f32],
++    xr: &[f32],
++    xi: &[f32],
++    hr: &[f32],
++    hi: &[f32],
++) {
++    use std::arch::aarch64::*;
++    let mut bin = 0;
++    while bin < B {
++        // SAFETY: all slices have length B = 1024, multiple of 4.
++        unsafe {
++            let vxr = vld1q_f32(xr.as_ptr().add(bin));
++            let vxi = vld1q_f32(xi.as_ptr().add(bin));
++            let vhr = vld1q_f32(hr.as_ptr().add(bin));
++            let vhi = vld1q_f32(hi.as_ptr().add(bin));
++            let vyr = vld1q_f32(yr.as_ptr().add(bin));
++            let vyi = vld1q_f32(yi.as_ptr().add(bin));
++            let nr = vfmsq_f32(vfmaq_f32(vyr, vxr, vhr), vxi, vhi);
++            let ni = vfmaq_f32(vfmaq_f32(vyi, vxr, vhi), vxi, vhr);
++            vst1q_f32(yr.as_mut_ptr().add(bin), nr);
++            vst1q_f32(yi.as_mut_ptr().add(bin), ni);
++        }
++        bin += 4;
++    }
++}
++
+ /// One mono convolution stream's state.
+ pub(super) struct Convolver {
+     /// The response's windows: `parts` blocks of 1024 bins, split re/im.
+@@ -156,10 +473,7 @@ impl Convolver {
+             let h = k * B;
+             let (xr, xi) = (&self.x_re[x..x + B], &self.x_im[x..x + B]);
+             let (hr, hi) = (&self.h_re[h..h + B], &self.h_im[h..h + B]);
+-            for bin in 0..B {
+-                yr[bin] += xr[bin] * hr[bin] - xi[bin] * hi[bin];
+-                yi[bin] += xr[bin] * hi[bin] + xi[bin] * hr[bin];
+-            }
++            accumulate(&mut yr[..B], &mut yi[..B], xr, xi, hr, hi);
+         }
+         // the spectrum of a real signal: the upper half mirrors the lower (Nyquist bin stays 0)
+         for bin in 1..B {
+diff --git a/tools/macos/metal-bridge.sh b/tools/macos/metal-bridge.sh
+index 1e9b649..f183575 100755
+--- a/tools/macos/metal-bridge.sh
++++ b/tools/macos/metal-bridge.sh
+@@ -628,6 +628,12 @@ static CGSize fit_layer(void)
+         static int forced_w = -1, forced_h;
+         if (forced_w < 0) { forced_w = 0; const char *e = getenv("WINMAC_METAL_DRAWABLE"); int w, h; if (e && sscanf(e, "%dx%d", &w, &h) == 2 && w > 0 && h > 0) { forced_w = w; forced_h = h; } }
+         if (forced_w > 0) pixels = CGSizeMake(forced_w, forced_h);
++        // SILVEX_DRAWABLE_WIDTH=<W>: at least W pixels across, in the window's own shape, for a 1080p picture in a
++        // window that is fewer points wide.
++        static double least = -1;
++        if (least < 0) { const char *e = getenv("SILVEX_DRAWABLE_WIDTH"); least = e ? atof(e) : 0; }
++        if (least >= 640 && least <= 7680 && pixels.width >= 1 && pixels.width < least)
++            pixels = CGSizeMake(least, round(pixels.height * least / pixels.width));
+         if (pixels.width >= 1 && pixels.height >= 1 && !CGSizeEqualToSize(pixels, layer.drawableSize))
+             layer.drawableSize = pixels;
+         size = layer.drawableSize;
+@@ -1168,6 +1174,8 @@ static uint8_t hud_char_code(char ch)
+ // presents at beside the title's). Written and read on the presenting thread.
+ static u64 fg_shown_ts[64];
+ static unsigned fg_shown_head;
++// Silvex's display thread notes every picture it shows, real ones too.
++static _Atomic int fg_counts_all;
+ static void fg_note_shown(void)
+ {
+     fg_shown_ts[fg_shown_head++ & 63] = now_ns();
+@@ -1210,7 +1218,7 @@ static void fill_fps_hud(struct fps_hud_uniform *hud, float target_w, float targ
+             // The pictures shown in the same stretch: the title's and the ones frame generation made between them.
+             int made = 0;
+             for (int i = 0; i < 64; i++) if (fg_shown_ts[i] > oldest && fg_shown_ts[i] <= now) made++;
+-            disp_shown = made ? (double)(n - 1 + made) / dt : -1.0;
++            disp_shown = made ? (double)(fg_counts_all ? made : n - 1 + made) / dt : -1.0;
+             last_update = now;
+         }
+     }
+@@ -2145,6 +2153,533 @@ static void frame_levels(id<MTLCommandBuffer> commands, id<MTLTexture> plane)
+ 
+ // `pipes_left` and `pipes_done`: the PE side's pipeline queue, for the counter's shader rows.
+ struct present_args { u64 frame, refit, texture, overlay, ok, width, height, cpu_ns, waited_ns, pipes_left, pipes_done; };
++// Silvex: SILVEX_FG60=1. The window is fed by a thread of its own at the display's rate, however fast the title
++// renders. Each present hands over a copy of the finished picture and its motion vectors; the thread plays the pictures
++// back one interval late and makes the one that belongs to each refresh from the two real ones around it, so 15 real
++// frames a second still move at 60. (MTLFXFrameInterpolator only makes the exact middle of two frames.) The title's
++// presenting thread no longer waits for a drawable.
++#define SM_SLOTS 6
++struct sm_slot {
++    id<MTLTexture> color, motion;
++    u64 seq, ready_ns;
++    int state; // 0 free, 1 on the GPU, 2 finished
++    int reading; // command buffers of the display thread still reading it
++    int has_motion;
++    float mv[2]; // the title's motion units to 0..1 of the picture
++};
++static os_unfair_lock sm_lock = OS_UNFAIR_LOCK_INIT; // everything below up to the pipeline
++static struct sm_slot sm_slots[SM_SLOTS];
++static u64 sm_seq, sm_newest, sm_newest_ns, sm_floor, sm_dropped;
++static double sm_interval = 1.0 / 30.0;
++static struct fps_hud_uniform sm_hud;
++static int sm_hud_on;
++static _Atomic int sm_active, sm_playing; // sm_playing: the last picture was of the 3D world
++static id<MTLRenderPipelineState> sm_pso, sm_field_pso, sm_median_pso;
++
++// SILVEX_GAME_MODE=1: macOS's own full screen, once the title shows pictures. With the loader marked as a game this is
++// what turns the system's Game Mode on; a borderless window as large as the screen does not.
++static void pr_game_mode(void)
++{
++    static int left = -1;
++    if (left < 0) { const char *e = getenv("SILVEX_GAME_MODE"); left = e && !strcmp(e, "1") ? 60 : 0; }
++    if (left == 0 || --left) return;
++    dispatch_async(dispatch_get_main_queue(), ^{
++        NSView *view = (__bridge NSView *)metal_view;
++        NSWindow *window = [view isKindOfClass:[NSView class]] ? view.window : nil;
++        if (!window || (window.styleMask & NSWindowStyleMaskFullScreen)) return;
++        window.styleMask |= NSWindowStyleMaskResizable;
++        window.collectionBehavior = (window.collectionBehavior & ~NSWindowCollectionBehaviorFullScreenAuxiliary)
++                                  | NSWindowCollectionBehaviorFullScreenPrimary;
++        [NSApp activateIgnoringOtherApps:YES];
++        [window toggleFullScreen:nil];
++        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
++            fprintf(stderr, "winmac_metal: Silvex full screen %s (SILVEX_GAME_MODE=1)\n",
++                    window.styleMask & NSWindowStyleMaskFullScreen ? "on" : "refused");
++        });
++    });
++}
++
++static int sm_wanted(void)
++{
++    static int on = -1;
++    if (on < 0) { const char *e = getenv("SILVEX_FG60"); on = e && !strcmp(e, "1"); }
++    return on;
++}
++
++// SILVEX_FG60_LOG=1: when each picture reached the display.
++static int sm_log(void)
++{
++    static int on = -1;
++    if (on < 0) { const char *e = getenv("SILVEX_FG60_LOG"); on = e && !strcmp(e, "1"); }
++    return on;
++}
++
++static void sm_note_display(id<MTLDrawable> drawable, u64 frame, int made)
++{
++    if (!sm_log()) return;
++    [drawable addPresentedHandler:^(id<MTLDrawable> shown) {
++        double time = shown.presentedTime;
++        fprintf(stderr, "pace32 display frame=%llu fg=%d shown_ns=%llu\n",
++                (unsigned long long)frame, made, time > 0 ? (unsigned long long)(time * 1e9) : 0ull);
++    }];
++}
++
++static NSString *const SM_SOURCE =
++    @"#include <metal_stdlib>\n"
++    @"using namespace metal;\n"
++    @"struct V { float4 at [[position]]; float2 uv; };\n"
++    @"struct Args { float2 mv; float t; uint moving; float2 mva; };\n"
++    @"vertex V sm_vertex(uint i [[vertex_id]]) {\n"
++    @"    float2 p = float2(float((i << 1) & 2), float(i & 2)); V o;\n"
++    @"    o.at = float4(p * float2(2, -2) + float2(-1, 1), 0, 1); o.uv = p; return o;\n"
++    @"}\n"
++    @"constexpr sampler lin(filter::linear, mip_filter::nearest, address::clamp_to_edge);\n"
++    @"constexpr sampler pt(filter::nearest, address::clamp_to_edge);\n"
++    @"static half3 tone(half3 c) { return sqrt(max(c, 0.0h)); }\n"
++    @"static half diff(half3 x, half3 y) { half3 d = abs(tone(x) - tone(y)); return (d.r + d.g + d.b) * 0.3333h; }\n"
++    @"static half patch(texture2d<half> a, texture2d<half> b, float2 pa, float2 pb, float2 px, float s) {\n"
++    @"    half e = 0;\n"
++    @"    for (int y = -1; y <= 1; ++y) for (int x = -1; x <= 1; ++x) {\n"
++    @"        float2 o = float2(x, y) * px * s;\n"
++    @"        e += min(diff(a.sample(lin, pa + o).rgb, b.sample(lin, pb + o).rgb), 0.25h);\n"
++    @"    }\n"
++    @"    bool off = any(pa < 0.0f) || any(pa > 1.0f) || any(pb < 0.0f) || any(pb > 1.0f);\n"
++    @"    return e * 0.1111h + (off ? 0.03h : 0.0h);\n"
++    @"}\n"
++    @"static half cross5(texture2d<half> a, texture2d<half> b, float2 pa, float2 pb, float2 px, float s) {\n"
++    @"    const float2 o[5] = { float2(0), float2(1,1), float2(-1,1), float2(1,-1), float2(-1,-1) };\n"
++    @"    half e = 0;\n"
++    @"    for (int i = 0; i < 5; ++i) e += min(diff(a.sample(lin, pa + o[i] * px * s).rgb, b.sample(lin, pb + o[i] * px * s).rgb), 0.25h);\n"
++    @"    bool off = any(pa < 0.0f) || any(pa > 1.0f) || any(pb < 0.0f) || any(pb > 1.0f);\n"
++    @"    return e * 0.2h + (off ? 0.03h : 0.0h);\n"
++    @"}\n"
++    @"// The motion through each 8x8 block at time t: the neighbourhood's motion under which the two pictures agree best.\n"
++    @"fragment float4 sm_field(V in [[stage_in]], texture2d<half> a [[texture(0)]], texture2d<half> b [[texture(1)]],\n"
++    @"                         texture2d<float> m [[texture(2)]], texture2d<float> ma [[texture(3)]], constant Args &k [[buffer(0)]]) {\n"
++    @"    float2 uv = in.uv; float t = k.t;\n"
++    @"    float2 px = 1.0f / float2(b.get_width(), b.get_height());\n"
++    @"    float2 v0 = m.sample(pt, uv).xy * k.mv;\n"
++    @"    float2 v = m.sample(pt, uv - (1.0f - t) * v0).xy * k.mv;\n"
++    @"    half e = cross5(a, b, uv + t * v, uv - (1.0f - t) * v, px, 3.0f) - 0.004h;\n"
++    @"    half first = e;\n"
++    @"    const float2 r[8] = { float2(1,0), float2(-1,0), float2(0,1), float2(0,-1), float2(.7,.7), float2(-.7,.7), float2(.7,-.7), float2(-.7,-.7) };\n"
++    @"    float2 c0 = uv - (1.0f - t) * v;\n"
++    @"    if (first > 0.006h) for (uint i = 0; i < 18; ++i) {\n"
++    @"        float2 u;\n"
++    @"        if (i == 16) u = v0;\n"
++    @"        else if (i == 17) u = ma.sample(pt, uv + t * v0).xy * k.mva;\n"
++    @"        else u = m.sample(pt, c0 + r[i & 7] * px * (i < 8 ? 8.0f : 26.0f)).xy * k.mv;\n"
++    @"        float2 d = abs(u - v) / px;\n"
++    @"        if (d.x + d.y < 0.75f) continue;\n"
++    @"        half x = cross5(a, b, uv + t * u, uv - (1.0f - t) * u, px, 3.0f);\n"
++    @"        if (x < e) { e = x; v = u; }\n"
++    @"    }\n"
++    @"    return float4(v / px, float(max(e, 0.0h)), 1);\n"
++    @"}\n"
++    @"// The vector median of 3x3 blocks, so no block is wrong alone, and how far the pictures disagree around it.\n"
++    @"fragment float4 sm_median(V in [[stage_in]], texture2d<float> f [[texture(0)]]) {\n"
++    @"    int2 p = int2(in.at.xy), hi = int2(f.get_width(), f.get_height()) - 1;\n"
++    @"    float3 s[9]; int n = 0; float e = 0;\n"
++    @"    for (int y = -1; y <= 1; ++y) for (int x = -1; x <= 1; ++x) { s[n] = f.read(uint2(clamp(p + int2(x, y), int2(0), hi))).xyz; e += s[n].z; n++; }\n"
++    @"    float best = 1e9; float2 v = s[4].xy;\n"
++    @"    for (int i = 0; i < 9; ++i) { float d = i == 4 ? -0.5f : 0.0f; for (int j = 0; j < 9; ++j) d += length(s[i].xy - s[j].xy); if (d < best) { best = d; v = s[i].xy; } }\n"
++    @"    return float4(v, e / 9.0f, 1);\n"
++    @"}\n"
++    @"fragment half4 sm_fragment(V in [[stage_in]], texture2d<half> a [[texture(0)]], texture2d<half> b [[texture(1)]],\n"
++    @"                           texture2d<float> m [[texture(2)]], texture2d<float> ma [[texture(3)]], texture2d<float> f [[texture(4)]], constant Args &k [[buffer(0)]]) {\n"
++    @"    float2 uv = in.uv; float t = k.t;\n"
++    @"    half3 b0 = b.sample(lin, uv).rgb;\n"
++    @"    if (!k.moving || t >= 0.995f) return half4(b0, 1);\n"
++    @"    half3 a0 = a.sample(lin, uv).rgb;\n"
++    @"    if (t <= 0.005f) return half4(a0, 1);\n"
++    @"    float2 px = 1.0f / float2(b.get_width(), b.get_height());\n"
++    @"    half still = cross5(a, b, uv, uv, px, 1.5f);\n"
++    @"    if (still < 0.004h) return half4(mix(a0, b0, half(t)), 1);\n"
++    @"    float2 cell = float2(f.get_width(), f.get_height());\n"
++    @"    float2 g = uv * cell - 0.5f; float2 q = floor(g);\n"
++    @"    float2 v = f.sample(pt, uv).xy * px;\n"
++    @"    half e = cross5(a, b, uv + t * v, uv - (1.0f - t) * v, px, 1.5f) - 0.003h;\n"
++    @"    float2 lo = v, hi = v;\n"
++    @"    for (int i = 0; i < 4; ++i) {\n"
++    @"        float2 u = f.sample(pt, (q + float2(i & 1, i >> 1) + 0.5f) / cell).xy * px;\n"
++    @"        lo = min(lo, u); hi = max(hi, u);\n"
++    @"    }\n"
++    @"    float2 spread = (hi - lo) / px;\n"
++    @"    if (spread.x + spread.y < 3.0f) v = f.sample(lin, uv).xy * px; // one surface: bend smoothly\n"
++    @"    else for (int i = 0; i < 4; ++i) {\n"
++    @"        float2 u = f.sample(pt, (q + float2(i & 1, i >> 1) + 0.5f) / cell).xy * px;\n"
++    @"        half x = cross5(a, b, uv + t * u, uv - (1.0f - t) * u, px, 1.5f);\n"
++    @"        if (x < e) { e = x; v = u; }\n"
++    @"    }\n"
++    @"    if (still < e * 0.6h) v = float2(0); // what does not move with the scene: subtitles, the HUD\n"
++    @"    float2 pa = uv + t * v, pb = uv - (1.0f - t) * v;\n"
++    @"    half3 ca = a.sample(lin, pa).rgb, cb = b.sample(lin, pb).rgb;\n"
++    @"    // Which picture still shows this surface: the one whose own motion there is this one.\n"
++    @"    float da = length((ma.sample(pt, pa).xy * k.mva - v) / px), db = length((m.sample(pt, pb).xy * k.mv - v) / px);\n"
++    @"    float scale = 2.0f + 0.35f * length(v / px);\n"
++    @"    float wa = (1.0f - t) * exp(-da / scale) + 1e-4f, wb = t * exp(-db / scale) + 1e-4f;\n"
++    @"    if (any(pa < 0.0f) || any(pa > 1.0f)) wa *= 1e-3f;\n"
++    @"    if (any(pb < 0.0f) || any(pb > 1.0f)) wb *= 1e-3f;\n"
++    @"    half w = half(wb / (wa + wb));\n"
++    @"    half hard = smoothstep(0.03h, 0.12h, diff(ca, cb));\n"
++    @"    w = mix(half(t), mix(w, smoothstep(0.3h, 0.7h, w), 0.5h), hard);\n"
++    @"    half3 made = mix(ca, cb, w);\n"
++    @"    // Nothing explains what is here (uncovered, too fast): the two pictures blended, soft and not torn.\n"
++    @"    half lost = smoothstep(half(0.01), half(0.04), half(f.sample(lin, uv).z));\n"
++    @"    // Most of the picture unexplained: a cut. Whole pictures, never a mix of two scenes.\n"
++    @"    float cut = smoothstep(0.034f, 0.038f, f.sample(lin, float2(0.5f), level(16.0f)).z);\n"
++    @"    half s = mix(half(t), t < 0.5f ? 0.0h : 1.0h, half(cut));\n"
++    @"    lost = max(lost, half(cut));\n"
++    @"    return half4(mix(made, mix(a0, b0, s), lost), 1);\n"
++    @"}\n";
++
++static void sm_done_reading(int slot)
++{
++    if (slot < 0) return;
++    os_unfair_lock_lock(&sm_lock);
++    sm_slots[slot].reading--;
++    os_unfair_lock_unlock(&sm_lock);
++}
++
++static void *sm_thread(void *unused)
++{
++    (void)unused;
++    pthread_setname_np("silvex display");
++    pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
++    id<MTLCommandQueue> show = [device newCommandQueueWithMaxCommandBufferCount:8];
++    show.label = @"silvex display";
++    double hz = 60.0;
++    const char *e = getenv("SILVEX_FG60_HZ");
++    if (e && atof(e) >= 30.0 && atof(e) <= 240.0) hz = atof(e);
++    const double period = 1.0 / hz;
++    id<MTLTexture> field[2] = { nil, nil };
++    double clock = 0, position = 0;
++    int running = 0;
++    u64 shown_seq = 0; // the last real picture that is on the display itself
++    for (;;) @autoreleasepool {
++        if (!atomic_load(&sm_active)) { running = 0; shown_seq = 0; usleep(20000); continue; }
++        os_unfair_lock_lock(&sm_lock);
++        u64 newest = sm_newest;
++        os_unfair_lock_unlock(&sm_lock);
++        // Nothing to make: before the first picture, or the newest is already shown.
++        if (!newest || shown_seq == newest) { usleep(2000); continue; }
++        id<CAMetalDrawable> drawable = [layer nextDrawable];
++        if (!drawable) { usleep(4000); continue; }
++        double now = (double)now_ns() * 1e-9, before = clock;
++        if (!running || fabs(now - clock - period) > 3 * period) clock = now;
++        else {
++            // Whole refreshes went by, whatever moment this thread was let through at.
++            clock += period * fmax(1.0, round((now - clock) * hz));
++            clock += 0.05 * (now - clock);
++        }
++        double step = running ? clock - before : period;
++
++        os_unfair_lock_lock(&sm_lock);
++        newest = sm_newest;
++        double interval = sm_interval;
++        double target = (double)newest + fmin((now - (double)sm_newest_ns * 1e-9) / interval, 1.25) - 1.15;
++        if (!running || fabs(target - position) > 1.6) position = target;
++        else position += step / interval * (1.0 + fmax(-0.35, fmin(0.35, 0.7 * (target - position))));
++        running = 1;
++        if (position > (double)newest) position = (double)newest;
++        if (position < 1.0) position = 1.0;
++        u64 from = (u64)position, to = from + 1;
++        double t = position - (double)from;
++        if (from >= newest) { from = newest - 1; to = newest; t = 1.0; }
++        int ia = -1, ib = -1;
++        for (int i = 0; i < SM_SLOTS; i++) {
++            if (sm_slots[i].state != 2) continue;
++            if (sm_slots[i].seq == from) ia = i;
++            if (sm_slots[i].seq == to) ib = i;
++        }
++        if (ib < 0) for (int i = 0; i < SM_SLOTS; i++) // a dropped picture: the newest there is
++            if (sm_slots[i].state == 2 && (ib < 0 || sm_slots[i].seq > sm_slots[ib].seq)) ib = i;
++        if (ib < 0) { os_unfair_lock_unlock(&sm_lock); usleep(2000); continue; }
++        struct { float mv[2]; float t; uint32_t moving; float mva[2]; } args = { { sm_slots[ib].mv[0], sm_slots[ib].mv[1] }, (float)t, 1, { 0, 0 } };
++        int own = ia >= 0 && sm_slots[ia].has_motion; // the earlier picture's own motion, else the later one's
++        args.mva[0] = sm_slots[own ? ia : ib].mv[0];
++        args.mva[1] = sm_slots[own ? ia : ib].mv[1];
++        // No motion to follow (a menu, a cut): whole pictures.
++        if (ia < 0 || !sm_slots[ib].has_motion) { args.moving = 0; if (ia >= 0 && t < 0.5) ib = ia; ia = -1; t = 1.0; }
++        if (ia >= 0) sm_slots[ia].reading++;
++        sm_slots[ib].reading++;
++        sm_floor = from;
++        id<MTLTexture> A = ia >= 0 ? sm_slots[ia].color : sm_slots[ib].color, B = sm_slots[ib].color;
++        id<MTLTexture> M = sm_slots[ib].motion, MA = own && ia >= 0 ? sm_slots[ia].motion : M;
++        u64 seq = sm_slots[ib].seq;
++        struct fps_hud_uniform hud = sm_hud;
++        int hud_on = sm_hud_on;
++        os_unfair_lock_unlock(&sm_lock);
++
++        id<MTLTexture> target_tex = drawable.texture;
++        id<MTLCommandBuffer> cb = [show commandBuffer];
++        if (args.moving && t > 0.005 && t < 0.995) {
++            for (int i = 0; i < 2; i++) if (!field[i] || field[i].width != B.width / 8 || field[i].height != B.height / 8) {
++                MTLTextureDescriptor *d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA16Float
++                    width:MAX(B.width / 8, 1) height:MAX(B.height / 8, 1) mipmapped:i == 1];
++                d.storageMode = MTLStorageModePrivate;
++                d.usage = MTLTextureUsageShaderRead | MTLTextureUsageRenderTarget;
++                field[i] = [device newTextureWithDescriptor:d];
++            }
++            for (int i = 0; i < 2; i++) {
++                MTLRenderPassDescriptor *p = [MTLRenderPassDescriptor renderPassDescriptor];
++                p.colorAttachments[0].texture = field[i];
++                p.colorAttachments[0].loadAction = MTLLoadActionDontCare;
++                p.colorAttachments[0].storeAction = MTLStoreActionStore;
++                id<MTLRenderCommandEncoder> f = [cb renderCommandEncoderWithDescriptor:p];
++                [f setRenderPipelineState:i ? sm_median_pso : sm_field_pso];
++                if (i) [f setFragmentTexture:field[0] atIndex:0];
++                else {
++                    [f setFragmentTexture:A atIndex:0];
++                    [f setFragmentTexture:B atIndex:1];
++                    [f setFragmentTexture:M atIndex:2];
++                    [f setFragmentTexture:MA atIndex:3];
++                    [f setFragmentBytes:&args length:sizeof(args) atIndex:0];
++                }
++                [f drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
++                [f endEncoding];
++            }
++            id<MTLBlitCommandEncoder> mips = [cb blitCommandEncoder];
++            [mips generateMipmapsForTexture:field[1]];
++            [mips endEncoding];
++        }
++        MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
++        pass.colorAttachments[0].texture = target_tex;
++        // A screen of another shape shows the whole picture between black bars, not stretched.
++        double tw = target_tex.width, th = target_tex.height, fit = fmin(tw / B.width, th / B.height);
++        double pw = round(B.width * fit), ph = round(B.height * fit);
++        int bars = fabs(pw - tw) > tw * 0.02 || fabs(ph - th) > th * 0.04; // a window's title bar is not one
++        pass.colorAttachments[0].loadAction = bars ? MTLLoadActionClear : MTLLoadActionDontCare;
++        pass.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1);
++        pass.colorAttachments[0].storeAction = MTLStoreActionStore;
++        id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:pass];
++        if (bars) [enc setViewport:(MTLViewport){ floor((tw - pw) / 2), floor((th - ph) / 2), pw, ph, 0, 1 }];
++        [enc setRenderPipelineState:sm_pso];
++        [enc setFragmentTexture:A atIndex:0];
++        [enc setFragmentTexture:B atIndex:1];
++        [enc setFragmentTexture:M atIndex:2];
++        [enc setFragmentTexture:MA atIndex:3];
++        [enc setFragmentTexture:field[1] atIndex:4];
++        [enc setFragmentBytes:&args length:sizeof(args) atIndex:0];
++        [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
++        if (hud_on && fps_hud_pipeline) {
++            hud.inv_target[0] = 1.0f / (float)target_tex.width;
++            hud.inv_target[1] = 1.0f / (float)target_tex.height;
++            if (bars) [enc setViewport:(MTLViewport){ 0, 0, tw, th, 0, 1 }];
++            [enc setRenderPipelineState:fps_hud_pipeline];
++            [enc setVertexBytes:&hud length:sizeof(hud) atIndex:0];
++            [enc setFragmentBytes:&hud length:sizeof(hud) atIndex:0];
++            [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];
++        }
++        [enc endEncoding];
++        double asked = now;
++        [cb addCompletedHandler:^(id<MTLCommandBuffer> done) {
++            sm_done_reading(ia);
++            sm_done_reading(ib);
++            if (sm_log()) fprintf(stderr, "fg60 seq=%llu t=%.2f gpu_us=%.0f wait_us=%.0f err=%d\n", (unsigned long long)seq, t,
++                                  (done.GPUEndTime - done.GPUStartTime) * 1e6, (done.GPUEndTime - asked) * 1e6,
++                                  done.status == MTLCommandBufferStatusError);
++        }];
++        int made = args.moving && t > 0.005 && t < 0.995;
++        sm_note_display(drawable, seq, made);
++        [cb presentDrawable:drawable];
++        [cb commit];
++        fg_note_shown();
++        shown_seq = made ? 0 : seq;
++    }
++    return NULL;
++}
++
++// SILVEX_FG60_REAL=<15 to 60>: the most real frames a second. On a Mac without a fan a steady lower rate lasts;
++// going flat out heats it until the processor drops to less than half its clock. Called without submit_lock.
++static u64 sm_hold(void)
++{
++    static double rate = -1;
++    static u64 next;
++    if (rate < 0) {
++        const char *e = getenv("SILVEX_FG60_REAL");
++        rate = e ? atof(e) : 0;
++        if (!(rate >= 15.0 && rate <= 60.0)) rate = 0;
++    }
++    // Loading screens and menus have no motion and run free: the title loads faster the more frames it makes.
++    if (rate == 0 || !atomic_load(&sm_playing)) return 0;
++    u64 now = now_ns(), period = (u64)(1e9 / rate), slept = 0;
++    if (now < next && next - now <= period) {
++        struct timespec ts = { 0, (long)(next - now) };
++        nanosleep(&ts, NULL);
++        slept = now_ns() - now;
++        next += period;
++    } else next = now + period;
++    return slept;
++}
++
++static BOOL sm_start(void)
++{
++    static dispatch_once_t once;
++    static BOOL ok;
++    dispatch_once(&once, ^{
++        NSError *e = nil;
++        id<MTLLibrary> lib = [device newLibraryWithSource:SM_SOURCE options:nil error:&e];
++        MTLRenderPipelineDescriptor *d = [MTLRenderPipelineDescriptor new];
++        d.vertexFunction = [lib newFunctionWithName:@"sm_vertex"];
++        d.fragmentFunction = [lib newFunctionWithName:@"sm_fragment"];
++        d.colorAttachments[0].pixelFormat = MTLPixelFormatBGRA8Unorm;
++        sm_pso = lib ? [device newRenderPipelineStateWithDescriptor:d error:&e] : nil;
++        d.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA16Float;
++        d.fragmentFunction = [lib newFunctionWithName:@"sm_field"];
++        sm_field_pso = sm_pso ? [device newRenderPipelineStateWithDescriptor:d error:&e] : nil;
++        d.fragmentFunction = [lib newFunctionWithName:@"sm_median"];
++        sm_median_pso = sm_field_pso ? [device newRenderPipelineStateWithDescriptor:d error:&e] : nil;
++        pthread_t thread;
++        ok = sm_median_pso && !pthread_create(&thread, NULL, sm_thread, NULL);
++        fg_counts_all = ok;
++        if (ok) { pthread_detach(thread); fprintf(stderr, "winmac_metal: Silvex display thread active (SILVEX_FG60=1)\n"); }
++        else fprintf(stderr, "winmac_metal: Silvex display thread unavailable: %s\n", e.localizedDescription.UTF8String ?: "?");
++    });
++    return ok;
++}
++
++static id<MTLTexture> sm_texture(id<MTLTexture> have, NSUInteger w, NSUInteger h, MTLPixelFormat f, MTLTextureUsage u)
++{
++    if (have && have.width == w && have.height == h && have.pixelFormat == f) return have;
++    MTLTextureDescriptor *d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:f width:w height:h mipmapped:NO];
++    d.storageMode = MTLStorageModePrivate;
++    d.usage = u;
++    return [device newTextureWithDescriptor:d];
++}
++
++static void draw_panels(id<MTLRenderCommandEncoder> encoder, id<MTLTexture> target);
++
++// Hands the presented picture over. The caller holds submit_lock.
++static void sm_capture(struct present_args *a, id<MTLTexture> src, id<MTLRenderPipelineState> pipeline)
++{
++    int snap = atomic_exchange_explicit(&fg_snap_valid, 0, memory_order_acq_rel);
++    NSUInteger sw = fg_snap_w, sh = fg_snap_h;
++    fg_snap_w = fg_snap_h = 0;
++    int moving = snap && fg_motion_snap && sw && sh && !fg_snap_reset;
++    struct fps_hud_uniform hud;
++    int hud_on = fps_overlay_enabled() && fps_hud_pipeline;
++    if (hud_on) fill_fps_hud(&hud, 1280, 720, 1);
++
++    os_unfair_lock_lock(&sm_lock);
++    if (hud_on) sm_hud = hud;
++    sm_hud_on = hud_on;
++    int k = -1;
++    for (int i = 0; i < SM_SLOTS; i++) {
++        struct sm_slot *s = &sm_slots[i];
++        if (s->state == 1 || s->reading || (s->state == 2 && (s->seq >= sm_floor || s->seq == sm_newest))) continue;
++        if (k < 0 || s->seq < sm_slots[k].seq) k = i;
++    }
++    if (k < 0) { sm_dropped++; os_unfair_lock_unlock(&sm_lock); return; }
++    struct sm_slot *s = &sm_slots[k];
++    s->state = 1;
++    s->seq = ++sm_seq;
++    u64 seq = s->seq;
++    os_unfair_lock_unlock(&sm_lock);
++
++    s->color = sm_texture(s->color, src.width, src.height, MTLPixelFormatBGRA8Unorm, MTLTextureUsageShaderRead | MTLTextureUsageRenderTarget);
++    s->motion = moving ? sm_texture(s->motion, sw, sh, fg_motion_snap.pixelFormat, MTLTextureUsageShaderRead) : s->motion;
++    moving = moving && s->motion;
++    s->has_motion = moving;
++    atomic_store(&sm_playing, moving);
++    if (moving) {
++        s->mv[0] = (fg_mv_scale_custom ? fg_mv_sx : fg_snap_mv_sx) / (float)sw;
++        s->mv[1] = (fg_mv_scale_custom ? fg_mv_sy : fg_snap_mv_sy) / (float)sh;
++    }
++    id<MTLCommandBuffer> cb = [queue commandBuffer];
++    if (moving) {
++        id<MTLBlitCommandEncoder> blit = [cb blitCommandEncoder];
++        [blit waitForFence:fence];
++        [blit copyFromTexture:fg_motion_snap sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0, 0, 0)
++                   sourceSize:MTLSizeMake(sw, sh, 1) toTexture:s->motion destinationSlice:0 destinationLevel:0
++            destinationOrigin:MTLOriginMake(0, 0, 0)];
++        [blit updateFence:fence];
++        [blit endEncoding];
++    }
++    MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
++    pass.colorAttachments[0].texture = s->color;
++    pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
++    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
++    id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:pass];
++    [enc waitForFence:fence beforeStages:MTLRenderStageFragment];
++    [enc setRenderPipelineState:pipeline];
++    [enc setFragmentTexture:src atIndex:0];
++    [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
++    if (a->overlay && overlay_pipeline) {
++        [enc setRenderPipelineState:overlay_pipeline];
++        [enc setFragmentTexture:OBJ(a->overlay) atIndex:0];
++        [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
++    }
++    draw_panels(enc, s->color);
++    [enc updateFence:fence afterStages:MTLRenderStageFragment];
++    [enc endEncoding];
++    [cb addCompletedHandler:^(id<MTLCommandBuffer> done) {
++        BOOL failed = done.status == MTLCommandBufferStatusError;
++        u64 now = now_ns();
++        os_unfair_lock_lock(&sm_lock);
++        struct sm_slot *d = &sm_slots[k];
++        d->state = failed ? 0 : 2;
++        d->ready_ns = now;
++        if (!failed && seq > sm_newest) {
++            double gap = sm_newest_ns ? (double)(now - sm_newest_ns) * 1e-9 / (double)(seq - sm_newest) : sm_interval;
++            if (gap < 0.3) sm_interval = 0.88 * sm_interval + 0.12 * fmax(gap, 0.006);
++            sm_newest = seq;
++            sm_newest_ns = now;
++        }
++        os_unfair_lock_unlock(&sm_lock);
++        if (failed) {
++            static _Atomic u64 said;
++            if (atomic_fetch_add(&said, 1) < 4)
++                fprintf(stderr, "winmac_metal: display copy failed: %s\n", done.error.localizedDescription.UTF8String ?: "?");
++        }
++    }];
++    [cb commit];
++}
++
++// One line a second for Silvex's live charts: real and made frames.
++static void pr_fps_report(struct present_args *a)
++{
++    static u64 since, real_count, prev_tick, peak;
++    static unsigned generated_start;
++    // Collect one interval per submitted real frame. A long second
++    // with >512 presents has no interval list, never a partial one.
++    static uint32_t pr_us[512];
++    u64 tick = now_ns();
++    if (since) {
++        if (real_count < 512) {
++            u64 us = (tick - prev_tick + 500) / 1000;
++            pr_us[real_count] = us > UINT32_MAX ? UINT32_MAX : (uint32_t)us;
++        }
++        real_count++;
++        if (tick - prev_tick > peak) peak = tick - prev_tick;
++        if (tick - since >= 1000000000ull) {
++            char list[512*11+1] = "";
++            size_t used = 0;
++            if (real_count <= 512) {
++                for (unsigned i=0; i<real_count; i++) {
++                    int n = snprintf(list+used, sizeof(list)-used, "%s%u", i ? "," : "", pr_us[i]);
++                    if (n <= 0 || (size_t)n >= sizeof(list)-used) { list[0] = 0; break; }
++                    used += (size_t)n;
++                }
++            }
++            unsigned made = fg_shown_head - generated_start;
++            if (fg_counts_all) made = made > real_count ? made - (unsigned)real_count : 0;
++            fprintf(stderr, "FPS_SAMPLE t=%.6f duration=%.6f real=%llu generated=%u queue=%llu built=%llu max_ms=%.2f us=%s\n",
++                    (double)tick/1e9, (double)(tick-since)/1e9, (unsigned long long)real_count,
++                    made, (unsigned long long)a->pipes_left,
++                    (unsigned long long)a->pipes_done, (double)peak/1e6, list);
++            fflush(stderr);
++            since = 0;
++        }
++    }
++    if (!since) {
++        since = tick;
++        real_count = peak = 0;
++        generated_start = fg_shown_head;
++    }
++    prev_tick = tick;
++}
++
+ static NTSTATUS present(void *p)
+ {
+     if (tl_on()) { os_unfair_lock_lock(&tl_lock); double nowt = tl_now();
+@@ -2175,6 +2710,26 @@ static NTSTATUS present(void *p)
+         if (a->refit) fit_layer();
+         u64 asked = now_ns();
+         mfx_fg_init();
++        pr_game_mode();
++        // Silvex: the display thread shows the pictures; this one only hands them over.
++        if (sm_wanted()) {
++            id<MTLRenderPipelineState> copy = mfx_fg_enabled && mfx_fg_ok && a->texture ? make_present_pipeline() : nil;
++            if (copy && sm_start()) {
++                pthread_mutex_lock(&submit_lock);
++                sm_capture(a, OBJ(a->texture), copy);
++                atomic_store(&sm_active, 1);
++                if (report_queue) pr_fps_report(a);
++                pthread_mutex_unlock(&submit_lock);
++                CGSize size = layer.drawableSize;
++                a->waited_ns = sm_hold();
++                a->width = size.width;
++                a->height = size.height;
++                a->cpu_ns = now_ns() - start;
++                a->ok = 1;
++                return 0;
++            }
++            atomic_store(&sm_active, 0);
++        }
+         int want_fg = (mfx_fg_enabled && mfx_fg_ok && a->texture
+                        && atomic_load_explicit(&fg_snap_valid, memory_order_acquire)
+                        && atomic_load_explicit(&fg_prev_ready, memory_order_acquire));
+@@ -2382,6 +2937,7 @@ static NTSTATUS present(void *p)
+                                         atomic_fetch_add(gpu_word, cb_ns);
+                                     }
+                                 }];
++                                sm_note_display(drawable_interp, a->frame, 1);
+                                 [cb_interp presentDrawable:drawable_interp];
+                                 [cb_interp commit];
+                                 fg_note_shown();
+@@ -2494,51 +3050,14 @@ static NTSTATUS present(void *p)
+             pr_minimum = rate && !strcmp(rate, "30") ? 1.0/30.0 :
+                          rate && !strcmp(rate, "40") ? 1.0/40.0 : 0.0;
+         }
++        sm_note_display(drawable, a->frame, 0);
+         if (fg_paced_real) [commands presentDrawable:drawable afterMinimumDuration:fg_pace_dt];
+         else if (pr_minimum > 0) [commands presentDrawable:drawable afterMinimumDuration:pr_minimum];
+         else [commands presentDrawable:drawable];
+         [commands commit];
+         // Count submitted real and intermediate frames independently of HUD visibility.
+         // The first present is the time origin, not part of the first interval.
+-        if (report_queue) {
+-            static u64 since, real_count, prev_tick, peak;
+-            static unsigned generated_start;
+-            // Collect one interval per submitted real frame. A long second
+-            // with >512 presents has no interval list, never a partial one.
+-            static uint32_t pr_us[512];
+-            u64 tick = now_ns();
+-            if (since) {
+-                if (real_count < 512) {
+-                    u64 us = (tick - prev_tick + 500) / 1000;
+-                    pr_us[real_count] = us > UINT32_MAX ? UINT32_MAX : (uint32_t)us;
+-                }
+-                real_count++;
+-                if (tick - prev_tick > peak) peak = tick - prev_tick;
+-                if (tick - since >= 1000000000ull) {
+-                    char list[512*11+1] = "";
+-                    size_t used = 0;
+-                    if (real_count <= 512) {
+-                        for (unsigned i=0; i<real_count; i++) {
+-                            int n = snprintf(list+used, sizeof(list)-used, "%s%u", i ? "," : "", pr_us[i]);
+-                            if (n <= 0 || (size_t)n >= sizeof(list)-used) { list[0] = 0; break; }
+-                            used += (size_t)n;
+-                        }
+-                    }
+-                    fprintf(stderr, "FPS_SAMPLE t=%.6f duration=%.6f real=%llu generated=%u queue=%llu built=%llu max_ms=%.2f us=%s\n",
+-                            (double)tick/1e9, (double)(tick-since)/1e9, (unsigned long long)real_count,
+-                            fg_shown_head-generated_start, (unsigned long long)a->pipes_left,
+-                            (unsigned long long)a->pipes_done, (double)peak/1e6, list);
+-                    fflush(stderr);
+-                    since = 0;
+-                }
+-            }
+-            if (!since) {
+-                since = tick;
+-                real_count = peak = 0;
+-                generated_start = fg_shown_head;
+-            }
+-            prev_tick = tick;
+-        }
++        if (report_queue) pr_fps_report(a);
+         if (lv_frame) cap_present(lv_next - 1);
+         pthread_mutex_unlock(&submit_lock);
+         a->width = target.width;
