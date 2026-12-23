@@ -5,7 +5,7 @@
 <p align="center">A native game launcher for Apple Silicon Macs, by <a href="https://github.com/zidhuship">Sidharth S</a></p>
 
 <p align="center">
-<a href="https://github.com/zidhuship/silvex/releases/latest/download/Silvex-1.0-arm64.dmg"><img src="https://img.shields.io/badge/Download-Silvex%201.0-4A63F0?style=for-the-badge&logo=apple&logoColor=white" alt="Download Silvex 1.0"></a>
+<a href="https://github.com/zidhuship/silvex/releases/latest/download/Silvex.dmg"><img src="https://img.shields.io/badge/Download-Silvex%201.0.1-4A63F0?style=for-the-badge&logo=apple&logoColor=white" alt="Download Silvex 1.0.1"></a>
 </p>
 
 <p align="center"><a href="https://buymeacoffee.com/zidhuxd"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="48" alt="Buy me a coffee"></a></p>
@@ -18,7 +18,7 @@ Silvex sets up the [WinMac](https://github.com/Dhwaj1108/WinMac-16GB) compatibil
 
 - **1080p with 60 Hz frame generation.** A display thread fills in the pictures between rendered frames.
 - **Steady sound.** The sound gets its own share of the CPU, and a MacBook Air is kept from overheating.
-- **Guided setup.** Silvex builds the engine for you and shows each step as it happens.
+- **The engine is included.** The 47 MB download holds a ready-built WinMac. It installs in about a minute, with a progress bar.
 - **Four presets and a benchmark** that counts rendered frames separately from generated ones.
 - **Controller, keyboard and mouse**, with remapping, stick calibration and driving keys.
 - **Save backups** that are compared with the originals.
@@ -30,13 +30,15 @@ Silvex sets up the [WinMac](https://github.com/Dhwaj1108/WinMac-16GB) compatibil
 
 ## Quick start
 
-1. **Install Silvex.** [Download the DMG](https://github.com/zidhuship/silvex/releases/latest), open it and double-click **Silvex**. Apple has not notarized the app, so macOS may block it the first time. If it does, open **System Settings → Privacy & Security** and choose **Open Anyway**, or [build it yourself](#build-silvex).
-2. **Add your game.** Choose its folder or its main `.exe`. Keep all of the game's files together in that folder.
-3. **Click Set Up and Play.** Silvex downloads the WinMac source, applies its patches and builds it. The first build can take an hour.
-4. **Install anything that is missing.** Silvex names the next step if you need Rosetta, Apple's Command Line Tools, [Homebrew](https://brew.sh) or Apple's [Game Porting Toolkit](https://developer.apple.com/games/game-porting-toolkit/). You download the toolkit from Apple yourself, then choose its `.dmg` in **Setup**.
+1. **Install Silvex.** [Download Silvex.dmg](https://github.com/zidhuship/silvex/releases/latest/download/Silvex.dmg), open it and drag **Silvex** onto the **Applications** folder. Then open Silvex from Applications.
+2. **Allow it the first time.** Apple has not notarized the app, so macOS may block it. If it does, open **System Settings → Privacy & Security** and choose **Open Anyway**, or [build it yourself](#build-silvex).
+3. **Install the engine.** Open **Setup** and work down the list. You need Rosetta and Apple's [Game Porting Toolkit](https://developer.apple.com/games/game-porting-toolkit/). Only Apple may hand out the toolkit, so you sign in there (a free account works), download the `.dmg` and choose it in Silvex. Then click **Install Engine**.
+4. **Add your game.** Choose its folder or its main `.exe`. Keep all of the game's files together in that folder.
 5. **Let the shaders finish.** The first minutes of a new game are slow while they compile. After that, click **Play**.
 
-You can keep using your Mac during setup. The small progress window can be hidden without stopping the build, but keep Silvex open.
+![The Setup page with its engine checklist and Install Engine button](docs/setup-page.png)
+
+The included engine needs macOS 26.4 or newer. On an older macOS, Silvex builds the engine on your Mac instead: that also needs Apple's Command Line Tools and [Homebrew](https://brew.sh), and takes about an hour.
 
 Prefer to do it by hand? Follow the [manual setup](docs/manual-setup.md).
 
@@ -46,8 +48,8 @@ Prefer to do it by hand? Follow the [manual setup](docs/manual-setup.md).
 | --- | --- |
 | **Chip** | Any Apple Silicon chip. M3 or newer is a better starting point |
 | **Memory** | 16 GB or more |
-| **macOS** | 15 or newer. Frame generation needs 26 or newer |
-| **Free space** | 15 GB, besides the game and its shaders |
+| **macOS** | 26.4 or newer for the included engine. 15 or newer if Silvex builds it. Frame generation needs 26 |
+| **Free space** | 2 GB, or 15 GB if Silvex builds the engine. The game and its shaders are extra |
 
 Silvex has been tested on one Mac: a MacBook Air M5 with 16 GB. The other rows are advice, not results.
 
@@ -127,7 +129,8 @@ A new game compiles thousands of shaders on its first run, and new places can ad
 | **Black screen** | See whether the count on the Shaders page changes. If it does not, quit the game and use **Setup → Check Setup** |
 | **Trails behind moving things** | Turn off frame generation in Graphics |
 | **Presets change nothing** | Press Fn + F10 in the game and set its upscaler, frame generation and scaling to Default |
-| **Setup stopped** | Finish the step it names, then choose **Retry** |
+| **"Silvex can't be opened"** | Version 1.0 could fail like this after installing itself. Download 1.0.1 and drag it to Applications |
+| **Setup stopped** | Open **Setup**, finish any step without a tick, then click the button again. Your saves stay in place |
 | **"WinMac source changed"** | Setup never overwrites your edits. Move the engine folder aside, keep it for its saves, and set up again |
 | **The game is not accepted** | Choose the main 64-bit `.exe` inside the complete game folder |
 
@@ -165,7 +168,15 @@ git clone https://github.com/zidhuship/silvex.git
 ./silvex/Silvex/build.sh --dmg
 ```
 
-The output shows where `Silvex.app` and the DMG are. This builds the launcher only, not WinMac.
+The output shows where `Silvex.app` and the DMG are. This builds the launcher only, and Silvex then builds WinMac on your Mac. To include a ready-built engine, pack a finished WinMac folder first. Apple's files are left out:
+
+```bash
+python3 ./silvex/Silvex/Engine/pack.py "$HOME/Library/Application Support/Silvex/Engines/WinMac-1.2" ./engine
+```
+
+```bash
+ENGINE_DIR="$PWD/engine" ./silvex/Silvex/build.sh --dmg
+```
 
 ## Verify or remove the patches
 
@@ -183,7 +194,7 @@ The first tests the app. The second applies every patch to a temporary copy of W
 
 Silvex is made by [Sidharth S](https://github.com/zidhuship) and released under [GPL-3.0-or-later](LICENSE), without warranty.
 
-It runs games through [WinMac](https://github.com/Dhwaj1108/WinMac-16GB) by its contributors. [NOTICE](NOTICE) lists what came from whom.
+It runs games through [WinMac](https://github.com/Dhwaj1108/WinMac-16GB) by its contributors. [NOTICE](NOTICE) lists what came from whom. The source code of the included engine is on the [release page](https://github.com/zidhuship/silvex/releases/latest).
 
 Silvex is an independent project. It is not affiliated with or endorsed by Rockstar Games, Take-Two Interactive, Apple or Microsoft. Trademarks belong to their owners.
 

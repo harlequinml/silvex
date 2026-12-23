@@ -116,8 +116,8 @@ import Combine
     func applicationDidFinishLaunching(_ notification: Notification) {
         let source = Bundle.main.bundleURL
         let home = FileManager.default.homeDirectoryForCurrentUser
-        if AppInstall.isInstaller(source,home:home) {
-            AppInstall.present(source:source,home:home)
+        if AppInstall.isMisplaced(source,home:home) {
+            AppInstall.explain()
             return
         }
         // --preview <page>: example data only, for screenshots.
@@ -132,7 +132,19 @@ import Combine
                 store.installing = true
                 store.busy = "Setting up WinMac…"
             }
+            if args[2] == "installing" {
+                store.page = .setup
+                store.setupProgress = SetupProgress(packed:true,overall:46,phase:.wine,title:"Unpacking the engine",elapsed:9)
+                store.installing = true
+                store.busy = "Installing the engine…"
+            }
             if args[2] == "benchmark" { store.page = .graphics; store.performanceOpen = true }
+            if args[2] == "engine" {
+                store.library = Library()
+                store.packed = true
+                store.absent = [.toolkit]
+                store.page = .setup
+            }
             if args[2] == "welcome" { store.library = Library() }
         } else { store = Store() }
         let screen = NSHostingView(rootView:Dashboard(store:store))
@@ -188,6 +200,7 @@ import Combine
         window?.makeKeyAndOrderFront(nil)
         return true
     }
+    func applicationDidBecomeActive(_ notification:Notification) { store?.checkSteps() }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication) -> Bool { store?.locked == false }
     func applicationShouldTerminate(_ sender:NSApplication) -> NSApplication.TerminateReply {
         if store?.locked == true {

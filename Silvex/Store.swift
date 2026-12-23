@@ -146,6 +146,9 @@ enum Session {
     @Published var autoPlay = false
     var pendingGame: UUID?
     @Published var requirement: Requirement?
+    /// What setup still needs. Nil until the first check finishes.
+    @Published var absent: Set<Requirement>?
+    @Published var packed = PackedEngine.usable() != nil
     @Published var setupProgress = SetupProgress()
     @Published var showSetupPanel = false
     var setupID = UUID()
@@ -202,7 +205,7 @@ enum Session {
         if !busy.isEmpty { return busy }
         if !status.isEmpty { return status }
         if game == nil { return "Add a game to start" }
-        if needsEngine { return "Ready to set up WinMac" }
+        if needsEngine { return "Get the engine to play" }
         if needsMetalUpdate { return "Update WinMac to fix shader loading" }
         return game?.linked == true ? "Linked launcher" : "WinMac connected"
     }
@@ -232,6 +235,7 @@ enum Session {
         watch.resume()
         scanCache()
         refresh()
+        checkSteps()
     }
 
     func scanCache() {
@@ -445,7 +449,8 @@ enum Session {
         guard !locked else { return }
         if !check && game == nil { add(); return }
         if needsEngine || needsMetalUpdate || timingRequired {
-            if check || requirement != nil { page = .setup } else { install(play:true) }
+            let stepsLeft = needsEngine ? absent?.isEmpty != true : requirement != nil
+            if check || stepsLeft { page = .setup } else { install(play:true) }
             return
         }
         do {

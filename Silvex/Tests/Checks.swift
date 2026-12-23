@@ -484,80 +484,61 @@ import Foundation
         print("PASS · live stages, library symlinks, scoped Wine counts, retries, stale activity, ETA, skip and game startup")
     }
 
-    static func installTests(_ root: URL) throws {
+    static func packedTests() throws {
         let fm = FileManager.default
-        let shared = root.appendingPathComponent("Applications")
+        let folder = fm.temporaryDirectory.appendingPathComponent("Silvex-packed-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at:folder) }
+        let bundle = folder.appendingPathComponent("app"), root = folder.appendingPathComponent("engine")
+        try fm.createDirectory(at:bundle,withIntermediateDirectories:true)
+        let hash = String(repeating:"a",count:64)
+        func write(_ macOS:String) throws { try Data("version=1.2-1\nmacos=\(macOS)\nfiles=3\nsha256=\(hash)\n".utf8).write(to:bundle.appendingPathComponent("Engine.txt")) }
+        func usable() -> PackedEngine? { PackedEngine.usable(bundle:bundle,root:root) }
+        try write("15.0")
+        precondition(usable() == nil) // no archive
+        try Data([1]).write(to:bundle.appendingPathComponent("Engine.tar.xz"))
+        precondition(usable()?.version == "1.2-1")
+        for name in ["engine.zsh","install.zsh"] { try Data().write(to:bundle.appendingPathComponent(name)) }
+        try write("99.0")
+        precondition(usable() == nil)
+        try write("15.0")
+        // An engine built on this Mac is never replaced. A ready-built one can be repaired.
+        try fm.createDirectory(at:root,withIntermediateDirectories:true)
+        precondition(usable() == nil)
+        try Data().write(to:root.appendingPathComponent(".silvex-prebuilt"))
+        precondition(usable() != nil)
+        precondition(PackedEngine("version=1\nmacos=26\nsha256=\(hash)") == nil && PackedEngine("") == nil)
+
+        precondition(Installer.percent("SX_PERCENT 42") == 42 && Installer.percent("SX_PERCENT 101") == nil && Installer.percent("SX_PERCENT x") == nil)
+        let start = Date(timeIntervalSince1970:1_000)
+        let reader = SetupReader(root:root,packed:true,now:start)
+        var last = -1
+        for (index,item) in SetupPhase.packedSteps.enumerated() {
+            precondition(Installer.stage("SX_STEP "+item.step) == item.step)
+            reader.record(item.step,now:start)
+            reader.record(percent:index*20,now:start)
+            reader.record(percent:0,now:start) // never moves back
+            let now = reader.snapshot(now:start.addingTimeInterval(5))
+            precondition(now.phase == item.phase && now.title == item.step && now.overall == index*20 && now.overall! > last)
+            precondition(SetupPhase.shown(packed:true).contains(now.phase) && now.percent == "\(index*20)%")
+            last = now.overall!
+        }
+    }
+    static func installTests(_ root: URL) throws {
         let home = root.appendingPathComponent("Test User")
-        let personal = home.appendingPathComponent("Applications")
-        let folders = [shared,personal]
-        let source = home.appendingPathComponent("Downloads/Silvex.app")
-        let target = shared.appendingPathComponent("Silvex.app")
-        let old = personal.appendingPathComponent("Silvex.app")
-        let saved = home.appendingPathComponent("Library.json")
-        func writeApp(_ app: URL, _ version: String, _ build: Int, id: String = AppInstall.identifier) throws {
-            let exec = app.appendingPathComponent("Contents/MacOS/Silvex")
-            try fm.createDirectory(at:exec.deletingLastPathComponent(),withIntermediateDirectories:true)
-            try Data("stub".utf8).write(to:exec)
-            try fm.setAttributes([.posixPermissions:0o700],ofItemAtPath:exec.path)
-            let info = ["CFBundleIdentifier":id, "CFBundleExecutable":"Silvex",
-                        "CFBundleShortVersionString":version, "CFBundleVersion":String(build)]
-            try PropertyListSerialization.data(fromPropertyList:info,format:.xml,options:0)
-                .write(to:app.appendingPathComponent("Contents/Info.plist"))
+        func misplaced(_ path: String) -> Bool { AppInstall.isMisplaced(URL(fileURLWithPath:path),home:home) }
+        precondition(misplaced(home.path + "/Downloads/Silvex.app"))
+        precondition(misplaced("/private/var/folders/x/AppTranslocation/test/d/Silvex.app"))
+        precondition(!misplaced("/Applications/Silvex.app"))
+        precondition(!misplaced(home.path + "/Applications/Silvex.app"))
+        precondition(!misplaced("/Volumes/No Such Disk/Silvex.app"))
+        let toolkit = root.appendingPathComponent("toolkit.dmg")
+        precondition(FileManager.default.createFile(atPath:toolkit.path,contents:Data()))
+        for packed in [false,true] {
+            precondition(!Installer.missing(toolkit:toolkit,packed:packed).contains(.toolkit))
+            precondition(Installer.missing(toolkit:toolkit,packed:packed).isSubset(of:Installer.missing(toolkit:nil,packed:packed)))
         }
-        func plan() throws -> AppInstall { try AppInstall(source:source,folders:folders) }
-        try fm.createDirectory(at:shared,withIntermediateDirectories:true)
-        try writeApp(source,"2.0",5)
-        try Data("saved".utf8).write(to:saved)
-        precondition(AppInstall.isInstaller(source,home:home))
-        precondition(!AppInstall.isInstaller(target,home:home))
-        precondition(AppInstall.isInstaller(URL(fileURLWithPath:"/tmp/AppTranslocation/test/d/Silvex.app"),home:home))
-        let fresh = try plan()
-        precondition(fresh.action == "Install" && fresh.target.path == target.path)
-        try fresh.apply(isRunning:{false},verify:{_ in})
-        reject { try fresh.apply(isRunning:{false},verify:{_ in}) }
-        let same = try plan()
-        precondition(same.action == "Replace" && same.existing?.build == 5)
-        try same.apply(isRunning:{false},verify:{_ in})
-        try fm.removeItem(at:target)
-        try writeApp(old,"1.2.0",3)
-        let update = try plan()
-        precondition(update.action == "Replace" && update.target.path == old.path)
-        reject { try update.apply(isRunning:{true},verify:{_ in}) }
-        reject { try update.apply(isRunning:{false},verify:{url in
-            if url != old { throw Problem("Corrupt staged app") }
-        }) }
-        let before = try plan()
-        precondition(before.existing == update.existing)
-        try update.apply(isRunning:{false},verify:{_ in})
-        let after = try plan()
-        let personalContents = try fm.contentsOfDirectory(atPath:personal.path)
-        precondition(after.existing?.build == 5 && personalContents == ["Silvex.app"])
-        precondition(!fm.fileExists(atPath:target.path) && fm.contents(atPath:saved.path) == Data("saved".utf8))
-        try writeApp(target,"2.0.0",5)
-        reject { _ = try plan() }
-        try fm.removeItem(at:target)
-        try writeApp(old,"3.0.0",6)
-        reject { _ = try plan() }
-        try writeApp(source,"2.1",9)
-        for (version, build) in [("1.0",1), ("1.4",4), ("2.0",8), ("2.1",9)] {
-            try writeApp(old,version,build)
-            let upgrade = try plan()
-            precondition(upgrade.action == "Replace" && upgrade.target.path == old.path)
-            try upgrade.apply(isRunning:{false},verify:{_ in})
-            let installed = try AppInstall.Copy(at:old)
-            precondition(installed.build == 9 && installed.version == "2.1")
-            precondition(fm.contents(atPath:saved.path) == Data("saved".utf8))
-        }
-        for (version, build) in [("2.1",10), ("2.2",9), ("2.2",8)] {
-            try writeApp(old,version,build)
-            reject { _ = try plan() }
-        }
-        print("PASS · a newer build replaces an older one, and never the reverse")
-        try writeApp(old,"1.0",1,id:"unrelated.application")
-        reject { _ = try plan() }
-        try fm.removeItem(at:old)
-        try fm.createSymbolicLink(at:old,withDestinationURL:source)
-        reject { _ = try plan() }
-        print("PASS · install, replace in place, conflicts, failed checks, running app, saved library and downgrade guards")
+        precondition(Installer.missing(toolkit:nil,packed:true).isSubset(of:Set(Installer.steps(packed:true))))
+        try packedTests()
+        print("PASS · opening from Downloads or a translocated copy asks for a move to Applications")
     }
 }

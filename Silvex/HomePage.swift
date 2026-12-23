@@ -25,7 +25,7 @@ struct HomePage: View {
         VStack(alignment:.leading,spacing:0) {
             Spacer()
             Text(store.readyLabel).font(.system(size:15,weight:.medium)).foregroundStyle(Color.soft).lineLimit(1)
-            Text(store.game?.homeTitle ?? "Bring your own game")
+            Text((store.game?.homeTitle ?? "Bring your own game") + "\u{2009}")
                 .font(.system(size:store.game == nil ? 72:104,weight:.bold)).tracking(-3).lineLimit(1).minimumScaleFactor(0.4)
             HStack(spacing:14) {
                 Button { store.launch() } label: {
@@ -47,7 +47,10 @@ struct HomePage: View {
                             .toggleStyle(.switch).font(.system(size:14,weight:.medium)).padding(.leading,10).disabled(store.locked)
                     }
                 } else {
-                    Text("Choose its folder or main .exe. Silvex sets up the rest.").font(.system(size:14)).foregroundStyle(Color.soft).padding(.leading,6)
+                    if store.needsEngine {
+                        Button("Get the Engine") { store.page = .setup }.buttonStyle(GlassStyle(size:.large)).disabled(store.locked)
+                    }
+                    Text(store.needsEngine ? "You need both to play." : "Choose its folder or main .exe.").font(.system(size:14)).foregroundStyle(Color.soft).padding(.leading,6)
                 }
             }.padding(.top,16)
             Spacer()

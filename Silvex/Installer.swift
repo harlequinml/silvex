@@ -70,8 +70,24 @@ struct GameFile: Equatable {
     }
 }
 
-enum Requirement: String {
-    case brew, tools, rosetta, toolkit
+enum Requirement: String, CaseIterable {
+    case tools, rosetta, brew, toolkit
+    var name: String {
+        switch self {
+        case .tools: return "Apple's Command Line Tools"
+        case .rosetta: return "Rosetta"
+        case .brew: return "Homebrew"
+        case .toolkit: return "Apple's Game Porting Toolkit"
+        }
+    }
+    var help: String {
+        switch self {
+        case .tools: return "Click Install, then follow Apple's window."
+        case .rosetta: return "Copies Apple's install command. Paste it into Terminal and press Return."
+        case .brew: return "Download the .pkg file from the page that opens, then run it."
+        case .toolkit: return "Sign in to Apple, download the .dmg, then choose it here."
+        }
+    }
     var title: String {
         switch self {
         case .brew: return "Install Homebrew"
@@ -90,6 +106,35 @@ enum Requirement: String {
     }
 }
 
+/// The ready-built engine inside the app, as described by Engine.txt.
+struct PackedEngine: Equatable {
+    let version: String
+    let macOS: OperatingSystemVersion
+    static func == (a: PackedEngine, b: PackedEngine) -> Bool { a.version == b.version }
+
+    init?(_ text: String) {
+        var facts = [Substring:Substring]()
+        for line in text.split(separator:"\n") {
+            let pair = line.split(separator:"=",maxSplits:1)
+            if pair.count == 2 { facts[pair[0]] = pair[1] }
+        }
+        let numbers = (facts["macos"] ?? "").split(separator:".").compactMap { Int($0) }
+        guard let version = facts["version"], numbers.count == 2, facts["sha256"]?.count == 64 else { return nil }
+        self.version = String(version)
+        macOS = OperatingSystemVersion(majorVersion:numbers[0],minorVersion:numbers[1],patchVersion:0)
+    }
+    /// Nil when this copy of Silvex has no engine, this macOS is too old for it, or an engine was built on this Mac.
+    static func usable(bundle: URL = Job.resources, root: URL = Installer.root) -> PackedEngine? {
+        let fm = FileManager.default
+        guard let text = try? String(contentsOf:bundle.appendingPathComponent("Engine.txt"),encoding:.utf8),
+              let engine = PackedEngine(text), ProcessInfo.processInfo.isOperatingSystemAtLeast(engine.macOS),
+              fm.fileExists(atPath:bundle.appendingPathComponent("Engine.tar.xz").path),
+              !fm.fileExists(atPath:root.path) || fm.fileExists(atPath:root.appendingPathComponent(".silvex-prebuilt").path)
+        else { return nil }
+        return engine
+    }
+}
+
 enum Installer {
     static let root = Library.directory.appendingPathComponent("Engines/WinMac-1.2",isDirectory:true)
     static var ready: Bool { FileManager.default.fileExists(atPath:root.appendingPathComponent(".silvex-ready").path) }
@@ -105,16 +150,42 @@ enum Installer {
         FileManager.default.fileExists(atPath:folder.appendingPathComponent(".silvex-smooth").path)
     }
     static func job(toolkit: URL?, bundle: URL = Job.resources) throws -> Job {
-        let script = bundle.appendingPathComponent("install.zsh")
+        let script = bundle.appendingPathComponent(PackedEngine.usable(bundle:bundle) != nil ? "engine.zsh" : "install.zsh")
         guard FileManager.default.fileExists(atPath:script.path) else { throw Problem("Reinstall Silvex to restore the setup script.") }
         return Job(script:script,arguments:[],environment:toolkit.map { ["GPTK_DMG":$0.path] } ?? [:])
+    }
+    static func steps(packed: Bool) -> [Requirement] { packed ? [.rosetta,.toolkit] : Requirement.allCases }
+    /// The same tests engine.zsh and install.zsh make, so a finished checklist means setup can start.
+    static func missing(toolkit: URL?, packed: Bool) -> Set<Requirement> {
+        func passes(_ tool: String, _ arguments: [String]) -> Bool {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath:tool)
+            process.arguments = arguments
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = FileHandle.nullDevice
+            guard (try? process.run()) != nil else { return false }
+            process.waitUntilExit()
+            return process.terminationStatus == 0
+        }
+        let fm = FileManager.default
+        var result = Set<Requirement>()
+        if !packed && !passes("/usr/bin/xcode-select",["-p"]) { result.insert(.tools) }
+        if !passes("/usr/bin/arch",["-x86_64","/usr/bin/true"]) { result.insert(.rosetta) }
+        if !packed && !fm.isExecutableFile(atPath:"/opt/homebrew/bin/brew") { result.insert(.brew) }
+        let added = fm.fileExists(atPath:root.appendingPathComponent(packed ? "target/wine-cx/.apple-added" : "target/wine-cx/lib/external/D3DMetal.framework").path)
+        if !added && !(toolkit.map { fm.fileExists(atPath:$0.path) } ?? false) { result.insert(.toolkit) }
+        return result
+    }
+    static func percent(_ line: String) -> Int? {
+        guard line.hasPrefix("SX_PERCENT "), let value = Int(line.dropFirst(11)), (0...100).contains(value) else { return nil }
+        return value
     }
     static func stage(_ line: String) -> String? {
         if line.hasPrefix("SX_STEP ") {
             let label = String(line.dropFirst(8))
             let allowed = ["Checking this Mac", "Downloading WinMac", "Applying controls and graphics patches",
                            "Verifying WinMac source", "Updating controller and performance support",
-                           "Updating the Metal shader cache", "Adding frame timing support", "Adding smooth audio support", "Adding 60 Hz frame generation", "Installing build tools", "Checking the finished build"]
+                           "Updating the Metal shader cache", "Adding frame timing support", "Adding smooth audio support", "Adding 60 Hz frame generation", "Installing build tools", "Checking the finished build"] + SetupPhase.packedSteps.map(\.step)
             return allowed.contains(label) ? label : nil
         }
         if line.contains("building the x86_64 libraries") { return "Building libraries" }
@@ -136,6 +207,10 @@ extension Store {
             process.executableURL = URL(fileURLWithPath:"/usr/bin/xcode-select")
             process.arguments = ["--install"]
             do { try process.run() } catch { problem = error.localizedDescription }
+        } else if item == .rosetta {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString("softwareupdate --install-rosetta",forType:.string)
+            NSWorkspace.shared.open(URL(fileURLWithPath:"/System/Applications/Utilities/Terminal.app"))
         } else if let link = URL(string:item.link) { NSWorkspace.shared.open(link) }
     }
     func chooseToolkit() {
@@ -147,35 +222,52 @@ extension Store {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         toolkit = url
         status = "Toolkit selected"
+        checkSteps()
+    }
+    /// Looks for the tools setup needs, away from the main thread.
+    func checkSteps() {
+        guard !isPreview, needsEngine, !locked else { return }
+        let selected = toolkit
+        DispatchQueue.global(qos:.userInitiated).async {
+            let packed = PackedEngine.usable() != nil
+            let found = Installer.missing(toolkit:selected,packed:packed)
+            DispatchQueue.main.async {
+                guard self.toolkit == selected else { return }
+                if self.packed != packed { self.packed = packed }
+                if self.absent != found { self.absent = found }
+            }
+        }
     }
     func install(play: Bool) {
         guard !locked, game?.linked != true else { return }
+        let packed = PackedEngine.usable() != nil
+        let space = packed ? 2 : 15
         if !Installer.ready, let capacity = try? FileManager.default.homeDirectoryForCurrentUser
             .resourceValues(forKeys:[.volumeAvailableCapacityKey]).volumeAvailableCapacity,
-            capacity < 15 * 1_073_741_824 {
-            problem = "WinMac setup needs 15 GB available. Your home drive has \(diskSpace)."
+            capacity < space * 1_073_741_824 {
+            problem = "WinMac setup needs \(space) GB available. Your home drive has \(diskSpace)."
             return
         }
         do {
             let job = try Installer.job(toolkit:toolkit)
             let selected = play ? game : nil
             let original = try selected.map { try GameFile.inspect(URL(fileURLWithPath:$0.path)) }
-            let detail = managed ? "Verify the managed source and rebuild WinMac components in place. Setup can install missing tools. Your game folder, Wine prefix and saves stay in place." : "Silvex downloads pinned WinMac source, installs build tools with Homebrew and Rust, and builds Wine in a separate folder. Allow about an hour and 15 GB free. Apple may ask you to sign in for the toolkit."
+            let detail = packed ? (managed ? "Silvex puts the engine files back. Your games and saves stay in place." : "Silvex unpacks the engine that came with it and adds Apple's graphics from your toolkit. This takes about a minute and 2 GB.") : managed ? "Verify the managed source and rebuild WinMac components in place. Setup can install missing tools. Your game folder, Wine prefix and saves stay in place." : "Silvex downloads pinned WinMac source, installs build tools with Homebrew and Rust, and builds Wine in a separate folder. Allow about an hour and 15 GB free. Apple may ask you to sign in for the toolkit."
             let notice = selected.map { "\n\nAfter setup, Wine will run the following file and can access your files. Continue only if you own and trust this game.\n\n" + $0.path } ?? ""
-            let title = needsMetalUpdate ? "Update WinMac for shader loading?" : needsPerformanceUpdate ? "Update WinMac for frame timing?" : needsAudioUpdate ? "Update WinMac for smoother audio?" : needsSmoothUpdate ? "Update WinMac for 60 Hz frame generation?" : (play ? "Set up WinMac and play?" : "Set up WinMac?")
-            let action = needsMetalUpdate || needsPerformanceUpdate || needsAudioUpdate || needsSmoothUpdate ? (play ? "Update & Play" : "Update WinMac") : (play ? "Set up & Play" : "Install")
+            let title = packed ? (managed ? "Repair the engine?" : play ? "Install the engine and play?" : "Install the engine?") : needsMetalUpdate ? "Update WinMac for shader loading?" : needsPerformanceUpdate ? "Update WinMac for frame timing?" : needsAudioUpdate ? "Update WinMac for smoother audio?" : needsSmoothUpdate ? "Update WinMac for 60 Hz frame generation?" : (play ? "Download WinMac and play?" : managed ? "Set up WinMac?" : "Download WinMac?")
+            let action = packed ? (managed ? "Repair" : play ? "Install & Play" : "Install") : needsMetalUpdate || needsPerformanceUpdate || needsAudioUpdate || needsSmoothUpdate ? (play ? "Update & Play" : "Update WinMac") : (play ? "Download & Play" : managed ? "Install" : "Download")
             guard confirm(title,detail+notice,button:action) else { return }
             page = .setup
-            busy = "Setting up WinMac…"
+            busy = packed ? "Installing the engine…" : "Setting up WinMac…"
             installing = true
             pendingGame = selected?.id
             autoPlay = play
             requirement = nil
-            setupProgress = SetupProgress()
+            setupProgress = SetupProgress(packed:packed)
             let runID = UUID()
             setupID = runID
             showSetupPanel = false
-            let monitor = SetupMonitor(root:Installer.root) { [weak self] snapshot in
+            let monitor = SetupMonitor(root:Installer.root,packed:packed) { [weak self] snapshot in
                 DispatchQueue.main.async {
                     guard let self, self.installing, self.setupID == runID else { return }
                     self.setupProgress = snapshot
@@ -188,6 +280,8 @@ extension Store {
                     try Session.run(job,output:{ line in
                         if line.hasPrefix("SX_ACTION "), let item = Requirement(rawValue:String(line.dropFirst(10))) {
                             DispatchQueue.main.async { self.requirement = item }
+                        } else if let percent = Installer.percent(line) {
+                            monitor.record(percent:percent)
                         } else if let stage = Installer.stage(line) {
                             monitor.record(stage)
                         }
@@ -206,6 +300,7 @@ extension Store {
                     switch result {
                     case .failure(let error):
                         self.status = "Setup paused"
+                        self.checkSteps()
                         if self.requirement == nil {
                             if self.toolkit != nil { self.requirement = .toolkit }
                             self.problem = error.localizedDescription

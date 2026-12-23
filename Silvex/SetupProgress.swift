@@ -27,7 +27,38 @@ enum SetupPhase: Int, CaseIterable {
     }
 }
 
+extension SetupPhase {
+    /// What engine.zsh does: far shorter than a build, so it has its own names.
+    static let packedSteps: [(step:String, phase:SetupPhase)] = [
+        ("Checking this Mac",.prepare), ("Checking the engine",.prepare), ("Unpacking the engine",.wine),
+        ("Adding Apple graphics",.graphics), ("Starting Wine for the first time",.engine), ("Checking the finished engine",.verify)]
+    static func shown(packed:Bool) -> [SetupPhase] { packed ? [.prepare,.wine,.graphics,.engine,.verify] : allCases }
+    func name(packed:Bool) -> String {
+        guard packed else { return name }
+        switch self {
+        case .prepare, .libraries: return "Check"
+        case .wine: return "Unpack"
+        case .graphics: return "Apple GPU"
+        case .engine: return "First start"
+        case .verify: return "Verify"
+        }
+    }
+    func note(packed:Bool) -> String {
+        guard packed else { return note }
+        switch self {
+        case .prepare, .libraries: return "Making sure the engine inside Silvex is complete."
+        case .wine: return "Copying Wine and WinMac to your Silvex folder."
+        case .graphics: return note
+        case .engine: return "Wine sets up its Windows folder once. This can take a minute."
+        case .verify: return "Checking that everything is in place before you play."
+        }
+    }
+}
+
 struct SetupProgress {
+    var packed = false
+    /// The whole ready-built install, 0 to 100. A build has no total, only a count for some steps.
+    var overall: Int?
     var phase = SetupPhase.prepare
     var title = "Checking this Mac"
     var elapsed = 0
@@ -35,8 +66,8 @@ struct SetupProgress {
     var completed = 0
     var total = 0
     var estimate: Int?
-    var fraction: Double? { total > 0 ? Double(completed)/Double(total) : nil }
-    var percent: String? { fraction.map { String(format:"%.1f%%",$0*100) } }
+    var fraction: Double? { overall.map { Double($0)/100 } ?? (total > 0 ? Double(completed)/Double(total) : nil) }
+    var percent: String? { if let overall { return "\(overall)%" }; return fraction.map { String(format:"%.1f%%",$0*100) } }
     var paused: Bool { quiet >= 90 }
     var activity: String {
         quiet < 5 ? "Just now" : (quiet < 60 ? "\(quiet)s ago" : "\(quiet/60)m \(quiet%60)s ago")
@@ -48,12 +79,13 @@ struct SetupProgress {
         if total > 0 {
             return "\(completed.formatted()) of \(total.formatted()) " + (phase == .wine ? "Wine files" : "libraries")
         }
-        return phase.note
+        return phase.note(packed:packed)
     }
     var summary: String {
         title + (percent.map { " · " + $0 } ?? "") + " · " + Self.clock(elapsed)
     }
     var advice: String {
+        if packed { return "Keep Silvex open until this finishes." }
         if paused { return "No recent output. Some steps take several minutes. Check for a prompt or a lost connection." }
         if phase == .wine && total > 0 {
             return "Progress counts Wine files only. Some files are optional. Installation follows compilation."
@@ -79,7 +111,8 @@ final class SetupReader {
     private let build = "crossover/build/"
     private let fm = FileManager.default
 
-    init(root: URL, now: Date = Date()) {
+    init(root: URL, packed: Bool = false, now: Date = Date()) {
+        state = SetupProgress(packed:packed)
         target = root.appendingPathComponent("target",isDirectory:true)
         started = now
         lastChange = now
@@ -119,7 +152,7 @@ final class SetupReader {
         return (count,outputs.count)
     }
     func record(_ stage: String, now: Date = Date()) {
-        let phase: SetupPhase
+        var phase: SetupPhase
         switch stage {
         case "Building libraries": phase = .libraries
         case "Building Wine", "Updating Wine": phase = .wine
@@ -128,14 +161,25 @@ final class SetupReader {
         case "Checking the finished build": phase = .verify
         default: phase = .prepare
         }
+        if state.packed { phase = SetupPhase.packedSteps.first { $0.step == stage }?.phase ?? state.phase }
         guard phase.rawValue >= state.phase.rawValue, state.title != stage else { return }
-        state = SetupProgress(phase:phase,title:stage)
+        state = SetupProgress(packed:state.packed,overall:state.overall,phase:phase,title:stage)
         lastChange = now
         speed = nil
         rateSamples = 0
         lastCount = nil
     }
+    func record(percent: Int, now: Date = Date()) {
+        guard state.packed, percent > state.overall ?? -1 else { return }
+        state.overall = percent
+        lastChange = now
+    }
     func snapshot(now: Date = Date()) -> SetupProgress {
+        if state.packed {
+            state.elapsed = max(0,Int(now.timeIntervalSince(started)))
+            state.quiet = max(0,Int(now.timeIntervalSince(lastChange)))
+            return state
+        }
         // A restored file with a future timestamp must not look perpetually active.
         func modified(_ name:String) -> Date {
             let stamp = modificationDate(name)
@@ -223,8 +267,8 @@ final class SetupMonitor: @unchecked Sendable {
     private let reader: SetupReader
     private let timer: DispatchSourceTimer
     private let report: (SetupProgress) -> Void
-    init(root:URL, report:@escaping (SetupProgress)->Void) {
-        reader = SetupReader(root:root)
+    init(root:URL, packed:Bool = false, report:@escaping (SetupProgress)->Void) {
+        reader = SetupReader(root:root,packed:packed)
         self.report = report
         timer = DispatchSource.makeTimerSource(queue:queue)
         timer.schedule(deadline:.now(),repeating:.seconds(3),leeway:.milliseconds(250))
@@ -234,6 +278,12 @@ final class SetupMonitor: @unchecked Sendable {
     func record(_ stage:String) {
         queue.async { [weak self] in
             self?.reader.record(stage)
+            self?.update()
+        }
+    }
+    func record(percent:Int) {
+        queue.async { [weak self] in
+            self?.reader.record(percent:percent)
             self?.update()
         }
     }

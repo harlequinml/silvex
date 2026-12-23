@@ -164,6 +164,8 @@ check_studio() (
 check_source() {
   [[ -f "$engine/.winmac-root" && -x "$engine/tools/macos/repro-native.sh" ]] ||
     fail 'Missing WinMac-16GB. Follow the README or set WINMAC_ROOT to its directory.'
+  # The ready-built engine is checked as one archive when it is installed, and needs no Git.
+  [[ ! -f "$engine/.silvex-prebuilt" ]] || return 0
   [[ $(git -C "$engine" rev-parse HEAD) == "$base" ]] ||
     fail 'This launcher expects the WinMac commit in the README. Use a separate checkout.'
   if git -C "$engine" apply --reverse --check "$here/smooth.patch" 2>/dev/null ||
@@ -190,7 +192,7 @@ check_runtime() {
     LC_ALL=C /usr/bin/grep -aqF 'SILVEX_PRESENT_HZ' "$engine/target/metal/x86_64-unix/winmac_metal.so" ||
       fail 'Update WinMac in Setup or disable frame pacing.'
   fi
-  if git -C "$engine" apply --reverse --check "$here/metal-cache.patch" 2>/dev/null; then
+  if [[ -f "$engine/.silvex-prebuilt" ]] || git -C "$engine" apply --reverse --check "$here/metal-cache.patch" 2>/dev/null; then
     LC_ALL=C /usr/bin/grep -aqF 'SILVEX_BINARY_ARCHIVE' "$engine/target/metal/x86_64-unix/winmac_metal.so" ||
       fail 'Your Metal bridge is out of date. Rebuild WinMac in Setup or follow the manual upgrade guide.'
   fi
@@ -267,7 +269,7 @@ export WINMAC_GAME_DIR="Z:$(printf '%s' "${exe:h}" | tr '/' '\\')"
 print 'F switches vehicle mode. G corrects the mode. Keep this window open while playing.'
 cd "$engine"
 # Apple's own switch for Game Mode, part of Xcode. It is put back to automatic when the game ends.
-if [[ "${SILVEX_GAME_MODE:-0}" == 1 ]] && policy=$(/usr/bin/xcrun -f gamepolicyctl 2>/dev/null) && [[ -x "$policy" ]] &&
+if [[ "${SILVEX_GAME_MODE:-0}" == 1 ]] && /usr/bin/xcode-select -p >/dev/null 2>&1 && policy=$(/usr/bin/xcrun -f gamepolicyctl 2>/dev/null) && [[ -x "$policy" ]] &&
    "$policy" game-mode set on >/dev/null 2>&1; then
   print 'Game Mode on.'
   trap '"$policy" game-mode set auto >/dev/null 2>&1' EXIT
