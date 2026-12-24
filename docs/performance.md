@@ -74,7 +74,7 @@ Native 40 is 6, Quality 1080 is 8, Detail 1080 is 9 and Low Memory is 10. Those 
 | `SILVEX_SCREEN_SCALE` | 0, 1 | MetalFX up to the display's own pixels |
 | `SILVEX_LIGHT_WORLD` | 0, 1 | Less traffic, fewer people, shorter view |
 | `SILVEX_FG_METHOD` | `flow`, `fast`, `motion`, `metalfx` | How generated frames are made. `flow` is Smart |
-| `SILVEX_STEADY_EDGES`, `SILVEX_SMOOTH_LIGHT`, `SILVEX_SMOOTH_GLASS` | 0, 1 | Picture fixes. 1 by default |
+| `SILVEX_STEADY_EDGES`, `SILVEX_SMOOTH_LIGHT`, `SILVEX_SMOOTH_GLASS` | 0, 1 | Picture fixes. 0 by default, because they cost frames |
 | `SILVEX_SCREEN_BLUR`, `SILVEX_DARK_CORNERS`, `SILVEX_HEAT_HAZE` | 0, 1 | The game's screen effects. 1 by default |
 | `SILVEX_PLANTS`, `SILVEX_LIGHTING` | 0, 1 | Levels above Series S. 0 by default |
 | `SILVEX_TITLE` | Text | The name in the game window's title bar |

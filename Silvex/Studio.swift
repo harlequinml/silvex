@@ -56,9 +56,9 @@ struct GraphicsPanel: View {
     }
     @ViewBuilder private var fixes:some View {
         Heading("Picture fixes","wand.and.stars")
-        option("Steady edges","Stops railings, wires and window bars from blinking",\.steadyEdges)
-        option("Smooth light and shade","Clears dots on walls and grain in the shade under cars",\.smoothLight)
-        option("Smooth glass","Softens blocky reflections on car windows",\.smoothGlass)
+        option("Steady edges","Stops railings, wires and window bars from blinking",\.steadyEdges,usual:false)
+        option("Smooth light and shade","Clears dots on walls and grain in the shade under cars",\.smoothLight,usual:false)
+        option("Smooth glass","Softens blocky reflections on car windows",\.smoothGlass,usual:false)
         Heading("Screen effects","camera.filters")
         option("Background blur","The soft background in cutscenes and when you aim",\.screenBlur)
         option("Dark corners","The darker edges the game draws around the picture",\.darkCorners)
@@ -137,6 +137,9 @@ struct GraphicsPanel: View {
                 Row(title:"Full screen") { Toggle("Full screen",isOn:Binding(get:{store.library.options.fullscreen == true},set:{store.library.options.fullscreen=$0})).toggleStyle(.switch) }
             }
             Row(title:"Show frame rate",detail:store.modernEngine ? "Frames on screen, CPU and GPU, in the corner of the game" : nil) { Toggle("Show frame rate",isOn:$store.library.options.hud).toggleStyle(.switch) }
+            Row(title:"Ask about open apps",detail:"Before you play, offers to quit apps that use a lot of memory") {
+                Toggle("Ask about open apps",isOn:Binding(get:{store.library.options.appWarning != false},set:{store.library.options.appWarning = $0 ? nil : false})).toggleStyle(.switch)
+            }
             if store.modernEngine {
                 Row(title:"Picture on the Play page",detail:"A frame from your last session. It stays on this Mac") {
                     Toggle("Picture on the Play page",isOn:Binding(get:{store.library.hidesScene != true},set:{store.setScene(kept:$0)})).toggleStyle(.switch)

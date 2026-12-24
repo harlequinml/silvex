@@ -146,6 +146,10 @@ import Combine
                 store.absent = [.toolkit]
                 store.page = .setup
             }
+            if args[2] == "apps" {
+                store.openApps = [OpenApp(id:1,name:"Browser",bytes:3_400_000_000,browser:true),OpenApp(id:2,name:"Chat",bytes:880_000_000,browser:false),OpenApp(id:3,name:"Music",bytes:410_000_000,browser:false)]
+                store.appsToQuit = [1]
+            }
             if args[2] == "welcome" { store.library = Library() }
         } else { store = Store() }
         let screen = NSHostingView(rootView:Dashboard(store:store))

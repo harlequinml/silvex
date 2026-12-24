@@ -51,12 +51,29 @@ import Foundation
         var dll = header
         dll[151] = 32
         try dll.write(to:alternateFile)
-        reject { _ = try GameFile.choose(files) }
-        reject { _ = try GameFile.choose(alternateFile) }
+        // A wrong program is never taken, but the one game beside it is found.
+        reject { _ = try GameFile.inspect(alternateFile) }
+        for pick in [files,alternateFile] { let found = try GameFile.choose(pick); precondition(found.url == exe) }
         dll[132] = 76; dll[151] = 0
         try dll.write(to:alternateFile)
-        reject { _ = try GameFile.choose(alternateFile) }
+        reject { _ = try GameFile.inspect(alternateFile) }
+        let beside = try GameFile.choose(alternateFile)
+        precondition(beside.url == exe)
         try fm.removeItem(at:alternateFile)
+        // The launcher and the game in folders of their own.
+        let pack = base.appendingPathComponent("Pack/One")
+        for name in ["Launcher","Game","Game 2"] { try fm.createDirectory(at:pack.appendingPathComponent(name),withIntermediateDirectories:true) }
+        let starter = pack.appendingPathComponent("Launcher/start.exe"), main = pack.appendingPathComponent("Game/main.exe")
+        var small = header; small[211] = 0; small[210] = 0xE5
+        try small.write(to:starter)
+        reject { _ = try GameFile.choose(starter) }
+        reject { _ = try GameFile.choose(pack) }
+        try header.write(to:main)
+        for pick in [starter,starter.deletingLastPathComponent(),pack,main] { let found = try GameFile.choose(pick); precondition(found.url == main) }
+        // Two games: the player decides.
+        try header.write(to:pack.appendingPathComponent("Game 2/main.exe"))
+        reject { _ = try GameFile.choose(pack) }
+        reject { _ = try GameFile.choose(starter) }
         let title = files.appendingPathComponent("Title.exe")
         let archive = files.appendingPathComponent("appdata0.rpf")
         try header.write(to:title)
@@ -395,7 +412,7 @@ import Foundation
         let again = try JSONDecoder().decode(Library.self,from:JSONEncoder().encode(auto))
         precondition(again.games[1].automatic == true)
         var world = Graphics(preset:7)
-        precondition(world.viewPercent == 50 && world.trafficPercent == 35 && world.waterLevel == 0 && Graphics(preset:8).waterLevel == 1 && Graphics(preset:9).waterLevel == 1)
+        precondition(world.viewPercent == 50 && world.trafficPercent == 35 && world.waterLevel == 0 && Graphics(preset:8).waterLevel == 0 && Graphics(preset:9).waterLevel == 0)
         // No choice may ask for a picture the game cannot start with.
         for output in Output.allCases { for level in 0...2 {
             var big = Graphics(preset:9,output:output,scale:100); big.water = level
@@ -409,16 +426,22 @@ import Foundation
         precondition(Graphics(preset:7).resolvedRate(fanless:true) == 20 && Graphics(preset:7).resolvedRate(fanless:false) == nil)
         var look = Graphics(preset:7)
         precondition(!look.touched && look.environment.keys.allSatisfy { !["SILVEX_FG_METHOD","SILVEX_STEADY_EDGES","SILVEX_PLANTS"].contains($0) })
-        look.method = .fast; look.steadyEdges = false; look.heatHaze = false; look.richPlants = true
+        look.method = .fast; look.steadyEdges = true; look.smoothLight = false; look.heatHaze = false; look.richPlants = true
         let sent = look.environment
-        precondition(look.custom && sent["SILVEX_FG_METHOD"] == "fast" && sent["SILVEX_STEADY_EDGES"] == "0" && sent["SILVEX_HEAT_HAZE"] == "0" && sent["SILVEX_PLANTS"] == "1" && sent["SILVEX_SMOOTH_LIGHT"] == nil)
+        precondition(look.custom && sent["SILVEX_FG_METHOD"] == "fast" && sent["SILVEX_STEADY_EDGES"] == "1" && sent["SILVEX_HEAT_HAZE"] == "0" && sent["SILVEX_PLANTS"] == "1" && sent["SILVEX_SMOOTH_LIGHT"] == nil)
         look.generate(1)
         let back = try JSONDecoder().decode(Graphics.self,from:JSONEncoder().encode(look))
         precondition(look.environment["SILVEX_FG_METHOD"] == nil && back == look)
         var log = PlayLog()
         log.add(Sample(real:20,total:40,duration:10,time:1)); log.add(Sample(real:10,total:20,duration:10,time:2))
         precondition(log.seconds == 20 && log.rendered == 15 && log.shown == 30 && PlayLog.length(3720) == "1 h 2 min")
-        print("PASS · automatic graphics with overrides, water, world and the last session")
+        let apps = OpenApps.pick([OpenApp(id:1,name:"Small",bytes:90<<20,browser:false),OpenApp(id:2,name:"Chat",bytes:500<<20,browser:false),OpenApp(id:3,name:"Web",bytes:3<<30,browser:true)])
+        precondition(apps.map(\.id) == [3,2] && OpenApp.size(3<<30) == "3.0 GB" && OpenApp.size(500<<20) == "500 MB")
+        precondition(OpenApps.isBrowser("com.brave.Browser") && OpenApps.isBrowser("com.apple.Safari") && !OpenApps.isBrowser("com.apple.TextEdit") && !OpenApps.isBrowser(nil))
+        precondition(OpenApps.memory(of:[getpid()])[getpid()] ?? 0 > 1<<20)
+        let quiet = try JSONDecoder().decode(Options.self,from:JSONEncoder().encode(Options()))
+        precondition(quiet.appWarning == nil)
+        print("PASS · automatic graphics with overrides, water, world, the last session and open apps")
     }
 
     @MainActor static func performanceTests(_ base:URL) throws {

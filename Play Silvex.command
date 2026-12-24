@@ -177,8 +177,8 @@ preset_next() {
     5) scale=100; hd=0 ;;
     6) scale=40; fg=1; draw=0.50; traffic=0.25; crowd=0.25 ;;
     7) scale=45; draw=0.50; traffic=0.35; crowd=0.35 ;;
-    8) scale=60; water=1 ;;
-    9) scale=66; draw=1.00; water=1 ;;
+    8) scale=60 ;;
+    9) scale=66; draw=1.00 ;;
     10) scale=60; fg=1; hd=0; draw=0.40; traffic=0.20; crowd=0.20
         export WINMAC_STREAM_BUDGET="${WINMAC_STREAM_BUDGET:-2800}" ;;
     *) fail 'Choose a preset from 1 to 10.' ;;
@@ -241,18 +241,19 @@ preset_next() {
     metalfx) export WINMAC_METALFX_FG_SETTLE=0 WINMAC_METALFX_FG_PROJECT=0 ;;
     *) fail 'Invalid frame generation method.' ;;
   esac
-  # Fixes for the picture. Each works against something a small rendered picture shows.
+  # Fixes for the picture. Each works against something a small rendered picture shows, and each costs frames,
+  # so they are off unless the player turns them on.
   for name in STEADY_EDGES SMOOTH_LIGHT SMOOTH_GLASS SCREEN_BLUR DARK_CORNERS HEAT_HAZE; do
     value=SILVEX_$name; [[ "${(P)value:-1}" == [01] ]] || fail 'Invalid picture setting.'
   done
   # Railings, wires and window bars that blink, and stepped outlines of what moves.
-  if [[ "${SILVEX_STEADY_EDGES:-1}" == 1 ]]; then export WINMAC_METALFX_CALM=0.8 WINMAC_METALFX_CALM_EDGES=1 WINMAC_METALFX_RIM=1
+  if [[ "${SILVEX_STEADY_EDGES:-0}" == 1 ]]; then export WINMAC_METALFX_CALM=0.8 WINMAC_METALFX_CALM_EDGES=1 WINMAC_METALFX_RIM=1
   else unset WINMAC_METALFX_CALM WINMAC_METALFX_CALM_EDGES WINMAC_METALFX_RIM; fi
   # Dots on walls, grain in the shade of cars, frayed sun spots.
-  if [[ "${SILVEX_SMOOTH_LIGHT:-1}" == 1 ]]; then export WINMAC_AMBIENT_NOISE_MOVES=1 WINMAC_METAL_AMBIENT_SMOOTH=1 WINMAC_METALFX_SOFT_LIGHT=1
+  if [[ "${SILVEX_SMOOTH_LIGHT:-0}" == 1 ]]; then export WINMAC_AMBIENT_NOISE_MOVES=1 WINMAC_METAL_AMBIENT_SMOOTH=1 WINMAC_METALFX_SOFT_LIGHT=1
   else unset WINMAC_AMBIENT_NOISE_MOVES WINMAC_METAL_AMBIENT_SMOOTH WINMAC_METALFX_SOFT_LIGHT; fi
   # Blocks in the reflections on car windows.
-  if [[ "${SILVEX_SMOOTH_GLASS:-1}" == 1 ]]; then export WINMAC_GLASS_SMOOTH=5; else unset WINMAC_GLASS_SMOOTH; fi
+  if [[ "${SILVEX_SMOOTH_GLASS:-0}" == 1 ]]; then export WINMAC_GLASS_SMOOTH=5; else unset WINMAC_GLASS_SMOOTH; fi
   # The game's own screen effects, on as in the game.
   export WINMAC_DEPTH_OF_FIELD="${SILVEX_SCREEN_BLUR:-1}" WINMAC_HEAT_HAZE="${SILVEX_HEAT_HAZE:-1}"
   export WINMAC_VIGNETTE="${SILVEX_DARK_CORNERS:-1}" WINMAC_DARK_EDGES="${SILVEX_DARK_CORNERS:-1}"

@@ -52,6 +52,8 @@ struct Options: Codable {
     var hud = true
     var fullscreen: Bool?
     var input: InputSettings?
+    // The question about other open apps before a game starts. Asked unless turned off.
+    var appWarning: Bool?
     var environment: [String: String] {
         ["WINMAC_MOUSE_SENS":String(min(3.0, max(0.25, sensitivity))),
          "WINMAC_MOUSE_PAD":mouse ? "1":"0", "WINMAC_STEER_RAMP":smoothing ? "1":"0",

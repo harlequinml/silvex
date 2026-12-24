@@ -9,20 +9,51 @@ struct GameFile: Equatable {
     let modified: Date
     let inode: UInt64
 
+    /// Takes the game's folder, the folder around it, or any program in it, and finds the game itself.
     static func choose(_ selection: URL) throws -> GameFile {
-        let dir = selection.resolvingSymlinksInPath().standardizedFileURL
-        guard try dir.resourceValues(forKeys:[.isDirectoryKey]).isDirectory == true else {
-            return try inspect(dir)
-        }
-        let files = try FileManager.default.contentsOfDirectory(at:dir,includingPropertiesForKeys:[.isSymbolicLinkKey],
-                                                               options:[.skipsHiddenFiles])
-        let candidates = files.filter { $0.pathExtension.lowercased() == "exe" &&
-            (try? $0.resourceValues(forKeys:[.isSymbolicLinkKey]).isSymbolicLink) == false }
-        guard candidates.count == 1, let file = candidates.first else {
-            throw Problem(candidates.isEmpty ? "No .exe here. Choose the extracted folder containing the main executable."
+        let chosen = selection.resolvingSymlinksInPath().standardizedFileURL
+        if try chosen.resourceValues(forKeys:[.isDirectoryKey]).isDirectory == true {
+            let here = programs(in:chosen)
+            if here.count == 1, let file = try? inspect(here[0]) { return file }
+            let fits = matches(around:chosen,above:!here.isEmpty)
+            if fits.count == 1 { return fits[0] }
+            if here.count == 1 { return try inspect(here[0]) }
+            throw Problem(fits.count > 1 ? "There is more than one game here. Open the folder of the one you want and select its main .exe."
+                          : here.isEmpty ? "The game was not found in this folder. Choose the extracted folder that has the main .exe and the .rpf files."
                           : "This folder contains several programs. Open it and select the main game .exe.")
         }
-        return try inspect(file)
+        do { return try inspect(chosen) } catch {
+            // Often a launcher or an installer was picked, and the game is in the same folder or the one beside it.
+            guard chosen.pathExtension.lowercased() == "exe" else { throw error }
+            let fits = matches(around:chosen.deletingLastPathComponent(),above:true)
+            if fits.count == 1 { return fits[0] }
+            throw error
+        }
+    }
+    private static func list(_ dir: URL) -> [URL] {
+        (try? FileManager.default.contentsOfDirectory(at:dir,includingPropertiesForKeys:[.isSymbolicLinkKey,.isDirectoryKey],options:[.skipsHiddenFiles,.skipsPackageDescendants])) ?? []
+    }
+    private static func programs(in dir: URL) -> [URL] {
+        list(dir).filter { $0.pathExtension.lowercased() == "exe" && (try? $0.resourceValues(forKeys:[.isSymbolicLinkKey]).isSymbolicLink) == false }
+    }
+    private static func folders(in dir: URL) -> [URL] {
+        list(dir).filter {
+            let kind = try? $0.resourceValues(forKeys:[.isSymbolicLinkKey,.isDirectoryKey])
+            return kind?.isDirectory == true && kind?.isSymbolicLink == false && $0.pathExtension.lowercased() != "app"
+        }
+    }
+    /// Games in a folder and two levels below it. With `above`, also in the folders beside it, unless
+    /// those are the player's own Downloads, Desktop and the like.
+    private static func matches(around dir: URL, above: Bool) -> [GameFile] {
+        var places = [dir]
+        let inside = folders(in:dir)
+        places += inside + inside.prefix(50).flatMap(folders)
+        let parent = dir.deletingLastPathComponent().standardizedFileURL
+        let home = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL
+        let shared = [home.path,"/","/Users","/Volumes","/Applications"] + ["Downloads","Desktop","Documents","Movies","Music","Pictures","Library"].map { home.appendingPathComponent($0).path }
+        if above, !shared.contains(parent.path), !shared.contains(dir.path) { places += [parent] + folders(in:parent) }
+        var seen = Set<String>()
+        return places.prefix(400).filter { seen.insert($0.path).inserted }.flatMap(programs).compactMap { try? inspect($0) }
     }
 
     static func inspect(_ file: URL) throws -> GameFile {
@@ -49,7 +80,7 @@ struct GameFile: Equatable {
         // Check the PE SizeOfImage, which can differ substantially from the file size.
         let imageSize = pe[80..<84].reversed().reduce(0) { ($0 << 8) | Int($1) }
         guard imageSize >= 0x513_F308 else {
-            throw Problem("This executable is too small in memory for the supported WinMac profile. Choose the main game executable.")
+            throw Problem("\u{201C}\(url.lastPathComponent)\u{201D} is not the game itself. It may be a launcher or an installer, or a version of the game that Silvex does not support. Choose the large .exe that is in the same folder as the .rpf files.")
         }
         let folder = url.deletingLastPathComponent()
         let archive = folder.appendingPathComponent("appdata0.rpf")

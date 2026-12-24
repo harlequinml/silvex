@@ -5,7 +5,7 @@
 <p align="center">A native game launcher for Apple Silicon Macs, by <a href="https://github.com/zidhuship">Sidharth S</a></p>
 
 <p align="center">
-<a href="https://github.com/zidhuship/silvex/releases/latest/download/Silvex.dmg"><img src="https://img.shields.io/badge/Download-Silvex%201.2.1-4A63F0?style=for-the-badge&logo=apple&logoColor=white" alt="Download Silvex 1.2.1"></a>
+<a href="https://github.com/zidhuship/silvex/releases/latest/download/Silvex.dmg"><img src="https://img.shields.io/badge/Download-Silvex%201.2.2-4A63F0?style=for-the-badge&logo=apple&logoColor=white" alt="Download Silvex 1.2.2"></a>
 </p>
 
 <p align="center"><a href="https://buymeacoffee.com/zidhuxd"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="48" alt="Buy me a coffee"></a> 
@@ -24,6 +24,7 @@ Silvex sets up the [WinMac](https://github.com/sahib453/WinMac) compatibility la
 - **The engine is included.** The 51 MB download holds a ready-built WinMac. It installs in about a minute, with a progress bar.
 - **Automatic graphics.** Silvex picks the settings for your chip, memory and cooling. Change anything you like, and undo any change with one click.
 - **A clear counter in the game.** `Silvex FG - 40` is the frames you really see each second, with CPU and GPU below it. It says `Silvex FPS` when no frames are being made.
+- **Room for the game.** If other large apps are open when you click Play, Silvex shows how much memory they use and offers to quit them first.
 - **Better water.** Standard, High and Ultra detail, and the game can now read its own river and pool currents.
 - **Five presets and a benchmark** that counts rendered frames separately from generated ones.
 - **Controller, keyboard and mouse**, with remapping and driving keys.
@@ -81,7 +82,7 @@ Silvex has been tested on one Mac: a MacBook Air M5 with 16 GB. The other rows a
 
 Also on that page:
 
-- **Picture fixes** are on: steadier thin edges, smoother light, and reflections on car glass without blocks. They cost nothing measurable on a MacBook Air M5.
+- **Picture fixes** are off, because they cost frames: steadier thin edges, smoother light, and reflections on car glass without blocks. Turn them on if your Mac has speed to spare.
 - **How frames are made** chooses the method for generated frames. **Smart** is the default. The other three are there if you see trails or tearing. Before M5, all four are Apple's MetalFX.
 - **Screen effects** turns off blur, dark corners and heat haze. **Richer trees and grass** and **Richer light and surfaces** go above the Xbox Series S picture, and cost frames.
 
@@ -147,7 +148,8 @@ A new game compiles thousands of shaders on its first run, and new places can ad
 | **Lag or broken sound** | Wait until the shader queue is clear, then choose Smooth 1080 |
 | **"There are no saves in this folder"** | Update to 1.2. Versions before it stopped here when a backup before play was on and there was nothing to copy yet |
 | **Swimmers, boats or cars drift to one side in water** | Open **Setup** and choose **Update Engine** |
-| **The game quits, or the Mac swaps** | Choose Low Memory and close other large apps |
+| **Lower FPS than in 1.1** | Update to 1.2.2. Version 1.2 turned on picture fixes that cost frames. They are off now, under **Graphics → Picture fixes** |
+| **The game quits, or the Mac swaps** | Close your browser and other large apps, then try Low Memory |
 | **"Not all patches are applied"** | The message names the ones still to apply. See [manual setup](docs/manual-setup.md) |
 | **Controls feel late** | Choose Native 40. Generated frames add delay |
 | **Black screen** | See whether the count on the Shaders page changes. If it does not, quit the game and use **Setup → Check Setup** |
@@ -156,7 +158,7 @@ A new game compiles thousands of shaders on its first run, and new places can ad
 | **"Silvex can't be opened"** | Version 1.0 could fail like this after installing itself. Download the newest version and drag it to Applications |
 | **Setup stopped** | Open **Setup**, finish any step without a tick, then click the button again. Your saves stay in place |
 | **"WinMac source changed"** | Setup never overwrites your edits. Move the engine folder aside, keep it for its saves, and set up again |
-| **The game is not accepted** | Choose the main 64-bit `.exe` inside the complete game folder |
+| **The game is not accepted**, "is not the game itself" or "too small in memory" | You chose a launcher or an installer. Choose the large `.exe` in the same folder as the `.rpf` files. From 1.2.2 on you can also choose the whole game folder, and Silvex finds it |
 
 Still stuck? [Report a problem](https://github.com/zidhuship/silvex/issues) with your Mac, macOS version, preset and scene. Do not attach game files or saves.
 

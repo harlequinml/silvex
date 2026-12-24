@@ -38,7 +38,7 @@ struct Graphics: Codable, Equatable {
     var multiplier: Int?
     // MetalFX enlarges the finished picture to the screen's own pixels. On unless turned off.
     var sharpScreen: Bool?
-    // 0 is the game's own Series S water, 2 its most detailed. Nil leaves it to the preset.
+    // 0 is the game's own Series S water, 2 its most detailed. Nil is 0.
     var water: Int?
     // The player's own numbers in percent of what the game itself would do. Nil follows the world detail.
     var viewDistance: Int?
@@ -46,10 +46,11 @@ struct Graphics: Codable, Equatable {
     var crowds: Int?
     // Nil is Silvex's choice: Smart where the GPU has it.
     var method: FrameMethod?
-    // Fixes for the picture and the game's own screen effects. All on unless turned off.
+    // Fixes for the picture. They cost frames, so they are off unless turned on.
     var steadyEdges: Bool?
     var smoothLight: Bool?
     var smoothGlass: Bool?
+    // The game's own screen effects. On unless turned off.
     var screenBlur: Bool?
     var darkCorners: Bool?
     var heatHaze: Bool?
@@ -57,7 +58,7 @@ struct Graphics: Codable, Equatable {
     var richPlants: Bool?
     var richLight: Bool?
     var making: FrameMethod { method ?? .flow }
-    var touched: Bool { method != nil || [steadyEdges,smoothLight,smoothGlass,screenBlur,darkCorners,heatHaze].contains(false) || richPlants == true || richLight == true }
+    var touched: Bool { method != nil || [steadyEdges,smoothLight,smoothGlass].contains(true) || [screenBlur,darkCorners,heatHaze].contains(false) || richPlants == true || richLight == true }
     static let rates = [20,24,30,40,60]
     // The most frames the game renders each second. 0 leaves it to the preset.
     var pacing: Int { presentHz.flatMap { Self.rates.contains($0) ? $0 : nil } ?? 0 }
@@ -91,7 +92,7 @@ struct Graphics: Codable, Equatable {
         return false
     }
     var fg: Bool { Self.modern && base.temporal && (generation ?? (base.id != 6 && base.id != 10)) }
-    var waterLevel: Int { min(2, max(0, water ?? (base.id == 8 || base.id == 9 ? 1 : 0))) }
+    var waterLevel: Int { min(2, max(0, water ?? 0)) }
     /// View distance, traffic and crowds, as the launcher sets them.
     private var world: (Int,Int,Int) {
         if lightWorld == true { return (40,20,20) }
@@ -120,8 +121,10 @@ struct Graphics: Codable, Equatable {
                    "SILVEX_FG":fg ? "1":"0"]
         if fg { env["SILVEX_FG_MULTIPLIER"] = String(frames) }
         if fg, let method { env["SILVEX_FG_METHOD"] = method.rawValue }
-        for (name,on) in [("STEADY_EDGES",steadyEdges),("SMOOTH_LIGHT",smoothLight),("SMOOTH_GLASS",smoothGlass),
-                          ("SCREEN_BLUR",screenBlur),("DARK_CORNERS",darkCorners),("HEAT_HAZE",heatHaze)] where on == false {
+        for (name,on) in [("STEADY_EDGES",steadyEdges),("SMOOTH_LIGHT",smoothLight),("SMOOTH_GLASS",smoothGlass)] where on == true {
+            env["SILVEX_\(name)"] = "1"
+        }
+        for (name,on) in [("SCREEN_BLUR",screenBlur),("DARK_CORNERS",darkCorners),("HEAT_HAZE",heatHaze)] where on == false {
             env["SILVEX_\(name)"] = "0"
         }
         if richPlants == true { env["SILVEX_PLANTS"] = "1" }

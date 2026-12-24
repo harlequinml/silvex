@@ -88,6 +88,12 @@ enum Session {
     @Published var testLength = TestLength.quick
     var testedGraphics: Graphics?
     @Published var recovery = false
+    // Large apps that are open while the player clicks Play. The panel is on screen while there are any.
+    @Published var openApps = [OpenApp]()
+    @Published var appsToQuit = Set<pid_t>()
+    @Published var quitting = false
+    @Published var quitNote = ""
+    private var heldApproval: GameFile?
     var canTune: Bool { game?.supportsTuning == true }
     var enhanced: Bool {
         if isPreview { return true }
@@ -523,7 +529,50 @@ enum Session {
             }
         }
     }
-    func launch(check: Bool = false, approved: GameFile? = nil) {
+    enum AppsAnswer { case cancel, play, quit }
+    /// True when the player has to answer first.
+    private func askAboutApps(_ approved: GameFile?) -> Bool {
+        guard library.options.appWarning != false else { return false }
+        let apps = OpenApps.running()
+        guard !apps.isEmpty else { return false }
+        heldApproval = approved
+        quitNote = ""
+        appsToQuit = Set(apps.filter(\.browser).map(\.id))
+        openApps = apps
+        return true
+    }
+    func closeApps(_ answer: AppsAnswer) {
+        guard !quitting, !openApps.isEmpty else { return }
+        let approved = heldApproval
+        func done(play: Bool) {
+            quitting = false
+            openApps = []
+            appsToQuit = []
+            heldApproval = nil
+            // The panel has to be gone before launch can ask anything else.
+            if play, !isPreview { DispatchQueue.main.asyncAfter(deadline:.now()+0.4) { self.launch(approved:approved,asked:true) } }
+        }
+        guard answer == .quit else { done(play:answer == .play); return }
+        let chosen = openApps.filter { appsToQuit.contains($0.id) }
+        guard !isPreview, !chosen.isEmpty else { done(play:true); return }
+        quitting = true
+        quitNote = "Closing \(chosen.map(\.name).joined(separator:", "))…"
+        OpenApps.quit(chosen)
+        func wait(_ turns: Int) {
+            let left = OpenApps.stillOpen(chosen)
+            if left.isEmpty { done(play:true); return }
+            guard turns > 0 else {
+                quitting = false
+                openApps = openApps.filter { app in !chosen.contains(app) || left.contains(app) }
+                appsToQuit = Set(left.map(\.id))
+                quitNote = "\(left.map(\.name).joined(separator:", ")) \(left.count == 1 ? "is" : "are") still open. Finish there, then try again, or play anyway."
+                return
+            }
+            DispatchQueue.main.asyncAfter(deadline:.now()+0.5) { wait(turns-1) }
+        }
+        wait(20)
+    }
+    func launch(check: Bool = false, approved: GameFile? = nil, asked: Bool = false) {
         guard !locked else { return }
         if !check && game == nil { add(); return }
         if needsEngine || needsMetalUpdate || timingRequired {
@@ -531,6 +580,7 @@ enum Session {
             if check || stepsLeft { page = .setup } else { install(play:true) }
             return
         }
+        if !check, !asked, askAboutApps(approved) { return }
         do {
             let job = try Job.make(library,check:check)
             if !check, let game, !game.linked {

@@ -23,7 +23,7 @@ if [[ -n ${ENGINE_DIR:-} ]]; then
 fi
 swiftc -O -parse-as-library -swift-version 5 -target arm64-apple-macos15.0 \
     -module-cache-path "$out/ModuleCache" \
-    App.swift AppInstall.swift Updates.swift Profiles.swift Performance.swift PerformanceView.swift Controllers.swift Studio.swift Core.swift Installer.swift Shaders.swift Store.swift SetupProgress.swift ProgressViews.swift Artwork.swift Style.swift ShaderViews.swift Dashboard.swift Sidebar.swift HomePage.swift ControlsPage.swift SetupPage.swift -o "$bin"
+    App.swift AppInstall.swift Updates.swift Profiles.swift Performance.swift PerformanceView.swift Controllers.swift Studio.swift Core.swift Installer.swift Shaders.swift Store.swift OpenApps.swift OpenAppsView.swift SetupProgress.swift ProgressViews.swift Artwork.swift Style.swift ShaderViews.swift Dashboard.swift Sidebar.swift HomePage.swift ControlsPage.swift SetupPage.swift -o "$bin"
 "$bin" --artwork "$build/previews"
 iconutil -c icns "$build/previews/Silvex.iconset" -o "$res/Silvex.icns"
 plutil -lint "$app/Contents/Info.plist"

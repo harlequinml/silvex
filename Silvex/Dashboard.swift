@@ -33,6 +33,7 @@ struct Dashboard: View {
         .tint(Color.signal)
         .onAppear { store.loadScene() }
         .onReceive(clock) { _ in store.refresh() }
+        .sheet(isPresented:Binding(get:{!store.openApps.isEmpty},set:{ if !$0 { store.closeApps(.cancel) } })) { OpenAppsPanel(store:store).interactiveDismissDisabled(store.quitting) }
         .alert("Silvex",isPresented:Binding(get:{store.problem != nil},set:{if !$0 { store.problem=nil }})) {
             Button("OK",role:.cancel) {}
         } message: { Text(store.problem ?? "") }
