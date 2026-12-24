@@ -130,6 +130,11 @@ struct GraphicsPanel: View {
             }
         }
     }
+    @ViewBuilder private var speed:some View {
+        Heading("Speed","bolt.fill")
+        option("Engine shortcuts","The same picture and sound for less work. Turn it off to compare, or if something looks or sounds wrong",\.shortcuts)
+        option("Frames first","What every frame waits for runs ahead of the game's background work. Meant for Macs with four fast cores",\.threadOrder,usual:Hardware.fastCores <= 4)
+    }
     @ViewBuilder private var window:some View {
         Heading("While you play","macwindow")
         Group {
@@ -157,7 +162,7 @@ struct GraphicsPanel: View {
                 Text(tr:!store.canTune && store.game != nil ? "This linked game uses its own presets." : why).font(.system(size:12)).foregroundStyle(Color.soft).padding(.leading,4)
             }.padding(.top,16)
             Inspector(config:store.library.graphics,modern:store.modernEngine).padding(.top,18)
-            Group { picture; if store.modernEngine { fixes }; water; world; motion }.disabled(store.locked || !store.canTune)
+            Group { picture; if store.modernEngine { fixes }; water; world; motion; if store.modernEngine { speed } }.disabled(store.locked || !store.canTune)
             window
         }
     }

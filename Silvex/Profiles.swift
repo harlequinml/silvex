@@ -57,6 +57,10 @@ struct Graphics: Codable, Equatable {
     // The game's own quality levels above Series S. Off unless turned on.
     var richPlants: Bool?
     var richLight: Bool?
+    // The same picture and sound for less work. On unless turned off.
+    var shortcuts: Bool?
+    // The threads every frame waits for go ahead of the game's helpers. Nil goes by the Mac's fast cores.
+    var threadOrder: Bool?
     var making: FrameMethod { method ?? .flow }
     var touched: Bool { method != nil || [steadyEdges,smoothLight,smoothGlass].contains(true) || [screenBlur,darkCorners,heatHaze].contains(false) || richPlants == true || richLight == true }
     static let rates = [20,24,30,40,60]
@@ -111,7 +115,7 @@ struct Graphics: Codable, Equatable {
     var crowdPercent: Int { min(150,max(0,crowds ?? world.2)) }
     /// The rate the launcher settles on when the frame rate is on Auto. Nil is the game's own 30.
     func resolvedRate(fanless: Bool = Hardware.fanless) -> Int? { pacing != 0 ? pacing : base.id == 10 ? 30 : fg && fanless ? 20 : nil }
-    var custom: Bool { output != (base.full ? .full : .hd) || scale != nil || sharpness != nil || generation != nil || multiplier != nil || extraDetail == true || lightWorld == true || pacing != 0 || sharpScreen == false || water != nil || viewDistance != nil || traffic != nil || crowds != nil || touched }
+    var custom: Bool { output != (base.full ? .full : .hd) || scale != nil || sharpness != nil || generation != nil || multiplier != nil || extraDetail == true || lightWorld == true || pacing != 0 || sharpScreen == false || water != nil || viewDistance != nil || traffic != nil || crowds != nil || shortcuts != nil || threadOrder != nil || touched }
     static func auto(chip: String = Hardware.chip, memory: Int = Hardware.memory, modern: Bool = modern) -> Self {
         let id = Preset.recommend(chip:chip, memory:memory, modern:modern)
         return Graphics(preset:id)
@@ -129,6 +133,8 @@ struct Graphics: Codable, Equatable {
         }
         if richPlants == true { env["SILVEX_PLANTS"] = "1" }
         if richLight == true { env["SILVEX_LIGHTING"] = "1" }
+        if shortcuts == false { env["SILVEX_SHORTCUTS"] = "0" }
+        if let threadOrder { env["SILVEX_THREAD_ORDER"] = threadOrder ? "1":"0" }
         if extraDetail == true { env["SILVEX_DETAIL"] = "1" }
         if sharpScreen == false { env["SILVEX_SCREEN_SCALE"] = "0" }
         if water != nil { env["SILVEX_WATER"] = String(waterLevel) }
@@ -282,9 +288,15 @@ extension Library {
 }
 
 extension SaveCopy {
-    // Automatic copies are local and capped. Never delete an old save without asking.
+    /// Automatic copies are local. The newest ten stay, and older ones go to the Trash, where they can be put back.
+    static let kept = 10
+    /// Only a copy that still has the name Silvex gave it. One the player renamed is theirs to keep.
+    static func isAutomatic(_ name:String) -> Bool {
+        name.range(of:"^Silvex [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}Z [0-9A-F]{5}$",options:.regularExpression) != nil
+    }
     /// Nil when there is nothing to copy yet: a new game starts without saves.
-    static func automatic(_ game:Game, source saves:URL? = nil, root:URL = Library.directory) throws -> URL? {
+    static func automatic(_ game:Game, source saves:URL? = nil, root:URL = Library.directory,
+                          discard:(URL) throws -> Void = { try FileManager.default.trashItem(at:$0,resultingItemURL:nil) }) throws -> URL? {
         let fm = FileManager.default
         let dir = root.appendingPathComponent("Backups/Autosaves/" + game.id.uuidString, isDirectory:true)
         guard saves != nil || !game.saves.isEmpty, dir.resolvingSymlinksInPath().path == dir.path else {
@@ -296,8 +308,13 @@ extension SaveCopy {
             throw Problem("Select a separate folder for your game saves.")
         }
         try fm.createDirectory(at:dir,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
-        let copies = try fm.contentsOfDirectory(atPath:dir.path).filter { $0.hasPrefix("Silvex ") }
-        guard copies.count < 10 else { throw Problem("10 automatic backups saved. Move older copies from Backups or switch off automatic backup in Setup.") }
-        do { return try backup(from:source,into:dir) } catch is NothingToBackUp { return nil }
+        let made: URL
+        do { made = try backup(from:source,into:dir) } catch is NothingToBackUp { return nil }
+        // The new copy is complete by now. The names start with the date, so they sort by age.
+        let copies = try fm.contentsOfDirectory(atPath:dir.path).filter(isAutomatic).sorted()
+        for name in copies.dropLast(kept) where name != made.lastPathComponent {
+            try? discard(dir.appendingPathComponent(name,isDirectory:true))
+        }
+        return made
     }
 }

@@ -27,10 +27,12 @@ struct SetupPage: View {
                     }.disabled(store.locked)
                 }
                 entry("Engine",linked ? "Existing launcher, with restricted file access and no network" :
-                        (store.needsPerformanceUpdate ? "Optional update for 1% lows and 30 / 40 FPS pacing." : store.needsAudioUpdate ? "Update available for smoother audio." : store.needsSmoothUpdate ? "Update available for 60 Hz frame generation." : store.needsSteadyUpdate ? "Update available for steadier frames and less memory." : store.engineUpdate != nil ? "A newer build is ready, with better water. It takes about a minute." : store.outdated ? "A new engine is ready: the game's full picture, 2x to 4x frame generation and any frame rate." : store.library.engine)) {
+                        (store.engineUnfinished ? "Setup did not finish. Finish it to play. It takes about a minute." : store.needsPerformanceUpdate ? "Optional update for 1% lows and 30 / 40 FPS pacing." : store.needsAudioUpdate ? "Update available for smoother audio." : store.needsSmoothUpdate ? "Update available for 60 Hz frame generation." : store.needsSteadyUpdate ? "Update available for steadier frames and less memory." : store.engineUpdate != nil ? "A newer build is ready, with better water. It takes about a minute." : store.outdated ? "A new engine is ready: the game's full picture, 2x to 4x frame generation and any frame rate." : store.library.engine)) {
                     if !linked {
                         if store.requirement == nil {
-                            if store.outdated || store.engineUpdate != nil {
+                            if store.engineUnfinished {
+                                Button(tr("Finish Setup")) { store.install(play:false) }
+                            } else if store.outdated || store.engineUpdate != nil {
                                 Button(tr("Update Engine")) { store.install(play:false) }
                             } else if store.managed {
                                 Button(tr(store.needsMetalUpdate || store.needsPerformanceUpdate || store.needsAudioUpdate || store.needsSmoothUpdate || store.needsSteadyUpdate || !store.enhanced ? "Update WinMac" : "Repair")) { store.install(play:false) }
@@ -59,7 +61,7 @@ struct SetupPage: View {
                 if modern ? store.game != nil : !saves.isEmpty {
                     Text(tr:"Back up before playing").font(.system(size:12)).foregroundStyle(Color.soft); Toggle(tr("Before play"),isOn:Binding(get:{store.game?.automaticBackup == true},
                          set:{flag in store.library.edit { $0.automaticBackup = flag }})).toggleStyle(.switch)
-                        .help(tr("Save up to ten verified local copies. Originals are left in place."))
+                        .help(tr("Keeps the ten newest copies on this Mac, each one checked. Older ones go to the Trash. Originals are left in place."))
                     Button(tr("Show backups")) {
                         let folder = Library.directory.appendingPathComponent("Backups")
                         NSWorkspace.shared.open(FileManager.default.fileExists(atPath:folder.path) ? folder : Library.directory)

@@ -4,9 +4,11 @@ import SwiftUI
 struct HomePage: View {
     @ObservedObject var store: Store
     private var playTitle: String {
+        if store.stopping { return "Stopping…" }
         if store.installing { return store.setupProgress.title }
         if store.locked { return store.busy }
         if store.game == nil { return "Add a Game" }
+        if store.engineUnfinished { return "Finish and Play" }
         if store.needsMetalUpdate || store.timingRequired { return "Update and Play" }
         return store.needsEngine ? "Set Up and Play" : "Play"
     }
@@ -16,6 +18,11 @@ struct HomePage: View {
                 Label(tr(playTitle),systemImage:store.locked ? "hourglass" : store.game == nil ? "plus":"play.fill")
             }.buttonStyle(GlassStyle(blue:true,size:.large))
                 .disabled(store.locked).keyboardShortcut(.return,modifiers:.command)
+            if store.stopper != nil {
+                Button { store.stop() } label: { Label(tr("Stop"),systemImage:"stop.fill") }
+                    .buttonStyle(GlassStyle(size:.large)).disabled(store.stopping)
+                    .help(tr(store.installing ? "Stop setting up the engine" : store.preparing ? "Stop preparing shaders" : "Close the game, even when it does not respond"))
+            }
             if store.game != nil {
                 Menu {
                     Button(tr("Rename…")) { store.rename() }

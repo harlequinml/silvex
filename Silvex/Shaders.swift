@@ -72,6 +72,20 @@ struct ShaderQueue {
     }
 }
 
+/// How far the engine is while it makes every shader the game lists.
+struct Preparation: Equatable {
+    let done, total: Int
+    /// The shaders are translated first. Then the GPU's own programs are built from them, which takes longer.
+    let building: Bool
+    var fraction: Double { min(1,Double(done)/Double(total)) }
+    var percent: String { "\(Int(fraction * 100))%" }
+    static func read(_ line: String) -> Self? {
+        guard let match = line.firstMatch(of:#/: ([0-9]{1,9}) of ([0-9]{1,9}) (containers|pipelines to make) \(/#),
+              let done = Int(match.1), let total = Int(match.2), total > 0 else { return nil }
+        return Self(done:done,total:total,building:match.3 != "containers")
+    }
+}
+
 extension Library {
     var cacheRoot: URL? {
         guard let game = current else { return nil }

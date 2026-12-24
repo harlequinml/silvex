@@ -11,7 +11,7 @@ struct Sidebar: View {
         if page == .shaders { store.scanCache() }
     }
     private func badge(_ page:Page) -> Bool {
-        page == .setup && (store.needsEngine || store.outdated || store.engineUpdate != nil || store.requirement != nil)
+        page == .setup && (store.needsEngine || store.engineUnfinished || store.outdated || store.engineUpdate != nil || store.requirement != nil)
     }
     private var pages:some View {
         VStack(spacing:3) {

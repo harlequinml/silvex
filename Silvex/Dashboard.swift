@@ -8,22 +8,25 @@ struct Dashboard: View {
     static let version = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? ""
     static let build = Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? ""
     @ObservedObject var store: Store
-    private let clock = Timer.publish(every:2,on:.main,in:.common).autoconnect()
+    private let clock = Timer.publish(every:2,tolerance:0.5,on:.main,in:.common).autoconnect()
+    @ViewBuilder private var pages: some View {
+        // Behind the sidebar as well, so its glass has something to bend.
+        if store.page == .play { Backdrop(store:store).transition(.opacity) }
+        Group {
+            switch store.page {
+            case .play: HomePage(store:store)
+            case .graphics: GraphicsPanel(store:store)
+            case .controls: ControlsPage(store:store)
+            case .shaders: ShaderDashboard(store:store)
+            case .setup:
+                if store.installing { SetupLiveView(store:store) } else { SetupPage(store:store) }
+            }
+        }.frame(maxWidth:.infinity,maxHeight:.infinity).padding(.leading,Sidebar.width+10)
+        Sidebar(store:store).padding(10)
+    }
     var body: some View {
         ZStack(alignment:.leading) {
-            // Behind the sidebar as well, so its glass has something to bend.
-            if store.page == .play { Backdrop(store:store).transition(.opacity) }
-            Group {
-                switch store.page {
-                case .play: HomePage(store:store)
-                case .graphics: GraphicsPanel(store:store)
-                case .controls: ControlsPage(store:store)
-                case .shaders: ShaderDashboard(store:store)
-                case .setup:
-                    if store.installing { SetupLiveView(store:store) } else { SetupPage(store:store) }
-                }
-            }.frame(maxWidth:.infinity,maxHeight:.infinity).padding(.leading,Sidebar.width+10)
-            Sidebar(store:store).padding(10)
+            if store.resting { Color.clear } else { pages }
         }
         .id(store.language)
         .environment(\.layoutDirection,store.language.rightToLeft ? .rightToLeft : .leftToRight)

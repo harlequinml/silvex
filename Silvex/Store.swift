@@ -17,14 +17,53 @@ enum Page: String, CaseIterable {
     }
 }
 
+/// The player stopped the game or setup. That is not a failure.
+struct Stopped: LocalizedError {
+    var errorDescription: String? { "Stopped." }
+}
+
+/// Ends a game or setup together with everything it started. Foundation gives each Process a group of its own,
+/// and the scripts, build tools and Wine that follow stay in it.
+final class Stopper: @unchecked Sendable {
+    private let lock = NSLock()
+    private var group: pid_t?
+    private var deadline: Date?
+    var requested: Bool { lock.withLock { deadline != nil } }
+    var alive: Bool { lock.withLock { running } }
+    /// The group is gone, or did not go even when it was forced to.
+    var finished: Bool { lock.withLock { deadline.map { !running || Date() > $0 } ?? false } }
+    private var running: Bool { group.map { kill(-$0,0) == 0 || errno == EPERM } ?? false }
+    func began(_ id: pid_t) {
+        lock.withLock {
+            group = id
+            if deadline != nil { kill(-id,SIGTERM) }
+        }
+    }
+    func ended() { lock.withLock { group = nil } }
+    /// Asks first, and forces what is left after the grace period.
+    func stop(grace: TimeInterval) {
+        lock.withLock {
+            guard deadline == nil else { return }
+            deadline = Date().addingTimeInterval(grace+5)
+            if let group { kill(-group,SIGTERM) }
+        }
+        DispatchQueue.global(qos:.userInitiated).asyncAfter(deadline:.now()+grace) {
+            self.lock.withLock { if let group = self.group { kill(-group,SIGKILL) } }
+        }
+    }
+}
+
 // Drain both output streams, retaining only the last diagnostic and real sample lines.
 enum Session {
-    static func run(_ job: Job, output: (String) -> Void = { _ in }, queue: @escaping (ShaderTick) -> Void = { _ in }, sample: @escaping (Sample) -> Void) throws {
+    static func run(_ job: Job, stop: Stopper? = nil, output: (String) -> Void = { _ in }, queue: @escaping (ShaderTick) -> Void = { _ in }, sample: @escaping (Sample) -> Void) throws {
+        if stop?.requested == true { throw Stopped() }
         let task = job.process()
         let pipe = Pipe()
         task.standardOutput = pipe
         task.standardError = pipe
         try task.run()
+        stop?.began(task.processIdentifier)
+        defer { stop?.ended() }
         pipe.fileHandleForWriting.closeFile()
         var line = Data()
         var last = "", crashed = false
@@ -44,6 +83,10 @@ enum Session {
             }
         }
         while true {
+            // A helper that outlives the game can hold the pipe open, so a stopped session does not wait for its end.
+            if stop?.finished == true { break }
+            var input = pollfd(fd:pipe.fileHandleForReading.fileDescriptor,events:Int16(POLLIN),revents:0)
+            guard poll(&input,1,500) > 0 else { continue }
             let data = pipe.fileHandleForReading.availableData
             if data.isEmpty { break }
             line.append(data)
@@ -54,7 +97,12 @@ enum Session {
             if line.count > 8192 { line.removeAll() }
         }
         if !line.isEmpty { consume(line) }
-        task.waitUntilExit()
+        if stop?.requested != true { task.waitUntilExit() }
+        if let stop, stop.requested {
+            while !stop.finished { usleep(100_000) }
+            guard !stop.alive else { throw Problem("Some of it is still running. Quit it in Activity Monitor, or restart your Mac.") }
+            throw Stopped()
+        }
         if task.terminationStatus != 0 {
             if crashed { throw Problem("The game stopped unexpectedly. If this keeps happening, choose Automatic in Graphics, then change one setting at a time.") }
             throw Problem(last.isEmpty ? "WinMac exited with code \(task.terminationStatus). Check your installation." : last)
@@ -78,6 +126,9 @@ enum Session {
     }
     @Published var busy = ""
     @Published var status = ""
+    /// Set while a game or setup runs.
+    @Published private(set) var stopper: Stopper?
+    @Published private(set) var stopping = false
     @Published var problem: String?
     @Published var sample: Sample?
     @Published var gpu: Int?
@@ -94,6 +145,14 @@ enum Session {
     @Published var testLength = TestLength.quick
     var testedGraphics: Graphics?
     @Published var recovery = false
+    /// Every shader of the game is being made ahead of play.
+    @Published private(set) var preparing = false
+    @Published private(set) var preparation: Preparation?
+    private var awake: NSObjectProtocol?
+    /// The window is covered, minimized or on another desktop.
+    @Published var unseen = false { didSet { if !unseen { refresh() } } }
+    /// A game runs and nobody can see this window, so it draws nothing and leaves the Mac to the game.
+    var resting: Bool { unseen && tracking }
     // Large apps that are open while the player clicks Play. The panel is on screen while there are any.
     @Published var openApps = [OpenApp]()
     @Published var appsToQuit = Set<pid_t>()
@@ -226,12 +285,16 @@ enum Session {
         if isPreview { return true }
         return game?.linked != true && !library.engine.isEmpty && FileManager.default.fileExists(atPath:library.engine + "/.silvex-next")
     }
+    /// Setup was interrupted, so the engine has to be finished before a game can use it.
+    var engineUnfinished: Bool { !isPreview && managed && Installer.unfinished(at:Installer.root) }
     var needsMetalUpdate: Bool { managed && !Installer.hasMetalUpdate(at:Installer.root) }
     var needsSmoothUpdate: Bool { managed && !Installer.hasSmoothUpdate(at:Installer.root) }
     var needsSteadyUpdate: Bool { managed && !Installer.hasSteadyUpdate(at:Installer.root) }
     var needsAudioUpdate: Bool { managed && !Installer.hasAudioUpdate(at:Installer.root) }
     var readyLabel: String {
+        if stopping { return "Stopping…" }
         if installing { return setupProgress.summary }
+        if preparing { return "Preparing shaders" + (preparation.map { " · \($0.percent)" } ?? "") }
         if tracking {
             if measuring {
                 return benchmark.started ? "Benchmark · \(SetupProgress.clock(Int(benchmark.seconds))) / \(SetupProgress.clock(benchmark.length.rawValue))" : "Benchmark · waiting for shaders"
@@ -249,6 +312,7 @@ enum Session {
         if !status.isEmpty { return status }
         if game == nil { return "Bring a game you own" }
         if needsEngine { return "Get the engine to play" }
+        if engineUnfinished { return "Finish the engine update to play" }
         if needsMetalUpdate { return "Update WinMac to fix shader loading" }
         return game?.linked == true ? "Linked launcher" : "Ready to play"
     }
@@ -343,7 +407,7 @@ enum Session {
         guard tracking else { return }
         if let last = shaders.latest, last.time >= tick.time { return }
         queueDate = Date()
-        missing = false
+        if missing { missing = false }
         shaders.receive(tick)
         if shaders.settled { waiting = false }
         else if measuring && benchmark.length == .quick { benchmark.reset() }
@@ -371,11 +435,19 @@ enum Session {
             shaders = ShaderQueue()
             waiting = false
         }
-        if page == .shaders && Date().timeIntervalSince(scanDate) >= 30 { scanCache() }
-        gpu = Hardware.gpu()
-        ram = Hardware.ram()
-        heat = ProcessInfo.processInfo.thermalState
-        loadScene()
+        // Listing tens of thousands of files takes a quarter of a second of CPU, so not during a game. It is done again when the game ends.
+        if page == .shaders && !locked && Date().timeIntervalSince(scanDate) >= 30 { scanCache() }
+        // A benchmark notes the GPU while the game covers this window.
+        if !resting || measuring {
+            let now = Hardware.gpu()
+            if gpu != now { gpu = now }
+        }
+        if !resting {
+            let used = Hardware.ram().map { ($0*10).rounded()/10 }, warmth = ProcessInfo.processInfo.thermalState
+            if ram != used { ram = used }
+            if heat != warmth { heat = warmth }
+            loadScene()
+        }
         if sample != nil && Date().timeIntervalSince(sampleAt) > 14 {
             sample = nil
             if measuring { measuring = false; benchmark = Benchmark(); status = "Benchmark stopped · missing FPS data" }
@@ -441,6 +513,30 @@ enum Session {
         cache = nil
         cacheError = ""
         scanCache()
+    }
+    func beginRun() -> Stopper {
+        let new = Stopper()
+        stopper = new
+        stopping = false
+        return new
+    }
+    func endRun() {
+        stopper = nil
+        stopping = false
+    }
+    func stop() {
+        guard let running = stopper, !stopping else { return }
+        let setup = installing
+        // The engine saves shaders every few hundred, so stopping their preparation loses little.
+        guard preparing || confirm(setup ? "Stop setup?" : "Stop the game?",
+                      setup ? "You can start it again from Setup. Silvex may need to finish it before you can play." :
+                        "Silvex closes the game and everything it started. Anything the game has not saved is lost.",button:"Stop") else { return }
+        // It may have ended by itself while the question was open.
+        guard stopper === running else { return }
+        stopping = true
+        waiting = false
+        busy = "Stopping…"
+        running.stop(grace:setup ? 20 : 10)
     }
     func select(_ game: Game) {
         guard !locked else { return }
@@ -589,10 +685,61 @@ enum Session {
         }
         wait(20)
     }
+    /// Finished shaders fit one game, engine, macOS and chip. Nil without an engine that can make them ahead of play.
+    var shaderKey: String? {
+        guard let game, managed, modernEngine, let engine = try? String(contentsOfFile:library.engine + "/.silvex-prebuilt",encoding:.utf8) else { return nil }
+        let pack = URL(fileURLWithPath:game.path).deletingLastPathComponent().appendingPathComponent("shaders.rpf")
+        let size = (try? pack.resourceValues(forKeys:[.fileSizeKey]).fileSize) ?? 0
+        return [engine.trimmingCharacters(in:.whitespacesAndNewlines),ProcessInfo.processInfo.operatingSystemVersionString,Hardware.chip,String(size)].joined(separator:", ")
+    }
+    var canPrepare: Bool { isPreview || (shaderKey != nil && !engineUnfinished) }
+    var prepared: Bool { game?.prepared != nil && game?.prepared == shaderKey && cache?.files != 0 }
+    /// Makes every shader the game lists, so that new places stutter less. The game itself does not open.
+    func prepareShaders() {
+        guard !locked, !isPreview, canPrepare else { return }
+        do {
+            var job = try Job.make(library,check:false)
+            job.environment["SILVEX_PREPARE"] = "all"
+            let key = shaderKey
+            preparing = true
+            preparation = nil
+            busy = "Preparing shaders…"
+            status = ""
+            let stopper = beginRun()
+            // It takes minutes, and a Mac left alone would go to sleep.
+            awake = ProcessInfo.processInfo.beginActivity(options:.userInitiated,reason:"Preparing shaders")
+            DispatchQueue.global(qos:.userInitiated).async {
+                let result = Result {
+                    try Session.run(job,stop:stopper,output:{ line in
+                        if let step = Preparation.read(line) { DispatchQueue.main.async { self.preparation = step } }
+                    }) { _ in }
+                }
+                DispatchQueue.main.async {
+                    self.awake.map(ProcessInfo.processInfo.endActivity)
+                    self.awake = nil
+                    self.endRun()
+                    self.preparing = false
+                    self.preparation = nil
+                    self.busy = ""
+                    self.scanCache()
+                    switch result {
+                    case .success:
+                        self.library.edit { $0.prepared = key }
+                        self.status = "Shaders ready"
+                    case .failure(let error) where error is Stopped:
+                        self.status = "Stopped. Most finished shaders are kept"
+                    case .failure(let error):
+                        self.status = "Shaders not finished"
+                        self.problem = error.localizedDescription
+                    }
+                }
+            }
+        } catch { problem = error.localizedDescription }
+    }
     func launch(check: Bool = false, approved: GameFile? = nil, asked: Bool = false) {
         guard !locked else { return }
         if !check && game == nil { add(); return }
-        if needsEngine || needsMetalUpdate || timingRequired {
+        if needsEngine || engineUnfinished || needsMetalUpdate || timingRequired {
             let stepsLeft = needsEngine ? absent?.isEmpty != true : requirement != nil
             if check || stepsLeft { page = .setup } else { install(play:true) }
             return
@@ -633,6 +780,7 @@ enum Session {
             if backupGame != nil { busy = "Backing up saves…" }
             sample = nil
             status = ""
+            let stopper = check ? nil : beginRun()
             DispatchQueue.global(qos:.userInitiated).async {
                 let result = Result {
                     if let backupGame {
@@ -640,6 +788,7 @@ enum Session {
                         let failure: Error?
                         do { _ = try SaveCopy.automatic(backupGame,source:saves); failure = nil } catch { failure = error }
                         DispatchQueue.main.async {
+                            guard stopper?.requested != true else { return }
                             if let failure, !self.warnedBackup {
                                 self.warnedBackup = true
                                 self.problem = "The game is starting, but your saves were not backed up first. \(failure.localizedDescription)"
@@ -649,7 +798,7 @@ enum Session {
                             self.beginTracking()
                         }
                     }
-                    try Session.run(job,queue:{ tick in
+                    try Session.run(job,stop:stopper,queue:{ tick in
                         DispatchQueue.main.async { self.receive(tick) }
                     }) { value in
                         DispatchQueue.main.async { self.handleSample(value) }
@@ -658,6 +807,7 @@ enum Session {
                 DispatchQueue.main.async {
                     let started = self.tracking
                     if started { self.endTracking() }
+                    self.endRun()
                     self.busy = ""
                     self.sample = nil
                     switch result {
@@ -665,6 +815,10 @@ enum Session {
                         if !check { self.library.endProfile(success:true) }
                         self.verified = true
                         self.status = check ? "Setup checked" : "Session ended"
+                    case .failure(let error) where error is Stopped:
+                        // Neither a working profile nor a broken one.
+                        if started { self.library.endProfile(success:false) }
+                        self.status = "Game stopped"
                     case .failure(let error):
                         if started {
                             self.recovery = self.game?.previous != nil

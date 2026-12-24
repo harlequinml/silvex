@@ -28,6 +28,12 @@ struct PerformanceView: View {
     private func outcome(_ run:RunReport) -> String {
         run.hot ? "Mac was hot" : run.memory ? "Low memory" : run.generated || run.profile.fg ? "Generated frames" : run.cleanTarget ? "Reached 35" : "Below 35"
     }
+    private func offer(_ title:String,_ detail:String,_ config:Graphics) -> some View {
+        Row(title:title,detail:detail) {
+            Button(tr(current == config ? "In Use" : "Use")) { store.applyPerformance(config) }.glassButton()
+                .disabled(store.locked || !store.canTune || current == config)
+        }
+    }
     var body:some View {
         PageView(title:"Benchmark",detail:"Counts the frames your Mac really renders. Results vary by scene and heat.") {
             Button(tr("Back to Graphics")) { store.performanceOpen = false }.glassButton()
@@ -49,13 +55,11 @@ struct PerformanceView: View {
                 GlassPicker($store.testLength,TestLength.allCases.map { ($0,$0.title) }).disabled(store.measuring)
             }.padding(.top,12)
             Heading("Suggestions","lightbulb.fill")
-            Row(title:"Native 40",detail:"Frame generation off and lighter traffic, for the lowest input delay") {
-                if store.game?.beforeOptimization != nil { Button(tr("Undo")) { store.undoPerformance() }.glassButton().disabled(store.locked) }
-                Button(tr(current == store.speedProfile ? "In Use" : "Use")) { store.applyPerformance(store.speedProfile) }.glassButton()
-                    .disabled(store.locked || !store.canTune || current == store.speedProfile)
-            }
-            if let next = store.suggestion {
-                Row(title:"Try next: \(next.base.name)",detail:next.shortLabel) { Button(tr("Use")) { store.applyPerformance(next) }.glassButton().disabled(store.locked) }
+            if store.modernEngine { offer("Maximum FPS","A 720p picture, a lighter world and quicker made frames. The softest picture and the smoothest play",.fastest) }
+            offer("Native 40","Frame generation off and lighter traffic, for the lowest input delay",store.speedProfile)
+            if let next = store.suggestion { offer("Try next: \(next.base.name)",next.shortLabel,next) }
+            if let last = store.game?.beforeOptimization, last != current {
+                Row(title:"Previous graphics",detail:last.shortLabel) { Button(tr("Undo")) { store.undoPerformance() }.glassButton().disabled(store.locked) }
             }
             Heading("Recent tests","chart.bar.fill")
             if store.runs.isEmpty { Note("Nothing yet. Compare three runs on the same route.") }

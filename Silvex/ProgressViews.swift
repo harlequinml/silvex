@@ -37,6 +37,7 @@ struct SetupLiveView: View {
         PageView(title:s.title,detail:s.detail) {
             Button(tr(store.showSetupPanel ? "Hide Small Window" : "Show Small Window")) { store.showSetupPanel.toggle() }.glassButton()
             if store.autoPlay { Button(tr("Don't Open the Game")) { store.skipAutoPlay() }.glassButton() }
+            Button(tr(store.stopping ? "Stopping…" : "Stop Setup")) { store.stop() }.glassButton().disabled(store.stopping)
         } content: {
             HStack {
                 if let percent = s.percent { Figure(name:s.packed ? "done" : "of this step",value:percent) }

@@ -9,6 +9,8 @@ import Foundation
         let fm = FileManager.default
         let base = URL(fileURLWithPath:CommandLine.arguments[1]).resolvingSymlinksInPath()
         try installTests(base)
+        try recoveryTests(base)
+        try stopTests(base)
         try progressTests(base)
         try performanceTests(base)
         let files = base.appendingPathComponent("Two Words")
@@ -250,7 +252,24 @@ import Foundation
         store.library.waitForShaders = false
         store.beginTracking()
         precondition(!store.waiting)
+        // Nobody can see the window while the game covers it, so only the game's own readings go on.
+        store.ram = nil
+        store.unseen = true
+        store.refresh()
+        precondition(store.resting && store.ram == nil)
+        store.receive(ShaderTick(time:3,left:4,built:1))
+        precondition(store.shaders.latest?.left == 4)
+        store.unseen = false
+        precondition(!store.resting && store.ram != nil)
+        store.unseen = true
         store.endTracking()
+        precondition(!store.resting)
+        // Progress of every shader made ahead of play, as the engine prints it.
+        let translating = Preparation.read("/Games/A: B/shaders.rpf: 120 of 26503 containers (0%), 1 s; all files so far: 25 cached, 95 translated, 0 refused")
+        precondition(translating == Preparation(done:120,total:26503,building:false))
+        let building = Preparation.read("/Games/shaders.rpf: 14071 of 28142 pipelines to make (50%), 24 s; 14070 Metal states resolved")
+        precondition(building?.building == true && building?.percent == "50%" && building?.fraction == 0.5)
+        for line in ["","shaders.rpf: 0 of 0 pipelines to make (0%)","Metal pipelines: 28141 of 28164 resolved, 23 skipped","SHADER_SAMPLE t=1 queue=2 built=3"] { precondition(Preparation.read(line) == nil) }
         let metal = base.appendingPathComponent("Test cache")
         let family = metal.appendingPathComponent("metal-cache-v1-f1010")
         let ir = family.appendingPathComponent("ir")
@@ -432,6 +451,15 @@ import Foundation
         look.generate(1)
         let back = try JSONDecoder().decode(Graphics.self,from:JSONEncoder().encode(look))
         precondition(look.environment["SILVEX_FG_METHOD"] == nil && back == look)
+        // Shortcuts are on and the order of threads goes by the Mac, so only a choice against that is sent.
+        var quick = Graphics(preset:7)
+        precondition(quick.environment["SILVEX_SHORTCUTS"] == nil && quick.environment["SILVEX_THREAD_ORDER"] == nil && Hardware.fastCores > 0)
+        let plain = quick.shortLabel
+        quick.shortcuts = false; quick.threadOrder = true
+        precondition(quick.custom && quick.environment["SILVEX_SHORTCUTS"] == "0" && quick.environment["SILVEX_THREAD_ORDER"] == "1" && quick.shortLabel != plain)
+        precondition(try! JSONDecoder().decode(Graphics.self,from:JSONEncoder().encode(quick)) == quick)
+        let fastest = Graphics.fastest
+        precondition(fastest.output == .hd && fastest.percent == 60 && fastest.render == "768 × 432" && fastest.viewPercent == 40 && fastest.environment["SILVEX_SCREEN_SCALE"] == "0")
         var log = PlayLog()
         log.add(Sample(real:20,total:40,duration:10,time:1)); log.add(Sample(real:10,total:20,duration:10,time:2))
         precondition(log.seconds == 20 && log.rendered == 15 && log.shown == 30 && PlayLog.length(3720) == "1 h 2 min")
@@ -660,6 +688,76 @@ import Foundation
         precondition(say("864 × 480 to 1080p, 2x frames",.arabic)?.contains("\u{2066}864 × 480\u{2069}") == true)
         precondition(Language.current == .english && tr("Play") == "Play")
         print("PASS · six languages, every text complete, names and numbers kept")
+    }
+    /// An interrupted setup, a lost Apple framework, partial save copies and the ten newest automatic ones.
+    static func recoveryTests(_ base: URL) throws {
+        let fm = FileManager.default
+        let root = base.appendingPathComponent("Recovery")
+        defer { try? fm.removeItem(at:root) }
+        let engine = root.appendingPathComponent("engine"), wine = engine.appendingPathComponent("target/wine-cx")
+        try fm.createDirectory(at:wine,withIntermediateDirectories:true)
+        precondition(!Installer.unfinished(at:engine))
+        try Data("incomplete\n".utf8).write(to:engine.appendingPathComponent(".silvex-prebuilt"))
+        precondition(Installer.unfinished(at:engine))
+        try Data().write(to:engine.appendingPathComponent(".silvex-ready"))
+        precondition(!Installer.unfinished(at:engine))
+        try Data().write(to:wine.appendingPathComponent(".apple-added"))
+        precondition(!Installer.hasAppleFiles(at:engine,packed:true))
+        try fm.createDirectory(at:wine.appendingPathComponent("lib/external/D3DMetal.framework"),withIntermediateDirectories:true)
+        precondition(Installer.hasAppleFiles(at:engine,packed:true) && Installer.hasAppleFiles(at:engine,packed:false))
+        try fm.removeItem(at:wine.appendingPathComponent(".apple-added"))
+        precondition(!Installer.hasAppleFiles(at:engine,packed:true) && Installer.hasAppleFiles(at:engine,packed:false))
+
+        let saves = root.appendingPathComponent("saves"), copies = root.appendingPathComponent("copies")
+        for dir in [saves,copies] { try fm.createDirectory(at:dir,withIntermediateDirectories:true) }
+        for name in ["a","b","c"] { try Data(name.utf8).write(to:saves.appendingPathComponent(name)) }
+        let locked = saves.appendingPathComponent("b").path
+        try fm.setAttributes([.posixPermissions:0],ofItemAtPath:locked)
+        reject { _ = try SaveCopy.backup(from:saves,into:copies) }
+        let partial = try fm.contentsOfDirectory(atPath:copies.path)
+        precondition(partial.isEmpty, "A failed copy stayed behind: \(partial)")
+        try fm.setAttributes([.posixPermissions:0o600],ofItemAtPath:locked)
+
+        let game = Game(name:"Example",path:"a.exe")
+        let dir = root.appendingPathComponent("Backups/Autosaves/" + game.id.uuidString)
+        for day in 10...21 { try fm.createDirectory(at:dir.appendingPathComponent("Silvex 2020-01-\(day)T10-00-00Z ABCDE"),withIntermediateDirectories:true) }
+        try fm.createDirectory(at:dir.appendingPathComponent("Silvex 2020-01-01 before the boss"),withIntermediateDirectories:true)
+        var gone = [String]()
+        let new = try SaveCopy.automatic(game,source:saves,root:root) { gone.append($0.lastPathComponent); try fm.removeItem(at:$0) }!
+        let left = try fm.contentsOfDirectory(atPath:dir.path)
+        precondition(gone == (10...12).map { "Silvex 2020-01-\($0)T10-00-00Z ABCDE" }, "\(gone)")
+        precondition(left.filter(SaveCopy.isAutomatic).count == 10 && left.contains(new.lastPathComponent) && left.contains("Silvex 2020-01-01 before the boss"))
+        precondition(fm.contentsEqual(atPath:saves.path,andPath:new.path))
+        print("PASS · unfinished engine, lost Apple files, no partial save copies, ten newest automatic copies")
+    }
+    /// Stop ends the whole process group, by force if needed, and never waits for a helper that left it.
+    static func stopTests(_ base: URL) throws {
+        let script = base.appendingPathComponent("stop.zsh"), ran = base.appendingPathComponent("stop.ran")
+        defer { for file in [script,ran] { try? FileManager.default.removeItem(at:file) } }
+        func run(_ text: String, grace: TimeInterval, early: Bool = false) throws -> TimeInterval {
+            try? FileManager.default.removeItem(at:ran)
+            try Data(": > ${0:h}/stop.ran\n\(text)\n".utf8).write(to:script)
+            let stopper = Stopper(), start = Date()
+            if early { stopper.stop(grace:grace) }
+            else { DispatchQueue.global().asyncAfter(deadline:.now()+1) { stopper.stop(grace:grace) } }
+            do {
+                try Session.run(Job(script:script,arguments:[],environment:[:]),stop:stopper) { _ in }
+                preconditionFailure("The session was not stopped")
+            } catch { precondition(error is Stopped, error.localizedDescription) }
+            precondition(!stopper.alive)
+            return Date().timeIntervalSince(start)
+        }
+        let plain = try run("/bin/sleep 30 & /bin/sleep 30",grace:10)
+        precondition(plain < 5, "\(plain)")
+        let stubborn = try run("trap '' TERM\nwhile true; do /bin/sleep 1; done",grace:1)
+        precondition(stubborn > 1.9 && stubborn < 6, "\(stubborn)")
+        let helper = try run("/usr/bin/perl -MPOSIX -e 'POSIX::setsid(); sleep 12' &\n/bin/sleep 30",grace:10)
+        precondition(helper < 6, "\(helper)")
+        _ = try run("true",grace:1,early:true)
+        precondition(!FileManager.default.fileExists(atPath:ran.path))
+        try Data("exit 0\n".utf8).write(to:script)
+        try Session.run(Job(script:script,arguments:[],environment:[:]),stop:Stopper()) { _ in }
+        print("PASS · stopping a game or setup, a stubborn one, one with a helper left over and one not started yet")
     }
     static func installTests(_ root: URL) throws {
         let home = root.appendingPathComponent("Test User")

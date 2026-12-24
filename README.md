@@ -42,7 +42,7 @@ Silvex sets up the [WinMac](https://github.com/sahib453/WinMac) compatibility la
 2. **Allow it the first time.** Apple has not notarized the app, so macOS may block it. If it does, open **System Settings → Privacy & Security** and choose **Open Anyway**, or [build it yourself](#build-silvex).
 3. **Install the engine.** Open **Setup** and work down the list. You need Rosetta and Apple's [Game Porting Toolkit](https://developer.apple.com/games/game-porting-toolkit/). Only Apple may hand out the toolkit, so you sign in there (a free account works), download the `.dmg` and choose it in Silvex. Then click **Install Engine**.
 4. **Add your game.** Choose its folder or its main `.exe`. Keep all of the game's files together in that folder.
-5. **Let the shaders finish.** The first minutes of a new game are slow while they compile. After that, click **Play**.
+5. **Let the shaders finish.** The first minutes of a new game are slow while they compile. **Shaders → Prepare** makes all of them first, in 10 to 20 minutes, without opening the game. After that, click **Play**.
 
 ![The Setup page with its engine checklist and Install Engine button](docs/setup-page.png)
 
@@ -85,6 +85,8 @@ Also on that page:
 
 - **Picture fixes** are off, because they cost frames: steadier thin edges, smoother light, and reflections on car glass without blocks. Turn them on if your Mac has speed to spare.
 - **How frames are made** chooses the method for generated frames. **Smart** is the default. The other three are there if you see trails or tearing. Before M5, all four are Apple's MetalFX.
+- **Speed** has two switches that are on because they cost no picture. Turn one off to compare it in the benchmark.
+- **Benchmark → Maximum FPS** sets a 720p picture, a lighter world and quicker made frames in one click. **Undo** brings your own settings back.
 - **Screen effects** turns off blur, dark corners and heat haze. **Richer trees and grass** and **Richer light and surfaces** go above the Xbox Series S picture, and cost frames.
 
 ![The Graphics page with the preset picker and picture settings](docs/graphics-page.png)
@@ -131,13 +133,14 @@ Pair a DualSense, DualShock or Xbox controller in macOS, or use the keyboard and
 A new game compiles thousands of shaders on its first run, and new places can add more. Expect low FPS and rough sound until that settles.
 
 - **Shaders** shows how many are built, how many are left and about how long that takes.
+- **Prepare all shaders** makes every shader the game lists, once, so that new places stutter less. The game does not open. It takes 10 to 20 minutes and up to 3 GB, and an update of the game, the engine or macOS starts it over. You can stop it and go on later.
 - **Wait for shaders** shows a small panel until the queue is empty. You can skip it, and compiling continues.
 - Finished shaders are kept in `~/Library/Application Support/Silvex/MetalCache`, so later starts are faster. **Back Up** copies them and checks the copy.
 
 ## Saves and your files
 
 - You do not need any saves to play. The game makes its first one as you play.
-- **Setup → Saves → Back Up** copies your saves to a new dated folder. Silvex can also do it before each game. Quit the game before you back up.
+- **Setup → Saves → Back Up** copies your saves to a new dated folder. Silvex can also do it before each game: it keeps the ten newest of those copies, and older ones go to the Trash. Quit the game before you back up.
 - Saves are in `~/Library/Application Support/Silvex/Saves`. The first time you play after updating from 1.0, Silvex copies your saves there and leaves the originals in `Engines/WinMac-1.2`. Keep that folder until you have loaded a save.
 - The picture on the Play page is a frame from your last session. It stays on your Mac, and you can turn it off in **Graphics**.
 - Removing a game from Silvex leaves its files alone.
@@ -146,7 +149,9 @@ A new game compiles thousands of shaders on its first run, and new places can ad
 
 | Problem | Try this |
 | --- | --- |
-| **Lag or broken sound** | Wait until the shader queue is clear, then choose Smooth 1080 |
+| **Lag or broken sound** | Wait until the shader queue is clear, then choose Smooth 1080. For the most frames, use **Graphics → Benchmark → Maximum FPS** |
+| **Stutters in new places** | Quit the game and use **Shaders → Prepare all shaders** once |
+| **The picture or sound got worse after an update** | Turn off **Graphics → Speed → Engine shortcuts**, then tell us |
 | **"There are no saves in this folder"** | Update to 1.2. Versions before it stopped here when a backup before play was on and there was nothing to copy yet |
 | **Swimmers, boats or cars drift to one side in water** | Open **Setup** and choose **Update Engine** |
 | **Lower FPS than in 1.1** | Update to 1.2.2. Version 1.2 turned on picture fixes that cost frames. They are off now, under **Graphics → Picture fixes** |
@@ -157,6 +162,7 @@ A new game compiles thousands of shaders on its first run, and new places can ad
 | **Trails behind moving things** | Turn off frame generation in Graphics |
 | **Presets change nothing** | Press Fn + F10 in the game and set its upscaler, frame generation and scaling to Default |
 | **"Silvex can't be opened"** | Version 1.0 could fail like this after installing itself. Download the newest version and drag it to Applications |
+| **The game hangs** | Switch to Silvex and click **Stop** on the Play page. Anything the game has not saved is lost |
 | **Setup stopped** | Open **Setup**, finish any step without a tick, then click the button again. Your saves stay in place |
 | **"WinMac source changed"** | Setup never overwrites your edits. Move the engine folder aside, keep it for its saves, and set up again |
 | **The game is not accepted**, "is not the game itself" or "too small in memory" | You chose a launcher or an installer. Choose the large `.exe` in the same folder as the `.rpf` files. From 1.2.2 on you can also choose the whole game folder, and Silvex finds it |

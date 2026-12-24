@@ -38,6 +38,10 @@ import Combine
     @objc private func didMinimize(_ notification: Notification) {
         if store.installing { store.showSetupPanel = true }
     }
+    @objc private func didChangeVisibility(_ notification: Notification) {
+        let unseen = !window.occlusionState.contains(.visible)
+        if store.unseen != unseen { store.unseen = unseen }
+    }
     func showWaitPanel(_ visible: Bool) {
         guard visible else {
             waitPanel?.orderOut(nil)
@@ -182,6 +186,8 @@ import Combine
                                                 name:NSWindow.didMiniaturizeNotification,object:window)
         buildMenu()
         languageSubscription = store.$language.dropFirst().receive(on:DispatchQueue.main).sink { [weak self] _ in self?.buildMenu() }
+        NotificationCenter.default.addObserver(self,selector:#selector(didChangeVisibility(_:)),
+                                                name:NSWindow.didChangeOcclusionStateNotification,object:window)
         NSEvent.addLocalMonitorForEvents(matching:.keyDown) { [weak self] event in
             guard let self, event.window == self.window, NSApp.modalWindow == nil,
                   self.store.page == .play, !self.store.locked,
@@ -227,7 +233,8 @@ import Combine
     func applicationShouldTerminate(_ sender:NSApplication) -> NSApplication.TerminateReply {
         if store?.locked == true {
             window.makeKeyAndOrderFront(nil)
-            store.problem = "Finish the current session before quitting Silvex. You can minimize the window."
+            store.problem = store.stopper == nil ? "Silvex is still busy. Try again in a moment." :
+                "Stop \(store.preparing ? "preparing shaders" : "the game or setup") first, then quit Silvex. You can also minimize the window."
             return .terminateCancel
         }
         return .terminateNow

@@ -16,8 +16,11 @@ extension Graphics {
         default: return Graphics(preset:preset.id)
         }
     }
+    /// The most frames a Mac can give: a 720p picture, a lighter world and, where Silvex makes them, the quicker way to make frames.
+    static let fastest = Graphics(preset:7,output:.hd,scale:60,lightWorld:true,sharpScreen:false,method:FrameMethod.own ? .fast : nil)
     var shortLabel: String {
         "\(output.name) · \(percent)% · \(base.temporal ? "Temporal" : "Spatial") · FG \(fg ? "on" : "off")"
+            + (shortcuts == false ? " · No shortcuts" : "") + (threadOrder.map { " · Frames \($0 ? "first" : "in the game's order")" } ?? "")
     }
 }
 

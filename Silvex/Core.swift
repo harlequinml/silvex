@@ -77,6 +77,8 @@ struct Game: Codable, Identifiable {
     var automatic: Bool?
     var lastPlay: PlayLog?
     var playTime: Double?
+    /// What every shader was made for: the game's files, the engine, macOS and the chip. A change starts over.
+    var prepared: String?
     // This launcher currently has only one playable title. File names are
     // retained in Setup so users can distinguish their own installations.
     var homeTitle: String {
@@ -337,15 +339,22 @@ enum SaveCopy {
         try findFiles(root)
         guard !list.isEmpty else { throw NothingToBackUp() }
         let date = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of:":", with:"-")
-        let dir = target.appendingPathComponent("Silvex \(date) \(UUID().uuidString.prefix(5))")
-        try fm.createDirectory(at:dir,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
+        let token = UUID().uuidString
+        // Only a complete, verified copy gets the name of a backup.
+        let staging = target.appendingPathComponent(".Silvex-\(token)")
+        let dir = target.appendingPathComponent("Silvex \(date) \(token.prefix(5))")
+        try fm.createDirectory(at:staging,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
+        var finished = false
+        defer { if !finished { try? fm.removeItem(at:staging) } }
         for file in list {
             guard file.resolvingSymlinksInPath().path == file.path else { throw Problem("Source folder changed. Check the backup.") }
-            let dest = dir.appendingPathComponent(String(file.path.dropFirst(root.path.count+1)))
+            let dest = staging.appendingPathComponent(String(file.path.dropFirst(root.path.count+1)))
             try fm.createDirectory(at:dest.deletingLastPathComponent(),withIntermediateDirectories:true)
             try fm.copyItem(at:file,to:dest)
             guard fm.contentsEqual(atPath:file.path,andPath:dest.path) else { throw Problem("Backup verification failed. Originals are unchanged.") }
         }
+        try fm.moveItem(at:staging,to:dir)
+        finished = true
         return dir
     }
 }
@@ -361,6 +370,11 @@ enum Hardware {
         return name.trimmingCharacters(in: .controlCharacters).components(separatedBy: " (")[0]
     }()
     static let fanless = model.contains("MacBook Air")
+    /// The launcher asks for the same number.
+    static let fastCores: Int = {
+        var cores: Int32 = 0, size = MemoryLayout<Int32>.size
+        return sysctlbyname("hw.perflevel0.physicalcpu",&cores,&size,nil,0) == 0 ? Int(cores) : 8
+    }()
     static func ram() -> Double? {
         var stats = vm_statistics64()
         var count = mach_msg_type_number_t(MemoryLayout.size(ofValue: stats)/MemoryLayout<integer_t>.stride)

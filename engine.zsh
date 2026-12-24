@@ -38,9 +38,12 @@ zsystem flock -t 0 -f fd "$lock" || fail 'Another Silvex setup is already runnin
 [[ ! -e "$root" || -f "$root/.silvex-prebuilt" ]] ||
   fail 'Engines/WinMac-1.3 holds an engine that was built on this Mac. Move it aside before you install the ready-built one.'
 framework="$wine/lib/external/D3DMetal.framework"
+# The mark alone is not enough: without the framework itself, Apple's files are added again.
+apple=0
+[[ ! -e "$wine/.apple-added" || ! -d "$framework" ]] || apple=1
 inherit=0
 [[ ! -d "$older/target/wine-cx/lib/external/D3DMetal.framework" || -L "$older" || -f "${GPTK_DMG:-}" ]] || inherit=1
-if [[ ! -e "$wine/.apple-added" ]] && (( ! inherit )); then
+if (( ! apple && ! inherit )); then
   [[ -f "${GPTK_DMG:-}" && "${GPTK_DMG:e:l}" == dmg ]] ||
     need toolkit 'Choose the Game Porting Toolkit disk image from Apple, then try again.'
 fi
@@ -54,7 +57,9 @@ percent 5
 step "Unpacking the engine"
 mkdir -p "$root"
 /bin/rm -f "$root/.silvex-ready"
-print -r -- "$facts[version]" > "$root/.silvex-prebuilt"
+# The version is written last. Until then Silvex sees an engine that still has to be finished.
+print -r -- incomplete > "$root/.silvex-prebuilt"
+(( apple )) || /bin/rm -f "$wine/.apple-added"
 # macOS already asked about Silvex, and this archive is sealed inside it and was checked above.
 # Through a pipe, tar does not put the app's download flag on each file, which would stop Wine.
 count=0 last=5
@@ -69,7 +74,7 @@ count=0 last=5
 done
 percent 60
 
-if [[ ! -e "$wine/.apple-added" ]] && (( inherit )); then
+if (( ! apple && inherit )); then
   step "Adding Apple graphics"
   # The same files the toolkit's disk image holds, from the engine they were already added to.
   from="$older/target/wine-cx/lib"
@@ -83,7 +88,7 @@ if [[ ! -e "$wine/.apple-added" ]] && (( inherit )); then
     done
   done
   : > "$wine/.apple-added"
-elif [[ ! -e "$wine/.apple-added" ]]; then
+elif (( ! apple )); then
   step "Adding Apple graphics"
   outer=$(mktemp -d); inner=$(mktemp -d)
   unmount() {
@@ -137,5 +142,6 @@ percent 97
 step "Checking the finished engine"
 touch "$root/.silvex-managed" "$root/.silvex-studio" "$root/.silvex-metal-ir" "$root/.silvex-timing" "$root/.silvex-audio" "$root/.silvex-smooth"
 WINMAC_ROOT="$root" /bin/zsh -f "$here/Play Silvex.command" --check-runtime
+print -r -- "$facts[version]" > "$root/.silvex-prebuilt"
 touch "$root/.silvex-ready"
 percent 100

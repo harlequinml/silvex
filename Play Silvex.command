@@ -315,6 +315,17 @@ preset_next() {
   export WINMAC_METAL_FPS_OVERLAY="${WINMAC_METAL_FPS_OVERLAY:-1}"
   # No coloured specks around lights in dark scenes and near water.
   export WINMAC_METALFX_TEMPORAL_CLAMP="${WINMAC_METALFX_TEMPORAL_CLAMP:-1}"
+  # The same picture and sound for less work, a shorter way through three steps: emptying the table of each path search,
+  # the filters of the game's mixer, and waits between small GPU jobs. For the first two the engine compares the
+  # game's own code byte for byte and leaves any other version alone.
+  [[ "${SILVEX_SHORTCUTS:-1}" == [01] ]] || fail 'Invalid shortcuts option.'
+  export WINMAC_PATH_TABLE="${WINMAC_PATH_TABLE:-${SILVEX_SHORTCUTS:-1}}" WINMAC_MIXER_FILTER="${WINMAC_MIXER_FILTER:-${SILVEX_SHORTCUTS:-1}}"
+  export WINMAC_MTL4_CLAMP_BARRIER="${WINMAC_MTL4_CLAMP_BARRIER:-${SILVEX_SHORTCUTS:-1}}"
+  # The game puts its 13 helper threads ahead of the few that every frame waits for. With four fast cores the
+  # helpers take all of them, so there the few go first.
+  local order=${SILVEX_THREAD_ORDER:-$(( $(/usr/sbin/sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || print 8) <= 4 ))}
+  [[ "$order" == [01] ]] || fail 'Invalid thread order option.'
+  export WINMAC_THREAD_ORDER="${WINMAC_THREAD_ORDER:-$order}"
   # Keyboard and controller are one player.
   export WINMAC_ONE_PAD=1
   local cushion=${SILVEX_AUDIO_CUSHION_MS:-60}
@@ -325,7 +336,7 @@ preset_next() {
   if [[ -f "$here/Silvex.icns" ]]; then export WINMAC_APP_ICON="$here/Silvex.icns"; fi
   export WINMAC_SUPPORT_DIR="${WINMAC_SUPPORT_DIR:-$HOME/Library/Application Support/Silvex}"
   export WINMAC_SKIP_LAUNCHER_BUILD=1
-  print -r -- "$choice  output=$output  scale=$scale%  FG=${fg}x $method  rate=${rate}  draw=$draw  traffic=$traffic  crowd=$crowd  water=$water"
+  print -r -- "$choice  output=$output  scale=$scale%  FG=${fg}x $method  rate=${rate}  draw=$draw  traffic=$traffic  crowd=$crowd  water=$water  shortcuts=${SILVEX_SHORTCUTS:-1}  order=$order"
 }
 
 # Physical buttons of the pad to the game's, kept in one marked block of the engine's own controls file.
@@ -513,6 +524,11 @@ cd "$engine"
 if (( next )); then
   /bin/rm -f -- target/pre(build|warm).????????(N.mh+24)
   bring_saves
+  # Every shader the game lists, made once so that new places do not stutter. No game opens.
+  if [[ "${SILVEX_PREPARE:-1}" == all ]]; then
+    export WINMAC_PREWARM=pipelines WINMAC_PREWARM_WINDOW=0
+    exec ./tools/macos/repro-native.sh "$exe"
+  fi
   # Pipelines the last sessions needed are made before the game starts, not while it plays. On a first
   # start there are none yet.
   if [[ "${SILVEX_PREPARE:-1}" == 1 ]]; then

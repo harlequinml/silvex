@@ -177,6 +177,18 @@ enum Installer {
         root != previous && FileManager.default.fileExists(atPath:previous.appendingPathComponent("target/wine-cx/lib/external/D3DMetal.framework").path)
     }
     static var ready: Bool { FileManager.default.fileExists(atPath:root.appendingPathComponent(".silvex-ready").path) }
+    /// Setup of the ready-built engine began and did not reach its end, so its files may be a mix of two builds.
+    static func unfinished(at folder: URL) -> Bool {
+        func has(_ name: String) -> Bool { FileManager.default.fileExists(atPath:folder.appendingPathComponent(name).path) }
+        return has(".silvex-prebuilt") && !has(".silvex-ready")
+    }
+    /// Apple's files are in the engine. The ready-built one also marks a finished copy.
+    static func hasAppleFiles(at folder: URL, packed: Bool) -> Bool {
+        let wine = folder.appendingPathComponent("target/wine-cx")
+        return (["lib/external/D3DMetal.framework"] + (packed ? [".apple-added"] : [])).allSatisfy {
+            FileManager.default.fileExists(atPath:wine.appendingPathComponent($0).path)
+        }
+    }
     static func hasMetalUpdate(at folder: URL) -> Bool {
         let fm = FileManager.default
         return fm.fileExists(atPath:folder.appendingPathComponent(".silvex-metal-ir").path)
@@ -215,8 +227,7 @@ enum Installer {
         if !packed && !passes("/usr/bin/xcode-select",["-p"]) { result.insert(.tools) }
         if !passes("/usr/bin/arch",["-x86_64","/usr/bin/true"]) { result.insert(.rosetta) }
         if !packed && !fm.isExecutableFile(atPath:"/opt/homebrew/bin/brew") { result.insert(.brew) }
-        let added = fm.fileExists(atPath:root.appendingPathComponent(packed ? "target/wine-cx/.apple-added" : "target/wine-cx/lib/external/D3DMetal.framework").path)
-        if !added && !(packed && inherits) && !(toolkit.map { fm.fileExists(atPath:$0.path) } ?? false) { result.insert(.toolkit) }
+        if !hasAppleFiles(at:root,packed:packed) && !(packed && inherits) && !(toolkit.map { fm.fileExists(atPath:$0.path) } ?? false) { result.insert(.toolkit) }
         return result
     }
     static func percent(_ line: String) -> Int? {
@@ -318,9 +329,10 @@ extension Store {
             }
             verified = false
             status = ""
+            let stopper = beginRun()
             DispatchQueue.global(qos:.userInitiated).async {
                 let result = Result {
-                    try Session.run(job,output:{ line in
+                    try Session.run(job,stop:stopper,output:{ line in
                         if line.hasPrefix("SX_ACTION "), let item = Requirement(rawValue:String(line.dropFirst(10))) {
                             DispatchQueue.main.async { self.requirement = item }
                         } else if let percent = Installer.percent(line) {
@@ -337,10 +349,15 @@ extension Store {
                 DispatchQueue.main.async {
                     guard self.setupID == runID else { return }
                     self.showSetupPanel = false
+                    self.endRun()
                     self.busy = ""
                     self.installing = false
                     defer { self.autoPlay = false }
                     switch result {
+                    case .failure(let error) where error is Stopped:
+                        self.status = "Setup stopped"
+                        self.pendingGame = nil
+                        self.checkSteps()
                     case .failure(let error):
                         self.status = "Setup paused"
                         self.checkSteps()

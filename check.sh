@@ -172,6 +172,7 @@ cat > "$new/tools/macos/repro-native.sh" <<'STUB'
 #!/bin/bash
 set -eu
 if [[ "${WINMAC_PREWARM:-}" == recent ]]; then echo ready > "$TEST_REPORT.recent"; exit 1; fi
+if [[ "${WINMAC_PREWARM:-}" == pipelines ]]; then echo "$WINMAC_OUTPUT window $WINMAC_PREWARM_WINDOW" > "$TEST_REPORT.all"; exit 0; fi
 [[ "$#" == 1 && "$1" == */Test.exe && "$WINMAC_ONE_PAD$WINMAC_APP" == 11 && "$WINMAC_APP_NAME" == 'Silvex Game' && "$SILVEX_TITLE" == 'Silvex by @zidhuxd' ]]
 [[ "$RAYS$WINMAC_GPU$WINMAC_SET$WINMAC_CONSOLE" == 0metal16gbseries-s && -z "$WINMAC_KEYS" && "$WINMAC_AUDIO_CUSHION_MS" == 60 ]]
 echo "$WINMAC_OUTPUT ${WINMAC_UPSCALER_MODE:-${WINMAC_RENDER_SCALE}} $WINMAC_METALFX_FG $WINMAC_FG_MULTIPLIER $WINMAC_DRAW_SCALE ${WINMAC_FRAME_RATE:-none}${WINMAC_FRAME_RATE_START:+ start $WINMAC_FRAME_RATE_START}" > "$TEST_REPORT"
@@ -179,6 +180,7 @@ echo "$WINMAC_OUTPUT ${WINMAC_UPSCALER_MODE:-${WINMAC_RENDER_SCALE}} $WINMAC_MET
 echo "${WINMAC_METAL_DRAWABLE:-panel}" > "$TEST_REPORT.screen"
 echo "${WINMAC_WATER_WAVES:-0} ${WINMAC_WATER_TESSELLATION:-0} $WINMAC_DRAW_SCALE $WINMAC_TRAFFIC_DENSITY $WINMAC_CROWD_DENSITY" > "$TEST_REPORT.world"
 echo "${WINMAC_TEXTURE_BACK:-none}" > "$TEST_REPORT.water"
+echo "$WINMAC_PATH_TABLE$WINMAC_MIXER_FILTER$WINMAC_MTL4_CLAMP_BARRIER $WINMAC_THREAD_ORDER" > "$TEST_REPORT.speed"
 echo "$WINMAC_METALFX_FG_SETTLE$WINMAC_METALFX_FG_PROJECT${WINMAC_METALFX_FG_FLOW_DIV:--} ${WINMAC_METALFX_CALM:-0}${WINMAC_METALFX_CALM_EDGES:-0}${WINMAC_METALFX_RIM:-0} ${WINMAC_AMBIENT_NOISE_MOVES:-0}${WINMAC_METAL_AMBIENT_SMOOTH:-0}${WINMAC_METALFX_SOFT_LIGHT:-0} ${WINMAC_GLASS_SMOOTH:-1} $WINMAC_DEPTH_OF_FIELD$WINMAC_VIGNETTE$WINMAC_DARK_EDGES$WINMAC_HEAT_HAZE ${WINMAC_TREE_QUALITY:-0}${WINMAC_LIGHTING_QUALITY:-0} $WINMAC_MTL4_PRESENT_WHEN_DONE" > "$TEST_REPORT.look"
 STUB
 chmod +x "$new"/tools/macos/*.sh "$new/target/wine-cx/bin/wine" "$new/target/release/winmac"
@@ -239,6 +241,24 @@ LOOK
 for bad in SILVEX_FG_METHOD=x SILVEX_STEADY_EDGES=2 SILVEX_HEAT_HAZE=on SILVEX_PLANTS=2 SILVEX_LIGHTING=9; do
   if env "$bad" WINMAC_SUPPORT_DIR="$tmp/support" WINMAC_ROOT="$new" SILVEX_SAVED_ID=1 "$launcher" 7 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then echo "$bad accepted" >&2; exit 1; fi
 done
+# The engine's shortcuts and the order of the game's threads. Without a choice, the order goes by the Mac's fast cores.
+cores=$(/usr/sbin/sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || echo 8)
+while read -r set expected; do
+  env ${set//,/ } WINMAC_SUPPORT_DIR="$tmp/support" WINMAC_ROOT="$new" SILVEX_SAVED_ID=1 "$launcher" 7 "$tmp/Local Folder/Test.exe" >/dev/null
+  [[ $(cat "$TEST_REPORT.speed") == "$expected" ]] || { echo "Speed settings $set failed: $(cat "$TEST_REPORT.speed")" >&2; exit 1; }
+done <<SPEED
+A=1 111 $(( cores <= 4 ))
+SILVEX_SHORTCUTS=0,SILVEX_THREAD_ORDER=1 000 1
+SILVEX_THREAD_ORDER=0,WINMAC_MIXER_FILTER=0 101 0
+SPEED
+for bad in SILVEX_SHORTCUTS=2 SILVEX_THREAD_ORDER=x; do
+  if env "$bad" WINMAC_SUPPORT_DIR="$tmp/support" WINMAC_ROOT="$new" SILVEX_SAVED_ID=1 "$launcher" 7 "$tmp/Local Folder/Test.exe" >/dev/null 2>&1; then echo "$bad accepted" >&2; exit 1; fi
+done
+# Every shader ahead of play, without the game.
+rm -f "$TEST_REPORT" "$TEST_REPORT.recent"
+SILVEX_PREPARE=all next 7 "$tmp/Local Folder/Test.exe" >/dev/null
+[[ $(cat "$TEST_REPORT.all") == '1920x1080 window 0' && ! -e "$TEST_REPORT" && ! -e "$TEST_REPORT.recent" ]]
+next 7 "$tmp/Local Folder/Test.exe" >/dev/null
 [[ $(tr ',' '\n' < "$TEST_REPORT.water" | wc -l) -eq 9 ]]
 printf 1.3-1 > "$new/.silvex-prebuilt"
 next 7 "$tmp/Local Folder/Test.exe" >/dev/null
@@ -251,7 +271,7 @@ SILVEX_BUTTONS=BAXYLR next 7 "$tmp/Local Folder/Test.exe" >/dev/null
 [[ $(grep -c '^pad_b = A$' "$tmp/support/Saves/controls.ini") == 1 && $(grep -c '^pad_a = B$' "$tmp/support/Saves/controls.ini") == 1 ]]
 SILVEX_BUTTONS=ABXYLR next 7 "$tmp/Local Folder/Test.exe" >/dev/null
 [[ $(cat "$tmp/support/Saves/controls.ini") == 'walk = G' ]]
-echo 'PASS   New engine: presets, frame rates, 2x to 4x frame generation, saves, water, world, picture fixes and pad buttons.'
+echo 'PASS   New engine: presets, frame rates, 2x to 4x frame generation, saves, water, world, picture fixes, speed, shaders ahead of play and pad buttons.'
 
 # Use the exact pin over a local file transport, an isolated HOME and no Wine.
 # --prepare fetches and verifies sources without installing dependencies.

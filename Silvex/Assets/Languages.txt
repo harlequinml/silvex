@@ -2011,13 +2011,6 @@ Before play
 Avant de jouer
 खेलने से पहले
 
-Save up to ten verified local copies. Originals are left in place.
-最多保存十份经过验证的本地副本。原文件保持不变。
-До десяти проверенных копий. Оригиналы остаются на месте.
-يحفظ حتى عشر نسخ محلية موثّقة. تبقى الأصول في مكانها.
-Jusqu’à dix copies locales vérifiées. Les originaux restent en place.
-दस तक जाँची हुई कॉपी। असली फ़ाइलें अपनी जगह रहती हैं।
-
 Show backups
 显示备份
 Показать копии
@@ -3026,13 +3019,6 @@ WinMac 安装未完成。请在“设置”中重试。
 L’installation de WinMac n’est pas terminée. Réessayez depuis Réglages.
 WinMac सेटअप पूरा नहीं हुआ। सेटिंग्स से फिर कोशिश करें।
 
-Finish the current session before quitting Silvex. You can minimize the window.
-退出 Silvex 前请先结束当前游戏。你可以最小化窗口。
-Завершите текущий сеанс, прежде чем закрыть Silvex. Окно можно свернуть.
-أنهِ الجلسة الحالية قبل إنهاء Silvex. يمكنك تصغير النافذة.
-Terminez la session en cours avant de quitter Silvex. Vous pouvez réduire la fenêtre.
-Silvex बंद करने से पहले मौजूदा सेशन ख़त्म करें। आप विंडो छोटी कर सकते हैं।
-
 The game stopped unexpectedly. If this keeps happening, choose Automatic in Graphics, then change one setting at a time.
 游戏意外停止。如果反复出现，请在“画面”中选择“自动”，然后逐项更改设置。
 Игра неожиданно остановилась. Если это повторяется, выберите «Авто» в графике и меняйте настройки по одной.
@@ -3487,3 +3473,318 @@ Add a game and update the engine in Setup to remap buttons.
 أضف لعبة وحدّث المحرّك في الإعدادات لتغيير الأزرار.
 Ajoutez un jeu et mettez à jour le moteur dans Réglages pour changer les boutons.
 बटन बदलने के लिए सेटिंग्स में गेम जोड़ें और इंजन अपडेट करें।
+
+Stop
+停止
+Остановить
+إيقاف
+Arrêter
+रोकें
+
+Stopping…
+正在停止…
+Остановка…
+جارٍ الإيقاف…
+Arrêt…
+रुक रहा है…
+
+Stopped.
+已停止。
+Остановлено.
+تم الإيقاف.
+Arrêté.
+रुक गया।
+
+Finish and Play
+完成并开始
+Завершить и играть
+إكمال ثم لعب
+Terminer et jouer
+पूरा करें और खेलें
+
+Finish the engine update to play
+完成引擎更新后才能玩
+Завершите обновление движка, чтобы играть
+أكمل تحديث المحرّك للّعب
+Terminez la mise à jour du moteur pour jouer
+खेलने के लिए इंजन अपडेट पूरा करें
+
+Finish Setup
+完成设置
+Завершить настройку
+إكمال الإعداد
+Terminer
+सेटअप पूरा करें
+
+Setup did not finish. Finish it to play. It takes about a minute.
+设置未完成。完成后才能玩，大约需要一分钟。
+Настройка не завершена. Завершите её, чтобы играть. Это займёт около минуты.
+لم يكتمل الإعداد. أكمله لتتمكن من اللعب. يستغرق نحو دقيقة.
+La configuration n’est pas terminée. Terminez-la pour jouer. Environ une minute.
+सेटअप पूरा नहीं हुआ। खेलने के लिए इसे पूरा करें। लगभग एक मिनट लगेगा।
+
+Stop Setup
+停止设置
+Остановить настройку
+إيقاف الإعداد
+Arrêter la configuration
+सेटअप रोकें
+
+Setup stopped
+设置已停止
+Настройка остановлена
+توقف الإعداد
+Configuration arrêtée
+सेटअप रुक गया
+
+Stop setting up the engine
+停止设置引擎
+Остановить настройку движка
+إيقاف إعداد المحرّك
+Arrêter la configuration du moteur
+इंजन का सेटअप रोकें
+
+Stop preparing shaders
+停止准备着色器
+Остановить подготовку шейдеров
+إيقاف تحضير المظلّلات
+Arrêter la préparation des shaders
+शेडर की तैयारी रोकें
+
+Close the game, even when it does not respond
+关闭游戏，即使它没有响应
+Закрыть игру, даже если она не отвечает
+إغلاق اللعبة حتى إن لم تستجب
+Fermer le jeu, même s’il ne répond pas
+गेम बंद करें, चाहे वह जवाब न दे रहा हो
+
+Stop Game
+停止游戏
+Остановить игру
+إيقاف اللعبة
+Arrêter le jeu
+गेम रोकें
+
+Game stopped
+游戏已停止
+Игра остановлена
+توقفت اللعبة
+Jeu arrêté
+गेम रुक गया
+
+Stop setup?
+停止设置？
+Остановить настройку?
+إيقاف الإعداد؟
+Arrêter la configuration ?
+सेटअप रोकें?
+
+Stop the game?
+停止游戏？
+Остановить игру?
+إيقاف اللعبة؟
+Arrêter le jeu ?
+गेम रोकें?
+
+You can start it again from Setup. Silvex may need to finish it before you can play.
+你可以在“设置”中重新开始。Silvex 可能需要先完成它，你才能玩。
+Её можно снова запустить в настройках. Возможно, Silvex придётся завершить её перед игрой.
+يمكنك بدؤه من جديد من الإعدادات. قد يحتاج Silvex إلى إكماله قبل اللعب.
+Vous pouvez la relancer depuis Réglages. Silvex devra peut-être la terminer avant de jouer.
+आप इसे सेटिंग्स से फिर शुरू कर सकते हैं। खेलने से पहले Silvex को इसे पूरा करना पड़ सकता है।
+
+Silvex closes the game and everything it started. Anything the game has not saved is lost.
+Silvex 会关闭游戏及其启动的所有程序。游戏未保存的内容将丢失。
+Silvex закроет игру и всё, что она запустила. Всё, что игра не сохранила, пропадёт.
+يغلق Silvex اللعبة وكل ما شغّلته. يضيع كل ما لم تحفظه اللعبة.
+Silvex ferme le jeu et tout ce qu’il a lancé. Ce que le jeu n’a pas sauvegardé est perdu.
+Silvex गेम और उसकी शुरू की हुई हर चीज़ बंद कर देगा। जो गेम ने सेव नहीं किया, वह खो जाएगा।
+
+Some of it is still running. Quit it in Activity Monitor, or restart your Mac.
+仍有部分程序在运行。请在“活动监视器”中退出，或重新启动 Mac。
+Что-то ещё работает. Завершите это в «Мониторинге системы» или перезагрузите Mac.
+ما زال جزء منها يعمل. أنهِه من «مراقب النشاط» أو أعد تشغيل الـ Mac.
+Une partie tourne encore. Quittez-la dans Moniteur d’activité ou redémarrez votre Mac.
+इसका कुछ हिस्सा अभी चल रहा है। उसे Activity Monitor में बंद करें या Mac को रीस्टार्ट करें।
+
+Silvex is still busy. Try again in a moment.
+Silvex 仍在忙。请稍后再试。
+Silvex ещё занят. Попробуйте чуть позже.
+ما زال Silvex مشغولًا. حاول مجددًا بعد لحظات.
+Silvex est encore occupé. Réessayez dans un instant.
+Silvex अभी व्यस्त है। थोड़ी देर बाद फिर कोशिश करें।
+
+Stop preparing shaders first, then quit Silvex. You can also minimize the window.
+请先停止准备着色器，再退出 Silvex。你也可以最小化窗口。
+Сначала остановите подготовку шейдеров, затем закройте Silvex. Окно также можно свернуть.
+أوقف تحضير المظلّلات أولًا ثم أنهِ Silvex. يمكنك أيضًا تصغير النافذة.
+Arrêtez d’abord la préparation des shaders, puis quittez Silvex. Vous pouvez aussi réduire la fenêtre.
+पहले शेडर की तैयारी रोकें, फिर Silvex बंद करें। आप विंडो छोटी भी कर सकते हैं।
+
+Stop the game or setup first, then quit Silvex. You can also minimize the window.
+请先停止游戏或设置，再退出 Silvex。你也可以最小化窗口。
+Сначала остановите игру или настройку, затем закройте Silvex. Окно также можно свернуть.
+أوقف اللعبة أو الإعداد أولًا ثم أنهِ Silvex. يمكنك أيضًا تصغير النافذة.
+Arrêtez d’abord le jeu ou la configuration, puis quittez Silvex. Vous pouvez aussi réduire la fenêtre.
+पहले गेम या सेटअप रोकें, फिर Silvex बंद करें। आप विंडो छोटी भी कर सकते हैं।
+
+Keeps the ten newest copies on this Mac, each one checked. Older ones go to the Trash. Originals are left in place.
+在这台 Mac 上保留最新的十份副本，每份都经过验证。较旧的会移到废纸篓。原文件保持不变。
+Хранит на этом Mac десять последних проверенных копий. Старые отправляются в Корзину. Оригиналы остаются на месте.
+يحتفظ بأحدث عشر نسخ على هذا الـ Mac، وكل نسخة موثّقة. تنتقل الأقدم إلى سلة المهملات. تبقى الأصول في مكانها.
+Garde sur ce Mac les dix copies les plus récentes, toutes vérifiées. Les plus anciennes vont à la corbeille. Les originaux restent en place.
+इस Mac पर दस सबसे नई, जाँची हुई कॉपी रखता है। पुरानी ट्रैश में जाती हैं। असली फ़ाइलें अपनी जगह रहती हैं।
+
+Speed
+速度
+Скорость
+السرعة
+Vitesse
+रफ़्तार
+
+Engine shortcuts
+引擎捷径
+Короткие пути движка
+اختصارات المحرّك
+Raccourcis du moteur
+इंजन के शॉर्टकट
+
+The same picture and sound for less work. Turn it off to compare, or if something looks or sounds wrong
+画面和声音不变，负担更小。想对比，或画面、声音不对时请关闭
+Те же картинка и звук при меньшей работе. Выключите для сравнения или если что-то выглядит или звучит не так
+الصورة والصوت نفسهما بجهد أقل. أوقفه للمقارنة أو إن بدا شيء غير سليم
+La même image et le même son avec moins de travail. Désactivez pour comparer, ou si quelque chose cloche
+कम काम में वही तस्वीर और आवाज़। तुलना के लिए, या कुछ गड़बड़ लगे तो बंद करें
+
+Frames first
+帧优先
+Сначала кадры
+الإطارات أولًا
+Images d’abord
+फ़्रेम पहले
+
+What every frame waits for runs ahead of the game's background work. Meant for Macs with four fast cores
+每一帧所等待的工作优先于游戏的后台工作。适用于有四个高性能核心的 Mac
+То, чего ждёт каждый кадр, идёт раньше фоновой работы игры. Для Mac с четырьмя быстрыми ядрами
+ما ينتظره كل إطار يسبق عمل اللعبة في الخلفية. مخصص لأجهزة Mac ذات أربع أنوية سريعة
+Ce que chaque image attend passe avant le travail de fond du jeu. Pour les Mac à quatre cœurs rapides
+हर फ़्रेम जिसका इंतज़ार करता है, वह गेम के बैकग्राउंड काम से पहले चलता है। चार तेज़ कोर वाले Mac के लिए
+
+A 720p picture, a lighter world and quicker made frames. The softest picture and the smoothest play
+720p 画面、更精简的世界和更快生成的帧。画面最柔和，运行最流畅
+Картинка 720p, облегчённый мир и быстрее создаваемые кадры. Самая мягкая картинка и самая плавная игра
+صورة 720p وعالم أخف وإطارات تُولَّد أسرع. أنعم صورة وأسلس لعب
+Une image 720p, un monde allégé et des images générées plus vite. L’image la plus douce, le jeu le plus fluide
+720p तस्वीर, हल्की दुनिया और जल्दी बनने वाले फ़्रेम। सबसे नरम तस्वीर और सबसे स्मूद गेम
+
+Maximum FPS
+最高 FPS
+Максимум FPS
+أقصى FPS
+FPS maximum
+सबसे ज़्यादा FPS
+
+Previous graphics
+之前的画面设置
+Прежняя графика
+الرسومات السابقة
+Graphismes précédents
+पिछले ग्राफ़िक्स
+
+Before you play
+开始游戏前
+Перед игрой
+قبل أن تلعب
+Avant de jouer
+खेलने से पहले
+
+Prepare all shaders
+准备全部着色器
+Подготовить все шейдеры
+تحضير كل المظلّلات
+Préparer tous les shaders
+सारे शेडर तैयार करें
+
+Prepare
+准备
+Подготовить
+تحضير
+Préparer
+तैयार करें
+
+Prepared
+已准备
+Готово
+جاهزة
+Prêts
+तैयार
+
+Makes every shader the game lists, so that new places stutter less. The game does not open. Takes 10 to 20 minutes and up to 3 GB, once
+制作游戏列出的每个着色器，让新地点更少卡顿。游戏不会打开。只需一次，10 到 20 分钟，最多 3 GB
+Создаёт все шейдеры из списка игры, чтобы в новых местах было меньше рывков. Игра не открывается. Один раз, 10–20 минут и до 3 GB
+ينشئ كل مظلّل تذكره اللعبة، فيقل التقطّع في الأماكن الجديدة. لا تُفتح اللعبة. مرة واحدة، من 10 إلى 20 دقيقة وحتى 3 GB
+Crée tous les shaders listés par le jeu, pour moins de saccades aux nouveaux endroits. Le jeu ne s’ouvre pas. Une seule fois, 10 à 20 minutes et jusqu’à 3 Go
+गेम की सूची का हर शेडर बनाता है, ताकि नई जगहों पर कम अटके। गेम नहीं खुलता। एक बार, 10 से 20 मिनट और 3 GB तक
+
+Done. An update of the game, the engine or macOS starts it over
+已完成。游戏、引擎或 macOS 更新后需要重新准备
+Готово. После обновления игры, движка или macOS придётся повторить
+تم. يبدأ من جديد بعد تحديث اللعبة أو المحرّك أو macOS
+Terminé. À refaire après une mise à jour du jeu, du moteur ou de macOS
+हो गया। गेम, इंजन या macOS के अपडेट के बाद फिर से करना होगा
+
+Translating, {1} of {2}
+正在转换，{1} / {2}
+Перевод, {1} из {2}
+جارٍ الترجمة، {1} من {2}
+Traduction, {1} sur {2}
+अनुवाद हो रहा है, {2} में से {1}
+
+Building for the graphics chip, {1} of {2}
+正在为图形芯片构建，{1} / {2}
+Сборка для графического чипа, {1} из {2}
+جارٍ البناء لشريحة الرسومات، {1} من {2}
+Création pour la puce graphique, {1} sur {2}
+ग्राफ़िक्स चिप के लिए बन रहे हैं, {2} में से {1}
+
+You can use your Mac meanwhile, though it is slower. A MacBook Air gets warm: let it cool before you play.
+期间可以继续使用 Mac，只是会变慢。MacBook Air 会发热：请等它冷却后再玩。
+Mac можно пользоваться, хотя он будет медленнее. MacBook Air нагреется: дайте ему остыть перед игрой.
+يمكنك استخدام الـ Mac في الأثناء، وإن كان أبطأ. يسخن MacBook Air: دعه يبرد قبل اللعب.
+Vous pouvez utiliser votre Mac pendant ce temps, mais il est plus lent. Un MacBook Air chauffe : laissez-le refroidir avant de jouer.
+इस बीच आप Mac इस्तेमाल कर सकते हैं, हालाँकि वह धीमा रहेगा। MacBook Air गर्म होता है: खेलने से पहले उसे ठंडा होने दें।
+
+Preparing shaders
+正在准备着色器
+Подготовка шейдеров
+جارٍ تحضير المظلّلات
+Préparation des shaders
+शेडर तैयार हो रहे हैं
+
+Preparing shaders…
+正在准备着色器…
+Подготовка шейдеров…
+جارٍ تحضير المظلّلات…
+Préparation des shaders…
+शेडर तैयार हो रहे हैं…
+
+Shaders ready
+着色器已就绪
+Шейдеры готовы
+المظلّلات جاهزة
+Shaders prêts
+शेडर तैयार हैं
+
+Stopped. Most finished shaders are kept
+已停止。大部分已完成的着色器已保留
+Остановлено. Большинство готовых шейдеров сохранено
+تم الإيقاف. حُفظت معظم المظلّلات المكتملة
+Arrêté. La plupart des shaders terminés sont conservés
+रुक गया। ज़्यादातर तैयार शेडर रखे गए हैं
+
+Shaders not finished
+着色器未完成
+Шейдеры не готовы
+لم تكتمل المظلّلات
+Shaders non terminés
+शेडर पूरे नहीं हुए
