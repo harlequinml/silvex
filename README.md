@@ -8,7 +8,9 @@
 <a href="https://github.com/zidhuship/silvex/releases/latest/download/Silvex.dmg"><img src="https://img.shields.io/badge/Download-Silvex%201.2.1-4A63F0?style=for-the-badge&logo=apple&logoColor=white" alt="Download Silvex 1.2.1"></a>
 </p>
 
-<p align="center"><a href="https://buymeacoffee.com/zidhuxd"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="48" alt="Buy me a coffee"></a> <a href="https://t.me/+HoHORj9xV2QzY2E9"><img src="https://img.shields.io/badge/Get%20help-Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" height="48" alt="Get help on Telegram"></a></p>
+<p align="center"><a href="https://buymeacoffee.com/zidhuxd"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="48" alt="Buy me a coffee"></a> 
+  <br>
+  <a href="https://t.me/+HoHORj9xV2QzY2E9"><img src="https://img.shields.io/badge/Get%20help-Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" height="48" alt="Get help on Telegram"></a></p>
 
 <p align="center"><a href="#quick-start">Quick start</a> · <a href="#will-it-run-on-my-mac">Compatibility</a> · <a href="#picture-settings">Picture</a> · <a href="#controls">Controls</a> · <a href="#shaders">Shaders</a> · <a href="#troubleshooting">Troubleshooting</a> · <a href="https://github.com/zidhuship/silvex/releases">Releases</a></p>
 
