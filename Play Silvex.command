@@ -456,7 +456,7 @@ fi
 if [[ $# == 0 && -t 0 && -t 2 && -z "${NO_COLOR:-}" && "${TERM:-dumb}" != dumb && -f "$menu" && -x /usr/bin/python3 ]]; then
   choice=$(/usr/bin/python3 -I -B "$menu") || exit 1
   [[ -n "$choice" ]] || exit 0
-  printf '\033[1;38;5;86m  WINMAC  /  GTA VI   ·   PRESET %s\033[0m\n' "$choice"
+  printf '\033[1;38;5;86m  SILVEX   ·   PRESET %s\033[0m\n' "$choice"
   print 'Use only trusted files from a game you own. Wine can access your files.'
 else
   print 'WinMac WASD  /  Apple Silicon'

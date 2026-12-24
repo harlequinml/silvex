@@ -51,10 +51,10 @@ struct GameFile: Equatable {
         guard imageSize >= 0x513_F308 else {
             throw Problem("This executable is too small in memory for the supported WinMac profile. Choose the main game executable.")
         }
-        let name = url.deletingPathExtension().lastPathComponent.lowercased().filter { $0.isLetter || $0.isNumber }
-        let archive = url.deletingLastPathComponent().appendingPathComponent("appdata0.rpf")
-        if ["americas", "gta6", "gtavi", "grandtheftautovi", "grandtheftauto6"].contains(where:name.hasPrefix)
-            || FileManager.default.fileExists(atPath:archive.path) {
+        let folder = url.deletingLastPathComponent()
+        let archive = folder.appendingPathComponent("appdata0.rpf")
+        // A game with .rpf archives cannot start without this one.
+        if (try? FileManager.default.contentsOfDirectory(atPath:folder.path))?.contains(where:{ $0.lowercased().hasSuffix(".rpf") }) == true {
             guard (try? archive.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile) == true,
                   archive.resolvingSymlinksInPath().path == archive.path else {
                 throw Problem("The startup file appdata0.rpf must be beside the game executable. Select the complete extracted game folder.")

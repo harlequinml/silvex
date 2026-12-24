@@ -79,7 +79,8 @@ struct Game: Codable, Identifiable {
     // retained in Setup so users can distinguish their own installations.
     var homeTitle: String {
         // The executable's own name says nothing to a player.
-        name.lowercased().replacingOccurrences(of:"_",with:" ") == "game scarlett master" ? "GTA VI" : name
+        let plain = name.lowercased().replacingOccurrences(of:"_",with:" ")
+        return plain.hasPrefix("game ") && plain.hasSuffix(" master") ? "Your game" : name
     }
     // A linked launcher is a separately enrolled, checksum-pinned local adapter.
     // It owns its executable and restrictions. Never fall back to the public engine.
