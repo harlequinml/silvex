@@ -94,10 +94,10 @@ struct GlassPicker<Value:Hashable>: View {
             ForEach(choices,id:\.0) { choice in
                 let on = selected == choice.0
                 Button { selected = choice.0 } label: {
-                    Text(choice.1).font(.system(size:size,weight:.semibold)).lineLimit(1).foregroundStyle(on ? Color.paper:Color.soft)
+                    Text(tr:choice.1).font(.system(size:size,weight:.semibold)).lineLimit(1).foregroundStyle(on ? Color.paper:Color.soft)
                         .padding(.horizontal,width == nil ? 16:0).frame(width:width,height:height)
                         .background { if on { GlassFill(shape:Capsule()).matchedGeometryEffect(id:"on",in:slot) } }.contentShape(Capsule())
-                }.buttonStyle(.plain).help(hint(choice.0)).accessibilityAddTraits(on ? .isSelected:[])
+                }.buttonStyle(.plain).help(tr(hint(choice.0))).accessibilityAddTraits(on ? .isSelected:[])
             }
         }.padding(4).background(Color.well,in:Capsule()).overlay(Capsule().strokeBorder(Color.paper.opacity(0.10)))
             .fixedSize().opacity(enabled ? 1:0.42).animation(still ? nil:.smooth(duration:0.26),value:selected)
@@ -136,8 +136,8 @@ struct PageView<Actions:View,Content:View>: View {
         VStack(spacing:0) {
             HStack(alignment:.center,spacing:10) {
                 VStack(alignment:.leading,spacing:3) {
-                    Text(title).font(.system(size:28,weight:.bold))
-                    Text(detail).font(.system(size:13)).foregroundStyle(Color.soft).lineLimit(2).fixedSize(horizontal:false,vertical:true)
+                    Text(tr:title).font(.system(size:28,weight:.bold))
+                    Text(tr:detail).font(.system(size:13)).foregroundStyle(Color.soft).lineLimit(2).fixedSize(horizontal:false,vertical:true)
                 }
                 Spacer(minLength:20)
                 actions
@@ -161,7 +161,7 @@ struct Heading: View {
     var body:some View {
         HStack(spacing:9) {
             if let symbol { Image(systemName:symbol).font(.system(size:14,weight:.semibold)).foregroundStyle(Color.accentBlue).frame(width:20) }
-            Text(title).font(.system(size:17,weight:.semibold))
+            Text(tr:title).font(.system(size:17,weight:.semibold))
         }.padding(.top,26).padding(.bottom,6).accessibilityAddTraits(.isHeader)
     }
 }
@@ -176,14 +176,14 @@ struct Row<Control:View>: View {
         VStack(spacing:0) {
             HStack(alignment:.center,spacing:18) {
                 VStack(alignment:.leading,spacing:3) {
-                    Text(title).font(.system(size:14,weight:.medium))
-                    if let detail { Text(detail).font(.system(size:12)).foregroundStyle(Color.soft).lineLimit(2).truncationMode(.middle).fixedSize(horizontal:false,vertical:true) }
+                    Text(tr:title).font(.system(size:14,weight:.medium))
+                    if let detail { Text(tr:detail).font(.system(size:12)).foregroundStyle(Color.soft).lineLimit(2).truncationMode(.middle).fixedSize(horizontal:false,vertical:true) }
                 }
                 Spacer(minLength:12)
                 HStack(spacing:8) {
                     if let reset {
                         Button(action:reset) { Image(systemName:"arrow.uturn.backward").font(.system(size:11,weight:.bold)).foregroundStyle(Color.accentBlue).frame(width:24,height:24).contentShape(Rectangle()) }
-                            .buttonStyle(.plain).help("Changed by you. Click to undo.").accessibilityLabel("Undo your change to \(title)")
+                            .buttonStyle(.plain).help(tr("Changed by you. Click to undo.")).accessibilityLabel(tr("Undo your change to \(title)"))
                     }
                     control
                 }.labelsHidden().fixedSize()
@@ -199,8 +199,8 @@ struct Figure: View {
     var size:CGFloat = 34
     var body:some View {
         VStack(alignment:.leading,spacing:2) {
-            Text(value).font(.system(size:size,weight:.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-            Text(name).font(.system(size:12)).foregroundStyle(Color.soft).lineLimit(1)
+            Text(tr:value).font(.system(size:size,weight:.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            Text(tr:name).font(.system(size:12)).foregroundStyle(Color.soft).lineLimit(1)
         }.frame(maxWidth:.infinity,alignment:.leading).accessibilityElement(children:.combine)
     }
 }
@@ -208,7 +208,7 @@ struct Figure: View {
 struct Note: View {
     let text:String
     init(_ text:String) { self.text = text }
-    var body:some View { Text(text).font(.system(size:12)).foregroundStyle(Color.soft).fixedSize(horizontal:false,vertical:true).padding(.top,14) }
+    var body:some View { Text(tr:text).font(.system(size:12)).foregroundStyle(Color.soft).fixedSize(horizontal:false,vertical:true).padding(.top,14) }
 }
 
 /// Keys as they look on the keyboard. "W A S D" is four keys, "Shift, Space" is two.
@@ -225,10 +225,10 @@ struct Keycaps: View {
         HStack(spacing:4) {
             ForEach(keys.indices,id:\.self) { i in
                 let shape = RoundedRectangle(cornerRadius:6,style:.continuous)
-                Text(keys[i]).font(.system(size:12,weight:.medium)).lineLimit(1).padding(.horizontal,7).frame(minWidth:26,minHeight:24)
+                Text(verbatim:keys[i]).font(.system(size:12,weight:.medium)).lineLimit(1).padding(.horizontal,7).frame(minWidth:26,minHeight:24)
                     .background(Color.paper.opacity(0.09),in:shape).overlay(alignment:.bottom) { shape.strokeBorder(Color.paper.opacity(0.16)) }
             }
-        }.fixedSize().accessibilityElement(children:.ignore).accessibilityLabel(text)
+        }.fixedSize().environment(\.layoutDirection,.leftToRight).accessibilityElement(children:.ignore).accessibilityLabel(tr(text))
     }
 }
 
@@ -237,7 +237,7 @@ struct MakerLogo: View {
     private static let image = Bundle.main.url(forResource:"ZidhuXD",withExtension:"png",subdirectory:"Assets").flatMap { NSImage(contentsOf:$0) }
     var body: some View {
         if let image = Self.image {
-            Image(nsImage:image).resizable().interpolation(.high).aspectRatio(contentMode:.fit).accessibilityLabel("ZidhuXD")
+            Image(nsImage:image).resizable().interpolation(.high).aspectRatio(contentMode:.fit).accessibilityLabel(tr("ZidhuXD"))
         }
     }
 }

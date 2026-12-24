@@ -638,6 +638,29 @@ import Foundation
             last = now.overall!
         }
     }
+    static func languageTests() throws {
+        let text = try String(contentsOf:URL(fileURLWithPath:"Assets/Languages.txt"),encoding:.utf8)
+        var seen = Set<String>()
+        for block in text.components(separatedBy:"\n\n") {
+            let lines = block.split(separator:"\n").filter { !$0.hasPrefix("#") }.map(String.init)
+            if lines.isEmpty { continue }
+            precondition(lines.count == Language.allCases.count,"Six lines each: \(lines[0])")
+            precondition(seen.insert(lines[0]).inserted,"Twice: \(lines[0])")
+            for line in lines { precondition(Phrases.found(in:line).sorted() == Phrases.found(in:lines[0]).sorted(),"Marks differ: \(line)") }
+        }
+        let phrases = Phrases(text)
+        func say(_ text:String,_ language:Language) -> String? { phrases.translate(text,to:language) }
+        for page in Page.allCases { for language in Language.allCases { precondition(say(page.rawValue,language) != nil) } }
+        for preset in Preset.visible { precondition(say(preset.hint + " Press \(preset.position).",.chinese)?.contains("按 \(preset.position)") == true) }
+        for step in SetupPhase.packedSteps { precondition(say(step.step,.hindi) != nil && say(step.phase.note(packed:true),.russian) != nil) }
+        precondition(say("Compiling shaders · 40% · 12 left",.chinese) == "正在编译着色器 · 40% · 剩余 12")
+        precondition(say("Remove Water from Silvex?",.french) == "Retirer Water de Silvex ?")
+        precondition(say("1 h 5 min",.russian) == "1 ч 5 мин")
+        precondition(say("Something new",.arabic) == nil)
+        precondition(say("864 × 480 to 1080p, 2x frames",.arabic)?.contains("\u{2066}864 × 480\u{2069}") == true)
+        precondition(Language.current == .english && tr("Play") == "Play")
+        print("PASS · six languages, every text complete, names and numbers kept")
+    }
     static func installTests(_ root: URL) throws {
         let home = root.appendingPathComponent("Test User")
         func misplaced(_ path: String) -> Bool { AppInstall.isMisplaced(URL(fileURLWithPath:path),home:home) }
@@ -654,6 +677,7 @@ import Foundation
         }
         precondition(Installer.missing(toolkit:nil,packed:true).isSubset(of:Set(Installer.steps(packed:true))))
         try packedTests()
+        try languageTests()
         print("PASS · opening from Downloads or a translocated copy asks for a move to Applications")
     }
 }

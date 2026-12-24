@@ -13,36 +13,36 @@ struct HomePage: View {
     private var actions:some View {
         HStack(spacing:14) {
             Button { store.launch() } label: {
-                Label(playTitle,systemImage:store.locked ? "hourglass" : store.game == nil ? "plus":"play.fill")
+                Label(tr(playTitle),systemImage:store.locked ? "hourglass" : store.game == nil ? "plus":"play.fill")
             }.buttonStyle(GlassStyle(blue:true,size:.large))
                 .disabled(store.locked).keyboardShortcut(.return,modifiers:.command)
             if store.game != nil {
                 Menu {
-                    Button("Rename…") { store.rename() }
+                    Button(tr("Rename…")) { store.rename() }
                     if store.game?.linked != true {
-                        Button("Locate…") { store.locate() }
-                        if let path = store.game?.path { Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath:path)]) } }
+                        Button(tr("Locate…")) { store.locate() }
+                        if let path = store.game?.path { Button(tr("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath:path)]) } }
                     }
                     Divider()
-                    if store.scene != nil { Button("Remove This Picture") { store.setScene(kept:false) } }
-                    Button("Game Settings…") { store.page = .setup }
+                    if store.scene != nil { Button(tr("Remove This Picture")) { store.setScene(kept:false) } }
+                    Button(tr("Game Settings…")) { store.page = .setup }
                 } label: { Image(systemName:"ellipsis") }
-                    .menuStyle(.button).buttonStyle(GlassStyle(size:.large,round:true)).menuIndicator(.hidden).disabled(store.locked).help("Game options").accessibilityLabel("Game options")
+                    .menuStyle(.button).buttonStyle(GlassStyle(size:.large,round:true)).menuIndicator(.hidden).disabled(store.locked).help(tr("Game options")).accessibilityLabel(tr("Game options"))
                 if store.game?.supportsTuning != false {
-                    Toggle("Full screen",isOn:Binding(get:{store.library.options.fullscreen == true},set:{store.library.options.fullscreen = $0}))
+                    Toggle(tr("Full screen"),isOn:Binding(get:{store.library.options.fullscreen == true},set:{store.library.options.fullscreen = $0}))
                         .toggleStyle(.switch).font(.system(size:14,weight:.medium)).padding(.leading,10).disabled(store.locked)
                 }
             } else {
                 if store.needsEngine {
-                    Button("Get the Engine") { store.page = .setup }.buttonStyle(GlassStyle(size:.large)).disabled(store.locked)
+                    Button(tr("Get the Engine")) { store.page = .setup }.buttonStyle(GlassStyle(size:.large)).disabled(store.locked)
                 }
-                Text(store.needsEngine ? "You need both to play." : "Choose its folder or main .exe.").font(.system(size:14)).foregroundStyle(Color.soft).padding(.leading,6)
+                Text(tr:store.needsEngine ? "You need both to play." : "Choose its folder or main .exe.").font(.system(size:14)).foregroundStyle(Color.soft).padding(.leading,6)
             }
         }
     }
     private func column<Content:View>(_ title:String,@ViewBuilder content:()->Content) -> some View {
         VStack(alignment:.leading,spacing:8) {
-            Text(title).font(.system(size:12,weight:.semibold)).foregroundStyle(Color.soft)
+            Text(tr:title).font(.system(size:12,weight:.semibold)).foregroundStyle(Color.soft)
             content()
             Spacer(minLength:0)
         }.frame(maxWidth:.infinity,alignment:.leading)
@@ -50,39 +50,39 @@ struct HomePage: View {
     private var picture:some View {
         let config = store.library.graphics
         return column(store.library.automatic ? "Graphics, chosen for this Mac" : "Graphics") {
-            Text(config.base.name).font(.system(size:20,weight:.semibold)).lineLimit(1)
-            Text("\(config.render) to \(config.output.name)" + (config.fg ? ", \(config.frames)x frames" : ", no made frames")).font(.system(size:12)).monospacedDigit().foregroundStyle(Color.soft).lineLimit(1)
-            Button("Adjust") { store.page = .graphics }.buttonStyle(.plain).font(.system(size:12,weight:.semibold)).foregroundStyle(Color.accentBlue)
+            Text(tr:config.base.name).font(.system(size:20,weight:.semibold)).lineLimit(1)
+            Text(tr:"\(config.render) to \(config.output.name)" + (config.fg ? ", \(config.frames)x frames" : ", no made frames")).font(.system(size:12)).monospacedDigit().foregroundStyle(Color.soft).lineLimit(1)
+            Button(tr("Adjust")) { store.page = .graphics }.buttonStyle(.plain).font(.system(size:12,weight:.semibold)).foregroundStyle(Color.accentBlue)
         }
     }
     private var session:some View {
         column(store.tracking ? "Now" : "Last session") {
             if store.tracking, let sample = store.sample {
-                Text(String(format:"%.0f FPS on screen",sample.total)).font(.system(size:20,weight:.semibold)).monospacedDigit()
-                Text(String(format:"%.0f rendered by the game",sample.real)).font(.system(size:12)).monospacedDigit().foregroundStyle(Color.soft)
+                Text(tr:String(format:"%.0f FPS on screen",sample.total)).font(.system(size:20,weight:.semibold)).monospacedDigit()
+                Text(tr:String(format:"%.0f rendered by the game",sample.real)).font(.system(size:12)).monospacedDigit().foregroundStyle(Color.soft)
             } else if store.tracking {
-                Text("Starting").font(.system(size:20,weight:.semibold))
-                Text(store.readyLabel).font(.system(size:12)).foregroundStyle(Color.soft).lineLimit(1)
+                Text(tr:"Starting").font(.system(size:20,weight:.semibold))
+                Text(tr:store.readyLabel).font(.system(size:12)).foregroundStyle(Color.soft).lineLimit(1)
             } else if let last = store.game?.lastPlay {
-                Text(String(format:"%.0f FPS on screen",last.shown)).font(.system(size:20,weight:.semibold)).monospacedDigit()
-                Text(last.date.formatted(.relative(presentation:.named)) + ", " + PlayLog.length(last.seconds)).font(.system(size:12)).foregroundStyle(Color.soft).lineLimit(1)
-                if let total = store.game?.playTime { Text(PlayLog.length(total) + " in all").font(.system(size:12)).foregroundStyle(Color.soft) }
+                Text(tr:String(format:"%.0f FPS on screen",last.shown)).font(.system(size:20,weight:.semibold)).monospacedDigit()
+                Text(tr:last.date.formatted(.relative(presentation:.named).locale(store.language.dates)) + ", " + PlayLog.length(last.seconds)).font(.system(size:12)).foregroundStyle(Color.soft).lineLimit(1)
+                if let total = store.game?.playTime { Text(tr:PlayLog.length(total) + " in all").font(.system(size:12)).foregroundStyle(Color.soft) }
             } else {
-                Text("Not played yet").font(.system(size:20,weight:.semibold))
-                Text("Your frame rate and play time show up here.").font(.system(size:12)).foregroundStyle(Color.soft)
+                Text(tr:"Not played yet").font(.system(size:20,weight:.semibold))
+                Text(tr:"Your frame rate and play time show up here.").font(.system(size:12)).foregroundStyle(Color.soft)
             }
         }
     }
     private var ready:some View {
         column("Shaders") {
             if store.tracking, let tick = store.shaders.latest, tick.left > 0 {
-                Text("\(tick.left) left").font(.system(size:20,weight:.semibold)).monospacedDigit()
+                Text(tr:"\(tick.left.formatted()) left").font(.system(size:20,weight:.semibold)).monospacedDigit()
                 ProgressView(value:store.shaders.fraction).progressViewStyle(.linear)
             } else {
-                Text((store.cache?.files ?? 0) > 0 ? "\(store.cache!.files) saved" : "None saved yet").font(.system(size:20,weight:.semibold)).monospacedDigit()
-                Text((store.cache?.files ?? 0) > 0 ? "\(store.cache!.size) on this Mac" : "The first start builds them. It is slow once.").font(.system(size:12)).foregroundStyle(Color.soft)
+                Text(tr:(store.cache?.files ?? 0) > 0 ? "\(store.cache!.files.formatted()) saved" : "None saved yet").font(.system(size:20,weight:.semibold)).monospacedDigit()
+                Text(tr:(store.cache?.files ?? 0) > 0 ? "\(store.cache!.size) on this Mac" : "The first start builds them. It is slow once.").font(.system(size:12)).foregroundStyle(Color.soft)
             }
-            Button("Details") { store.page = .shaders; store.scanCache() }.buttonStyle(.plain).font(.system(size:12,weight:.semibold)).foregroundStyle(Color.accentBlue)
+            Button(tr("Details")) { store.page = .shaders; store.scanCache() }.buttonStyle(.plain).font(.system(size:12,weight:.semibold)).foregroundStyle(Color.accentBlue)
         }
     }
     private var deck:some View {
@@ -91,7 +91,7 @@ struct HomePage: View {
                 ModePicker(store:store)
                 Spacer(minLength:0)
                 if store.needsAudioUpdate || store.needsSmoothUpdate || store.needsSteadyUpdate || store.needsPerformanceUpdate || store.outdated || store.engineUpdate != nil {
-                    Button("Update the Engine") { store.page = .setup }.glassButton()
+                    Button(tr("Update the Engine")) { store.page = .setup }.glassButton()
                 }
             }
             HStack(alignment:.top,spacing:22) {
@@ -106,8 +106,8 @@ struct HomePage: View {
     var body: some View {
         VStack(alignment:.leading,spacing:0) {
             Spacer()
-            Text(store.readyLabel).font(.system(size:15,weight:.medium)).foregroundStyle(store.scene == nil ? Color.soft : Color.paper).lineLimit(1)
-            Text((store.game?.homeTitle ?? "Bring your own game") + "\u{2009}")
+            Text(tr:store.readyLabel).font(.system(size:15,weight:.medium)).foregroundStyle(store.scene == nil ? Color.soft : Color.paper).lineLimit(1)
+            Text(verbatim:(store.game?.shownTitle ?? tr("Bring your own game")) + "\u{2009}")
                 .font(.system(size:store.game == nil ? 48:92,weight:.bold)).tracking(-2.5).lineLimit(1).minimumScaleFactor(0.4)
             actions.padding(.top,14).padding(.bottom,34)
             deck
@@ -132,7 +132,7 @@ struct ModePicker:View {
                         }),height:36,size:14,
                         hint:{ $0 == 0 ? "Silvex picks what suits this Mac. Press 0." : "\(Preset.find($0).hint) Press \(Preset.find($0).position)." })
                 .disabled(store.locked || store.game?.supportsTuning == false)
-            if selected == nil { Text("Your own").font(.system(size:13,weight:.medium)).foregroundStyle(Color.accentBlue) }
+            if selected == nil { Text(tr:"Your own").font(.system(size:13,weight:.medium)).foregroundStyle(Color.accentBlue) }
         }
     }
 }

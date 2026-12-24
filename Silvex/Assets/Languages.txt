@@ -1,0 +1,3489 @@
+# Silvex in other languages. Each block is the English text, then Chinese, Russian, Arabic, French and Hindi.
+# Keep {1}, {a} and \n. {1} stands for a number or another text, {a} for a name that is never translated.
+# Preset names, Silvex, WinMac, MetalFX and GitHub stay as they are.
+
+Play
+开始游戏
+Играть
+العب
+Jouer
+खेलें
+
+Graphics
+画面
+Графика
+الرسومات
+Graphismes
+ग्राफ़िक्स
+
+Controls
+操作
+Управление
+التحكم
+Commandes
+कंट्रोल
+
+Shaders
+着色器
+Шейдеры
+المظلّلات
+Shaders
+शेडर
+
+Setup
+设置
+Настройки
+الإعدادات
+Réglages
+सेटिंग्स
+
+Language
+语言
+Язык
+اللغة
+Langue
+भाषा
+
+For Silvex itself. Your game keeps its own language.
+仅用于 Silvex 本身。游戏保留自己的语言。
+Только для Silvex. Язык игры не меняется.
+لبرنامج Silvex فقط. تحتفظ لعبتك بلغتها.
+Pour Silvex seulement. Votre jeu garde sa langue.
+सिर्फ़ Silvex के लिए। आपके गेम की भाषा वही रहती है।
+
+Needs attention
+需要处理
+Требует внимания
+يحتاج إلى انتباه
+À vérifier
+ध्यान दें
+
+Games
+游戏
+Игры
+الألعاب
+Jeux
+गेम
+
+Add a Game…
+添加游戏…
+Добавить игру…
+إضافة لعبة…
+Ajouter un jeu…
+गेम जोड़ें…
+
+Add a Game
+添加游戏
+Добавить игру
+إضافة لعبة
+Ajouter un jeu
+गेम जोड़ें
+
+Memory
+内存
+Память
+الذاكرة
+Mémoire
+मेमोरी
+
+Heat
+温度
+Нагрев
+الحرارة
+Chaleur
+गर्मी
+
+{1} of {2} GB
+{1} / {2} GB
+{1} из {2} ГБ
+{1} من {2} GB
+{1} sur {2} Go
+{2} में से {1} GB
+
+Cool
+凉爽
+Норма
+بارد
+Froid
+ठंडा
+
+Warm
+温热
+Тёплый
+دافئ
+Tiède
+गुनगुना
+
+Hot
+较热
+Горячий
+ساخن
+Chaud
+गर्म
+
+Too hot
+过热
+Перегрев
+ساخن جدًا
+Trop chaud
+बहुत गर्म
+
+Get help
+获取帮助
+Помощь
+مساعدة
+Aide
+मदद लें
+
+Get Help
+获取帮助
+Помощь
+مساعدة
+Aide
+मदद लें
+
+Ask in the Silvex group on Telegram
+在 Silvex 的 Telegram 群组中提问
+Спросите в группе Silvex в Telegram
+اسأل في مجموعة Silvex على تيليجرام
+Posez vos questions dans le groupe Telegram de Silvex
+Telegram पर Silvex ग्रुप में पूछें
+
+Buy me a coffee
+请我喝杯咖啡
+Угостить кофе
+ادعمني بقهوة
+Offrir un café
+कॉफ़ी पिलाएँ
+
+Made by ZidhuXD
+由 ZidhuXD 制作
+Автор: ZidhuXD
+من صنع ZidhuXD
+Créé par ZidhuXD
+ZidhuXD ने बनाया
+
+Update and Play
+更新并开始
+Обновить и играть
+حدّث والعب
+Mettre à jour et jouer
+अपडेट करके खेलें
+
+Set Up and Play
+安装并开始
+Установить и играть
+ثبّت والعب
+Installer et jouer
+सेटअप करके खेलें
+
+Your game
+你的游戏
+Ваша игра
+لعبتك
+Votre jeu
+आपका गेम
+
+Bring your own game
+添加你自己的游戏
+Добавьте свою игру
+أضف لعبتك
+Ajoutez votre jeu
+अपना गेम जोड़ें
+
+Bring a game you own
+添加你拥有的游戏
+Добавьте игру, которая у вас есть
+أضف لعبة تملكها
+Ajoutez un jeu que vous possédez
+अपना खरीदा हुआ गेम जोड़ें
+
+Get the engine to play
+安装引擎后即可游戏
+Чтобы играть, установите движок
+ثبّت المحرّك لتلعب
+Installez le moteur pour jouer
+खेलने के लिए इंजन लें
+
+Ready to play
+可以开始游戏
+Можно играть
+جاهز للعب
+Prêt à jouer
+खेलने के लिए तैयार
+
+Rename…
+重命名…
+Переименовать…
+إعادة التسمية…
+Renommer…
+नाम बदलें…
+
+Locate…
+重新定位…
+Указать место…
+تحديد الموقع…
+Localiser…
+जगह बताएँ…
+
+Show in Finder
+在访达中显示
+Показать в Finder
+إظهار في Finder
+Afficher dans le Finder
+Finder में दिखाएँ
+
+Remove This Picture
+移除这张图片
+Убрать эту картинку
+إزالة هذه الصورة
+Retirer cette image
+यह तस्वीर हटाएँ
+
+Game Settings…
+游戏设置…
+Настройки игры…
+إعدادات اللعبة…
+Réglages du jeu…
+गेम सेटिंग्स…
+
+Game options
+游戏选项
+Параметры игры
+خيارات اللعبة
+Options du jeu
+गेम के विकल्प
+
+Full screen
+全屏
+Полный экран
+ملء الشاشة
+Plein écran
+फ़ुल स्क्रीन
+
+Get the Engine
+获取引擎
+Получить движок
+احصل على المحرّك
+Obtenir le moteur
+इंजन लें
+
+You need both to play.
+两者都需要才能游戏。
+Для игры нужно и то и другое.
+تحتاج إلى الاثنين لتلعب.
+Il faut les deux pour jouer.
+खेलने के लिए दोनों चाहिए।
+
+Choose its folder or main .exe.
+选择游戏文件夹或主 .exe 文件。
+Выберите папку игры или главный .exe.
+اختر مجلدها أو ملف .exe الرئيسي.
+Choisissez son dossier ou son .exe principal.
+उसका फ़ोल्डर या मुख्य .exe चुनें।
+
+Graphics, chosen for this Mac
+画面（已为这台 Mac 选好）
+Графика, подобранная для этого Mac
+الرسومات المختارة لهذا الـ Mac
+Graphismes choisis pour ce Mac
+इस Mac के लिए चुने ग्राफ़िक्स
+
+{1} to {2}, {3}x frames
+{1} 放大到 {2}，{3} 倍帧
+{1} в {2}, кадры {3}x
+{1} إلى {2}، إطارات {3}x
+{1} vers {2}, images {3}x
+{1} से {2}, {3}x फ़्रेम
+
+{1} to {2}, no made frames
+{1} 放大到 {2}，不生成帧
+{1} в {2}, без генерации кадров
+{1} إلى {2}، دون إطارات مولّدة
+{1} vers {2}, sans images générées
+{1} से {2}, बिना बनाए फ़्रेम
+
+Adjust
+调整
+Изменить
+تعديل
+Ajuster
+बदलें
+
+Now
+现在
+Сейчас
+الآن
+En ce moment
+अभी
+
+Last session
+上次游戏
+Прошлый сеанс
+الجلسة الأخيرة
+Dernière session
+पिछला सेशन
+
+{1} FPS on screen
+屏幕显示 {1} FPS
+{1} FPS на экране
+{1} FPS على الشاشة
+{1} FPS à l’écran
+स्क्रीन पर {1} FPS
+
+{1} rendered by the game
+游戏实际渲染 {1}
+{1} отрисовано игрой
+{1} ترسمها اللعبة
+{1} rendues par le jeu
+{1} गेम ने बनाए
+
+Starting
+正在启动
+Запуск
+جارٍ البدء
+Démarrage
+शुरू हो रहा है
+
+{1}, {2}
+{1}，{2}
+{1}, {2}
+{1}، {2}
+{1}, {2}
+{1}, {2}
+
+{1} in all
+总计 {1}
+Всего {1}
+{1} إجمالًا
+{1} au total
+कुल {1}
+
+Under a minute
+不到一分钟
+Меньше минуты
+أقل من دقيقة
+Moins d’une minute
+एक मिनट से कम
+
+{1} min
+{1} 分钟
+{1} мин
+{1} د
+{1} min
+{1} मिनट
+
+{1} h {2} min
+{1} 小时 {2} 分钟
+{1} ч {2} мин
+{1} س {2} د
+{1} h {2} min
+{1} घंटे {2} मिनट
+
+Not played yet
+还没有玩过
+Вы ещё не играли
+لم تلعب بعد
+Pas encore joué
+अभी तक नहीं खेला
+
+Your frame rate and play time show up here.
+你的帧率和游戏时间会显示在这里。
+Здесь появятся частота кадров и время игры.
+سيظهر هنا معدل الإطارات ووقت اللعب.
+Votre fréquence d’images et votre temps de jeu s’affichent ici.
+आपका फ़्रेम रेट और खेलने का समय यहाँ दिखेगा।
+
+{1} left
+剩余 {1}
+Осталось: {1}
+المتبقي: {1}
+{1} restants
+{1} बाकी
+
+{1} saved
+已保存 {1} 个
+Сохранено: {1}
+المحفوظ: {1}
+{1} enregistrés
+{1} सहेजे गए
+
+None saved yet
+尚未保存
+Пока ничего нет
+لا شيء محفوظ بعد
+Aucun pour l’instant
+अभी कुछ नहीं सहेजा
+
+{1} on this Mac
+在这台 Mac 上占用 {1}
+{1} на этом Mac
+{1} على هذا الـ Mac
+{1} sur ce Mac
+इस Mac पर {1}
+
+The first start builds them. It is slow once.
+首次启动时会生成，只慢这一次。
+Они создаются при первом запуске. Медленно только один раз.
+تُبنى عند أول تشغيل. البطء مرة واحدة فقط.
+Le premier démarrage les crée. C’est lent une seule fois.
+पहली बार चलाने पर ये बनते हैं। सिर्फ़ एक बार धीमा होगा।
+
+Details
+详情
+Подробнее
+التفاصيل
+Détails
+विवरण
+
+Update the Engine
+更新引擎
+Обновить движок
+تحديث المحرّك
+Mettre à jour le moteur
+इंजन अपडेट करें
+
+Automatic
+自动
+Авто
+تلقائي
+Automatique
+ऑटोमैटिक
+
+Silvex picks what suits this Mac. Press 0.
+Silvex 会选择适合这台 Mac 的设置。按 0。
+Silvex подберёт то, что подходит этому Mac. Клавиша 0.
+يختار Silvex ما يناسب هذا الـ Mac. اضغط 0.
+Silvex choisit ce qui convient à ce Mac. Touche 0.
+Silvex इस Mac के लिए सही चुनता है। 0 दबाएँ।
+
+{1} Press {2}.
+{1}按 {2}。
+{1} Клавиша {2}.
+{1} اضغط {2}.
+{1} Touche {2}.
+{1} {2} दबाएँ।
+
+No generated frames, so the lowest input delay. Up to 40 FPS on fast Macs.
+不生成帧，操作延迟最低。快速的 Mac 上最高 40 FPS。
+Без генерации кадров, поэтому задержка самая низкая. До 40 FPS на быстрых Mac.
+دون إطارات مولّدة، لذا أقل تأخير في التحكم. حتى 40 FPS على أجهزة Mac السريعة.
+Sans images générées, donc le délai le plus court. Jusqu’à 40 FPS sur les Mac rapides.
+बनाए हुए फ़्रेम नहीं, इसलिए सबसे कम देरी। तेज़ Mac पर 40 FPS तक।
+
+Frame generation on a light render. The smoothest and coolest choice for MacBook Air and 16 GB Macs.
+低负载渲染加帧生成。最适合 MacBook Air 和 16 GB Mac，最流畅、最凉爽。
+Генерация кадров при лёгкой отрисовке. Самый плавный и прохладный вариант для MacBook Air и Mac с 16 ГБ.
+توليد إطارات مع رسم خفيف. الخيار الأكثر سلاسة وبرودة لـ MacBook Air وأجهزة Mac بذاكرة 16 GB.
+Génération d’images sur un rendu léger. Le choix le plus fluide et le plus frais pour MacBook Air et les Mac de 16 Go.
+हल्के रेंडर पर फ़्रेम जनरेशन। MacBook Air और 16 GB Mac के लिए सबसे स्मूद और ठंडा विकल्प।
+
+A sharper picture with a longer view, and frame generation. Runs hotter with fewer rendered frames.
+画面更清晰、视野更远，并使用帧生成。发热更多，渲染帧更少。
+Чётче картинка, дальше обзор и генерация кадров. Греется сильнее, кадров отрисовывается меньше.
+صورة أوضح ورؤية أبعد مع توليد الإطارات. حرارة أعلى وإطارات مرسومة أقل.
+Une image plus nette, une vue plus lointaine et la génération d’images. Chauffe plus, avec moins d’images rendues.
+ज़्यादा साफ़ तस्वीर, दूर तक दृश्य और फ़्रेम जनरेशन। ज़्यादा गर्म, कम रेंडर फ़्रेम।
+
+The largest picture the game can render, with the longest view. For Max and Ultra chips with 32 GB or more.
+游戏能渲染的最大画面和最远视野。适合 32 GB 以上的 Max 和 Ultra 芯片。
+Самая большая картинка и самый дальний обзор. Для чипов Max и Ultra с 32 ГБ и больше.
+أكبر صورة ترسمها اللعبة وأبعد رؤية. لشرائح Max وUltra بذاكرة 32 GB أو أكثر.
+La plus grande image que le jeu peut rendre, avec la vue la plus lointaine. Pour les puces Max et Ultra avec 32 Go ou plus.
+गेम की सबसे बड़ी तस्वीर और सबसे दूर तक दृश्य। 32 GB या ज़्यादा वाले Max और Ultra चिप के लिए।
+
+A 720p picture, a steady 30 FPS limit and fewer textures. For when this Mac swaps or the game quits.
+720p 画面，稳定的 30 FPS 上限，纹理更少。适合内存不足或游戏退出时使用。
+Картинка 720p, ровный предел 30 FPS и меньше текстур. Если памяти не хватает или игра закрывается.
+صورة 720p وحد ثابت 30 FPS وخامات أقل. عندما تنفد الذاكرة أو تُغلق اللعبة.
+Une image 720p, une limite stable de 30 FPS et moins de textures. Si la mémoire manque ou si le jeu se ferme.
+720p तस्वीर, स्थिर 30 FPS सीमा और कम टेक्सचर। जब मेमोरी कम पड़े या गेम बंद हो जाए।
+
+Your own
+自定义
+Свой набор
+إعدادك الخاص
+Personnalisé
+आपका अपना
+
+Changes apply the next time you play.
+更改将在下次游戏时生效。
+Изменения вступят в силу при следующем запуске игры.
+تُطبَّق التغييرات في المرة القادمة التي تلعب فيها.
+Les changements s’appliquent à la prochaine partie.
+बदलाव अगली बार खेलने पर लागू होंगे।
+
+Restore Last Run
+恢复上次设置
+Вернуть прошлые
+استعادة آخر تشغيل
+Rétablir les derniers réglages
+पिछली सेटिंग लौटाएँ
+
+Benchmark
+性能测试
+Тест скорости
+اختبار الأداء
+Test de performance
+बेंचमार्क
+
+This linked game uses its own presets.
+这个链接的游戏使用自己的预设。
+Эта связанная игра использует свои наборы.
+هذه اللعبة المرتبطة تستخدم إعداداتها الخاصة.
+Ce jeu lié utilise ses propres préréglages.
+यह लिंक किया गेम अपने प्रीसेट इस्तेमाल करता है।
+
+You chose this. Pick Automatic to let Silvex decide again.
+这是你选择的。选“自动”可让 Silvex 重新决定。
+Это ваш выбор. Нажмите «Авто», чтобы снова решал Silvex.
+هذا اختيارك. اختر «تلقائي» ليقرر Silvex من جديد.
+C’est votre choix. Prenez Automatique pour laisser Silvex décider.
+यह आपने चुना है। Silvex से चुनवाने के लिए ऑटोमैटिक लें।
+
+Silvex chose {a} for {b}, {1} GB and {2}. Change anything below to override it.
+Silvex 为 {b}、{1} GB 内存、{2}的 Mac 选择了 {a}。在下方更改任意设置即可覆盖。
+Silvex выбрал {a} для {b}, {1} ГБ, {2}. Измените что угодно ниже, чтобы настроить по-своему.
+اختار Silvex الإعداد {a} لشريحة {b} وذاكرة {1} GB و{2}. غيّر أي شيء أدناه لتجاوزه.
+Silvex a choisi {a} pour {b}, {1} Go et {2}. Modifiez un réglage ci-dessous pour le remplacer.
+Silvex ने {b}, {1} GB और {2} के लिए {a} चुना। बदलने के लिए नीचे कुछ भी बदलें।
+
+no fan
+无风扇
+без вентилятора
+دون مروحة
+sans ventilateur
+बिना पंखे
+
+a fan
+有风扇
+с вентилятором
+مع مروحة
+avec ventilateur
+पंखे के साथ
+
+Picture fixes
+画面修复
+Исправления картинки
+إصلاحات الصورة
+Corrections de l’image
+तस्वीर के सुधार
+
+Steady edges
+稳定边缘
+Ровные края
+حواف ثابتة
+Bords stables
+स्थिर किनारे
+
+Stops railings, wires and window bars from blinking
+防止栏杆、电线和窗栅闪烁
+Перила, провода и решётки не мерцают
+يمنع وميض الأسوار والأسلاك وقضبان النوافذ
+Évite le scintillement des rambardes, câbles et barreaux
+रेलिंग, तार और खिड़की की सलाखों की टिमटिमाहट रोकता है
+
+Smooth light and shade
+平滑光影
+Мягкий свет и тень
+ضوء وظل ناعمان
+Lumière et ombre lisses
+स्मूद रोशनी और छाया
+
+Clears dots on walls and grain in the shade under cars
+消除墙上的斑点和车底阴影的噪点
+Убирает точки на стенах и зерно в тени под машинами
+يزيل النقاط على الجدران والحبيبات في الظل تحت السيارات
+Supprime les points sur les murs et le grain sous les voitures
+दीवारों के धब्बे और कारों के नीचे की छाया का दाना हटाता है
+
+Smooth glass
+平滑玻璃
+Гладкое стекло
+زجاج ناعم
+Verre lisse
+स्मूद काँच
+
+Softens blocky reflections on car windows
+柔化车窗上的块状反射
+Смягчает ступенчатые отражения на окнах машин
+ينعّم الانعكاسات المربّعة على نوافذ السيارات
+Adoucit les reflets en blocs sur les vitres des voitures
+कार की खिड़कियों पर चौकोर परछाइयाँ नरम करता है
+
+Screen effects
+屏幕效果
+Эффекты экрана
+تأثيرات الشاشة
+Effets d’écran
+स्क्रीन इफ़ेक्ट
+
+Background blur
+背景模糊
+Размытие фона
+تمويه الخلفية
+Flou d’arrière-plan
+बैकग्राउंड ब्लर
+
+The soft background in cutscenes and when you aim
+过场动画和瞄准时的虚化背景
+Мягкий фон в роликах и при прицеливании
+الخلفية الناعمة في المشاهد وعند التصويب
+L’arrière-plan doux des cinématiques et quand vous visez
+कटसीन में और निशाना लगाते समय धुंधला बैकग्राउंड
+
+Dark corners
+暗角
+Тёмные углы
+زوايا داكنة
+Coins sombres
+गहरे कोने
+
+The darker edges the game draws around the picture
+游戏在画面四周加上的暗边
+Затемнение, которое игра рисует по краям
+الحواف الداكنة التي ترسمها اللعبة حول الصورة
+Les bords plus sombres que le jeu dessine autour de l’image
+तस्वीर के चारों ओर गेम के बनाए गहरे किनारे
+
+Heat haze
+热浪效果
+Марево
+سراب الحرارة
+Brume de chaleur
+गर्मी की लहर
+
+The shimmer over hot roads
+炎热路面上的热气扭曲
+Дрожание воздуха над горячей дорогой
+التموّج فوق الطرق الساخنة
+Le miroitement au-dessus des routes chaudes
+गर्म सड़कों के ऊपर की झिलमिलाहट
+
+Picture
+画面
+Картинка
+الصورة
+Image
+तस्वीर
+
+Resolution
+分辨率
+Разрешение
+الدقة
+Résolution
+रिज़ॉल्यूशन
+
+What MetalFX builds from each frame
+MetalFX 用每一帧生成的画面大小
+То, что MetalFX строит из каждого кадра
+ما يبنيه MetalFX من كل إطار
+Ce que MetalFX construit à partir de chaque image
+हर फ़्रेम से MetalFX जो बनाता है
+
+Render scale
+渲染比例
+Масштаб отрисовки
+مقياس الرسم
+Échelle de rendu
+रेंडर स्केल
+
+The most the game can render
+游戏能渲染的最大值
+Максимум, который может игра
+أقصى ما يمكن للعبة رسمه
+Le maximum que le jeu peut rendre
+गेम की सबसे ऊँची सीमा
+
+Higher is sharper and slower
+越高越清晰，也越慢
+Больше — чётче, но медленнее
+الأعلى أوضح وأبطأ
+Plus haut : plus net, mais plus lent
+ज़्यादा यानी साफ़ पर धीमा
+
+Sharpness
+锐度
+Резкость
+الحدّة
+Netteté
+शार्पनेस
+
+Sharp full screen
+清晰全屏
+Чёткий полный экран
+ملء شاشة واضح
+Plein écran net
+साफ़ फ़ुल स्क्रीन
+
+Fits the picture to every pixel of your display
+让画面适配显示器的每个像素
+Подгоняет картинку под каждый пиксель экрана
+يلائم الصورة مع كل بكسل في شاشتك
+Adapte l’image à chaque pixel de votre écran
+तस्वीर को स्क्रीन के हर पिक्सेल पर बिठाता है
+
+Water
+水面
+Вода
+الماء
+Eau
+पानी
+
+Water detail
+水面细节
+Детализация воды
+تفاصيل الماء
+Détail de l’eau
+पानी की बारीकी
+
+The game's own water for Series S
+游戏自带的 Series S 水面
+Вода игры для Series S
+ماء اللعبة الأصلي لـ Series S
+L’eau d’origine du jeu pour Series S
+Series S के लिए गेम का अपना पानी
+
+Larger waves and a finer surface
+更大的波浪和更细腻的水面
+Волны крупнее, поверхность детальнее
+أمواج أكبر وسطح أدق
+Des vagues plus grandes et une surface plus fine
+बड़ी लहरें और बारीक सतह
+
+The most waves and the finest surface. Slowest near the sea
+波浪最多、水面最细腻。在海边最慢
+Больше всего волн и деталей. Медленнее всего у моря
+أكثر الأمواج وأدق سطح. الأبطأ قرب البحر
+Le plus de vagues et la surface la plus fine. Le plus lent près de la mer
+सबसे ज़्यादा लहरें और बारीक सतह। समुद्र के पास सबसे धीमा
+
+Standard
+标准
+Обычно
+قياسي
+Standard
+सामान्य
+
+High
+高
+Высоко
+عالٍ
+Élevé
+ऊँचा
+
+Ultra
+超高
+Ультра
+فائق
+Ultra
+अल्ट्रा
+
+World
+世界
+Мир
+العالم
+Monde
+दुनिया
+
+World detail
+世界细节
+Детализация мира
+تفاصيل العالم
+Détail du monde
+दुनिया की बारीकी
+
+Your own mix
+你自己的组合
+Ваше сочетание
+مزيجك الخاص
+Votre propre mélange
+आपका अपना मिश्रण
+
+Sets the three below together
+同时设置下面三项
+Задаёт сразу три пункта ниже
+يضبط الثلاثة أدناه معًا
+Règle les trois ci-dessous ensemble
+नीचे के तीनों को एक साथ बदलता है
+
+Light
+精简
+Меньше
+خفيف
+Léger
+हल्का
+
+Full
+完整
+Полно
+كامل
+Complet
+पूरा
+
+View distance
+视野距离
+Дальность обзора
+مسافة الرؤية
+Distance de vue
+दृश्य दूरी
+
+How far away buildings and trees keep their detail
+建筑和树木在多远处仍保持细节
+Как далеко здания и деревья сохраняют детали
+المسافة التي تحتفظ عندها المباني والأشجار بتفاصيلها
+Jusqu’où les bâtiments et les arbres gardent leurs détails
+इमारतें और पेड़ कितनी दूर तक बारीक दिखते हैं
+
+Traffic
+车流
+Транспорт
+حركة المرور
+Circulation
+ट्रैफ़िक
+
+Crowds
+人群
+Прохожие
+الحشود
+Foule
+भीड़
+
+Richer trees and grass
+更丰富的树木和草地
+Гуще деревья и трава
+أشجار وعشب أغنى
+Arbres et herbe plus riches
+घने पेड़ और घास
+
+Fuller plants that cast softer shadows. Slower in parks and swamps
+植物更茂密，阴影更柔和。在公园和沼泽会变慢
+Пышнее растения и мягче тени. Медленнее в парках и на болотах
+نباتات أكثف بظلال أنعم. أبطأ في الحدائق والمستنقعات
+Des plantes plus denses aux ombres plus douces. Plus lent dans les parcs et les marais
+घने पौधे और नरम छाया। पार्क और दलदल में धीमा
+
+Richer light and surfaces
+更丰富的光照和材质
+Богаче свет и поверхности
+إضاءة وأسطح أغنى
+Lumière et surfaces plus riches
+बेहतर रोशनी और सतहें
+
+Longer shadows, better light and deeper brick and road. Slower everywhere
+阴影更远、光照更好、砖墙和路面更立体。整体变慢
+Длиннее тени, лучше свет, рельефнее кирпич и дорога. Медленнее везде
+ظلال أطول وإضاءة أفضل وطوب وطرق أعمق. أبطأ في كل مكان
+Ombres plus longues, meilleure lumière, briques et routes plus en relief. Plus lent partout
+लंबी छाया, बेहतर रोशनी, ईंट और सड़क में गहराई। हर जगह धीमा
+
+Motion
+运动
+Движение
+الحركة
+Mouvement
+गति
+
+Frame rate
+帧率
+Частота кадров
+معدل الإطارات
+Fréquence d’images
+फ़्रेम रेट
+
+Auto holds this Mac to {1} in the game world, so heat does not slow it down
+“自动”在游戏世界中将这台 Mac 限制为 {1}，避免因发热变慢
+«Авто» держит {1} в игровом мире, чтобы Mac не замедлялся от нагрева
+يبقي «تلقائي» هذا الـ Mac عند {1} في عالم اللعبة حتى لا تبطئه الحرارة
+Auto limite ce Mac à {1} dans le monde du jeu, pour que la chaleur ne le ralentisse pas
+ऑटो इस Mac को गेम की दुनिया में {1} पर रखता है, ताकि गर्मी से धीमा न हो
+
+The most frames the game renders each second
+游戏每秒最多渲染的帧数
+Сколько кадров игра рисует в секунду, не больше
+أقصى عدد إطارات ترسمها اللعبة في الثانية
+Le nombre maximal d’images que le jeu rend par seconde
+गेम एक सेकंड में ज़्यादा से ज़्यादा इतने फ़्रेम बनाता है
+
+Auto
+自动
+Авто
+تلقائي
+Auto
+ऑटो
+
+Frame generation
+帧生成
+Генерация кадров
+توليد الإطارات
+Génération d’images
+फ़्रेम जनरेशन
+
+Needs macOS 26 or newer
+需要 macOS 26 或更高版本
+Нужна macOS 26 или новее
+يتطلب macOS 26 أو أحدث
+Nécessite macOS 26 ou plus récent
+macOS 26 या नया चाहिए
+
+Off
+关闭
+Выкл.
+إيقاف
+Non
+बंद
+
+Only rendered frames
+仅渲染帧
+Только отрисованные кадры
+إطارات مرسومة فقط
+Images rendues seulement
+सिर्फ़ रेंडर किए फ़्रेम
+
+{1} generated for each rendered frame
+每个渲染帧生成 {1} 帧
+Создаётся на каждый отрисованный кадр: {1}
+{1} مولّد لكل إطار مرسوم
+{1} générée(s) par image rendue
+हर रेंडर फ़्रेम पर {1} बनाया गया
+
+Up to {1} FPS
+最高 {1} FPS
+До {1} FPS
+حتى {1} FPS
+Jusqu’à {1} FPS
+{1} FPS तक
+
+{1} rendered, up to {2} FPS shown
+渲染 {1}，最高显示 {2} FPS
+{1} отрисовано, на экране до {2} FPS
+{1} مرسومة، ويُعرض حتى {2} FPS
+{1} rendues, jusqu’à {2} FPS affichés
+{1} रेंडर, {2} FPS तक दिखते हैं
+
+{1} rendered, the rest made by MetalFX
+渲染 {1} 帧，其余由 MetalFX 生成
+{1} отрисовано, остальные создаёт MetalFX
+{1} مرسومة، والباقي يصنعه MetalFX
+{1} rendues, le reste créé par MetalFX
+{1} रेंडर, बाकी MetalFX बनाता है
+
+Every frame is rendered by the game
+每一帧都由游戏渲染
+Каждый кадр рисует игра
+كل إطار ترسمه اللعبة
+Chaque image est rendue par le jeu
+हर फ़्रेम गेम ही बनाता है
+
+How frames are made
+帧的生成方式
+Как создаются кадры
+طريقة صنع الإطارات
+Méthode de génération
+फ़्रेम कैसे बनते हैं
+
+This Mac uses MetalFX. The other methods need an M5 or newer
+这台 Mac 使用 MetalFX。其他方式需要 M5 或更新芯片
+Этот Mac использует MetalFX. Для остальных нужен M5 или новее
+يستخدم هذا الـ Mac تقنية MetalFX. الطرق الأخرى تحتاج إلى M5 أو أحدث
+Ce Mac utilise MetalFX. Les autres méthodes demandent un M5 ou plus récent
+यह Mac MetalFX इस्तेमाल करता है। बाकी तरीकों को M5 या नया चाहिए
+
+3x and 4x always follow the game's own movement
+3x 和 4x 始终跟随游戏自身的运动
+3x и 4x всегда следуют движению самой игры
+3x و4x يتبعان دائمًا حركة اللعبة نفسها
+3x et 4x suivent toujours le mouvement du jeu
+3x और 4x हमेशा गेम की गति के साथ चलते हैं
+
+Smart
+智能
+Умный
+ذكي
+Intelligent
+स्मार्ट
+
+Fast
+快速
+Быстрый
+سريع
+Rapide
+तेज़
+
+Checks every movement against both frames. The cleanest picture
+用前后两帧核对每个运动。画面最干净
+Сверяет каждое движение с двумя кадрами. Самая чистая картинка
+يقارن كل حركة بالإطارين. أنقى صورة
+Vérifie chaque mouvement sur les deux images. L’image la plus propre
+हर हरकत दोनों फ़्रेम से जाँचता है। सबसे साफ़ तस्वीर
+
+Like Smart, with a quicker search. A little less exact on smoke and wires
+与“智能”相似，但搜索更快。烟雾和电线略不精确
+Как «Умный», но поиск быстрее. Чуть менее точен на дыме и проводах
+مثل «ذكي» مع بحث أسرع. أقل دقة قليلًا مع الدخان والأسلاك
+Comme Intelligent, en plus rapide. Un peu moins précis sur la fumée et les câbles
+स्मार्ट जैसा, पर तेज़ खोज। धुएँ और तारों पर थोड़ा कम सटीक
+
+Moves the last frame along with the game. MetalFX takes over in hard spots
+让上一帧随游戏移动。困难区域由 MetalFX 处理
+Сдвигает последний кадр вслед за игрой. В сложных местах работает MetalFX
+يحرّك الإطار الأخير مع اللعبة. ويتولى MetalFX الأماكن الصعبة
+Déplace la dernière image avec le jeu. MetalFX prend le relais aux endroits difficiles
+पिछले फ़्रेम को गेम के साथ आगे बढ़ाता है। मुश्किल जगह MetalFX सँभालता है
+
+Apple's own frame generation
+Apple 自家的帧生成
+Собственная генерация кадров Apple
+توليد الإطارات من Apple
+La génération d’images d’Apple
+Apple का अपना फ़्रेम जनरेशन
+
+While you play
+游戏时
+Во время игры
+أثناء اللعب
+Pendant le jeu
+खेलते समय
+
+Show frame rate
+显示帧率
+Показывать частоту кадров
+إظهار معدل الإطارات
+Afficher la fréquence d’images
+फ़्रेम रेट दिखाएँ
+
+Frames on screen, CPU and GPU, in the corner of the game
+在游戏角落显示屏幕帧数、CPU 和 GPU
+Кадры на экране, CPU и GPU в углу игры
+الإطارات على الشاشة وCPU وGPU في زاوية اللعبة
+Images à l’écran, CPU et GPU, dans un coin du jeu
+गेम के कोने में स्क्रीन के फ़्रेम, CPU और GPU
+
+Ask about open apps
+询问已打开的应用
+Спрашивать об открытых программах
+السؤال عن التطبيقات المفتوحة
+Demander pour les apps ouvertes
+खुले ऐप्स के बारे में पूछें
+
+Before you play, offers to quit apps that use a lot of memory
+开始游戏前，提示退出占用大量内存的应用
+Перед игрой предлагает закрыть программы, занимающие много памяти
+قبل اللعب، يعرض إغلاق التطبيقات التي تستهلك ذاكرة كبيرة
+Avant de jouer, propose de quitter les apps qui utilisent beaucoup de mémoire
+खेलने से पहले ज़्यादा मेमोरी लेने वाले ऐप्स बंद करने को पूछता है
+
+Picture on the Play page
+主页图片
+Картинка на странице игры
+صورة في صفحة اللعب
+Image sur la page Jouer
+खेलें पेज पर तस्वीर
+
+A frame from your last session. It stays on this Mac
+上次游戏的一帧画面。只保存在这台 Mac 上
+Кадр из прошлого сеанса. Хранится только на этом Mac
+إطار من جلستك الأخيرة. يبقى على هذا الـ Mac
+Une image de votre dernière session. Elle reste sur ce Mac
+पिछले सेशन का एक फ़्रेम। यह इसी Mac पर रहता है
+
+Rendered by the game
+游戏渲染
+Рисует игра
+ترسمه اللعبة
+Rendu par le jeu
+गेम ने रेंडर किया
+
+Built by MetalFX
+MetalFX 生成
+Строит MetalFX
+يبنيه MetalFX
+Créé par MetalFX
+MetalFX ने बनाया
+
+Sharpened for your display
+为你的显示器锐化
+Чётко под ваш экран
+موضّح لشاشتك
+Affiné pour votre écran
+आपकी स्क्रीन के लिए साफ़
+
+Stretched by macOS
+由 macOS 拉伸
+Растягивает macOS
+يمدّده macOS
+Étiré par macOS
+macOS ने फैलाया
+
+Changed by you. Click to undo.
+你已更改。点按可撤销。
+Изменено вами. Нажмите, чтобы вернуть.
+غيّرته أنت. انقر للتراجع.
+Modifié par vous. Cliquez pour annuler.
+आपने बदला। वापस करने के लिए क्लिक करें।
+
+Undo your change to {1}
+撤销对“{1}”的更改
+Вернуть исходное: {1}
+التراجع عن تغيير {1}
+Annuler votre changement : {1}
+{1} में किया बदलाव वापस लें
+
+{1} frees the pointer. Fn F10 opens the in-game settings.
+{1} 释放鼠标指针。Fn F10 打开游戏内设置。
+{1} освобождает курсор. Fn F10 открывает настройки в игре.
+{1} يحرّر المؤشر. Fn F10 يفتح الإعدادات داخل اللعبة.
+{1} libère le pointeur. Fn F10 ouvre les réglages en jeu.
+{1} से पॉइंटर छूटता है। Fn F10 से गेम की सेटिंग्स खुलती हैं।
+
+Controller
+手柄
+Геймпад
+يد التحكم
+Manette
+कंट्रोलर
+
+Keyboard and Mouse
+键盘和鼠标
+Клавиатура и мышь
+لوحة المفاتيح والفأرة
+Clavier et souris
+कीबोर्ड और माउस
+
+On foot
+步行
+Пешком
+سيرًا على الأقدام
+À pied
+पैदल
+
+Move
+移动
+Идти
+الحركة
+Se déplacer
+चलना
+
+Sprint, jump
+冲刺、跳跃
+Бег, прыжок
+الركض والقفز
+Sprint, saut
+दौड़, कूद
+
+Crouch, cover
+下蹲、掩体
+Присесть, укрытие
+الانحناء والاحتماء
+S’accroupir, se couvrir
+झुकना, आड़
+
+Aim, fire
+瞄准、开火
+Прицел, огонь
+التصويب والإطلاق
+Viser, tirer
+निशाना, फ़ायर
+
+Right, left click
+右键、左键
+Правая, левая кнопка
+النقر الأيمن والأيسر
+Clic droit, gauche
+दायाँ, बायाँ क्लिक
+
+Interact
+互动
+Действие
+التفاعل
+Interagir
+इंटरैक्ट
+
+Weapon wheel
+武器轮盘
+Выбор оружия
+عجلة الأسلحة
+Roue des armes
+हथियार व्हील
+
+Driving
+驾驶
+За рулём
+القيادة
+Conduite
+ड्राइविंग
+
+Get in or out
+上车或下车
+Сесть или выйти
+الركوب أو النزول
+Monter ou descendre
+चढ़ना या उतरना
+
+Gas
+油门
+Газ
+الوقود
+Accélérer
+गैस
+
+Brake, reverse
+刹车、倒车
+Тормоз, задний ход
+الفرامل والرجوع
+Frein, marche arrière
+ब्रेक, रिवर्स
+
+Steer
+转向
+Руль
+التوجيه
+Tourner
+मोड़ना
+
+Handbrake
+手刹
+Ручной тормоз
+فرملة اليد
+Frein à main
+हैंडब्रेक
+
+Horn, radio
+喇叭、电台
+Гудок, радио
+البوق والراديو
+Klaxon, radio
+हॉर्न, रेडियो
+
+Phone and menus
+手机和菜单
+Телефон и меню
+الهاتف والقوائم
+Téléphone et menus
+फ़ोन और मेन्यू
+
+Move, phone
+移动、手机
+Выбор, телефон
+التنقّل والهاتف
+Navigation, téléphone
+चुनना, फ़ोन
+
+Arrow keys
+方向键
+Стрелки
+مفاتيح الأسهم
+Touches fléchées
+ऐरो की
+
+Accept
+确认
+Принять
+قبول
+Valider
+स्वीकार
+
+Back
+返回
+Назад
+رجوع
+Retour
+वापस
+
+Pause, view
+暂停、视角
+Пауза, вид
+الإيقاف والعرض
+Pause, vue
+पॉज़, व्यू
+
+Change keys
+更改按键
+Сменить клавиши
+تغيير المفاتيح
+Changer les touches
+की बदलें
+
+Mouse and steering
+鼠标和转向
+Мышь и руль
+الفأرة والتوجيه
+Souris et direction
+माउस और स्टीयरिंग
+
+Mouse input
+鼠标输入
+Управление мышью
+إدخال الفأرة
+Utiliser la souris
+माउस इनपुट
+
+Mouse sensitivity
+鼠标灵敏度
+Чувствительность мыши
+حساسية الفأرة
+Sensibilité de la souris
+माउस की संवेदनशीलता
+
+Smooth steering
+平滑转向
+Плавный руль
+توجيه سلس
+Direction fluide
+स्मूद स्टीयरिंग
+
+Reset Mouse and Steering
+重置鼠标和转向
+Сбросить мышь и руль
+إعادة ضبط الفأرة والتوجيه
+Réinitialiser souris et direction
+माउस और स्टीयरिंग रीसेट करें
+
+Keys you change in the game are kept for the next start.
+你在游戏中更改的按键会保留到下次启动。
+Клавиши, изменённые в игре, сохранятся до следующего запуска.
+تُحفظ المفاتيح التي تغيّرها في اللعبة للمرة القادمة.
+Les touches changées dans le jeu sont gardées pour la prochaine fois.
+गेम में बदली गई की अगली बार भी बनी रहती हैं।
+
+Connect a controller
+连接手柄
+Подключите геймпад
+وصّل يد تحكم
+Connectez une manette
+कंट्रोलर जोड़ें
+
+Pair DualSense, DualShock or Xbox over Bluetooth, or plug it in.
+通过蓝牙配对 DualSense、DualShock 或 Xbox 手柄，或用线连接。
+Подключите DualSense, DualShock или Xbox по Bluetooth или кабелем.
+اقرن DualSense أو DualShock أو Xbox عبر بلوتوث، أو وصّله بسلك.
+Jumelez une DualSense, DualShock ou Xbox en Bluetooth, ou branchez-la.
+DualSense, DualShock या Xbox को Bluetooth से जोड़ें, या केबल लगाएँ।
+
+Press a button to test it.
+按任意按钮进行测试。
+Нажмите кнопку для проверки.
+اضغط زرًا لاختباره.
+Appuyez sur un bouton pour la tester.
+जाँचने के लिए कोई बटन दबाएँ।
+
+Open Bluetooth
+打开蓝牙
+Открыть Bluetooth
+فتح بلوتوث
+Ouvrir Bluetooth
+Bluetooth खोलें
+
+Input
+输入
+Ввод
+الإدخال
+Entrée
+इनपुट
+
+Use controllers
+使用手柄
+Использовать геймпады
+استخدام أيدي التحكم
+Utiliser les manettes
+कंट्रोलर इस्तेमाल करें
+
+Rumble
+震动
+Вибрация
+الاهتزاز
+Vibration
+वाइब्रेशन
+
+Where the controller supports it
+如果手柄支持
+Если геймпад её поддерживает
+إذا كانت يد التحكم تدعمه
+Si la manette le permet
+अगर कंट्रोलर में हो
+
+Sticks
+摇杆
+Стики
+العصي
+Sticks
+स्टिक
+
+Dead zone
+死区
+Мёртвая зона
+المنطقة الميتة
+Zone morte
+डेड ज़ोन
+
+Remap Buttons…
+重新映射按键…
+Переназначить кнопки…
+إعادة تعيين الأزرار…
+Réattribuer les boutons…
+बटन बदलें…
+
+Changes apply the next time you play. Stick speed and curves are in the game: press Fn F10.
+更改将在下次游戏时生效。摇杆速度和曲线在游戏内设置：按 Fn F10。
+Изменения вступят в силу при следующем запуске. Скорость и кривые стиков — в игре: Fn F10.
+تُطبَّق التغييرات في المرة القادمة. سرعة العصي ومنحنياتها داخل اللعبة: اضغط Fn F10.
+Les changements s’appliquent à la prochaine partie. La vitesse et les courbes des sticks sont dans le jeu : Fn F10.
+बदलाव अगली बार लागू होंगे। स्टिक की गति और कर्व गेम में हैं: Fn F10 दबाएँ।
+
+Button mapping
+按键映射
+Назначение кнопок
+تعيين الأزرار
+Attribution des boutons
+बटन मैपिंग
+
+Pick a physical button for each action. Occupied buttons swap places. Changes apply next launch.
+为每个操作选择一个实体按键。已占用的按键会互换。更改将在下次启动时生效。
+Выберите кнопку для каждого действия. Занятые кнопки меняются местами. Изменения — при следующем запуске.
+اختر زرًا فعليًا لكل إجراء. الأزرار المستخدمة تتبادل أماكنها. تُطبَّق التغييرات عند التشغيل القادم.
+Choisissez un bouton pour chaque action. Les boutons déjà pris échangent leur place. Appliqué au prochain lancement.
+हर काम के लिए एक बटन चुनें। पहले से लगे बटन आपस में बदल जाते हैं। अगली बार लागू होगा।
+
+Restore defaults
+恢复默认
+По умолчанию
+استعادة الافتراضي
+Rétablir par défaut
+डिफ़ॉल्ट लौटाएँ
+
+Done
+完成
+Готово
+تم
+OK
+हो गया
+
+New games compile these on first run. Playing gets smoother once they finish.
+新游戏首次运行时会编译着色器。完成后游戏会更流畅。
+Новые игры собирают их при первом запуске. Потом игра идёт плавнее.
+تُجمّعها الألعاب الجديدة عند أول تشغيل. يصبح اللعب أكثر سلاسة بعد اكتمالها.
+Les nouveaux jeux les compilent au premier lancement. Le jeu devient plus fluide ensuite.
+नए गेम पहली बार इन्हें बनाते हैं। पूरा होने पर गेम ज़्यादा स्मूद चलता है।
+
+Skip Waiting
+跳过等待
+Не ждать
+تخطّي الانتظار
+Ne pas attendre
+इंतज़ार छोड़ें
+
+Skip
+跳过
+Пропустить
+تخطّي
+Passer
+छोड़ें
+
+built this session
+本次已生成
+создано за сеанс
+بُنيت في هذه الجلسة
+créés cette session
+इस सेशन में बने
+
+left
+剩余
+осталось
+المتبقي
+restants
+बाकी
+
+time left
+剩余时间
+осталось времени
+الوقت المتبقي
+temps restant
+बचा समय
+
+shaders saved
+已保存的着色器
+шейдеров сохранено
+المظلّلات المحفوظة
+shaders enregistrés
+सहेजे गए शेडर
+
+on this Mac
+占用空间
+на этом Mac
+على هذا الـ Mac
+sur ce Mac
+इस Mac पर
+
+built again only after an update
+仅在更新后重新生成
+заново только после обновления
+تُبنى مجددًا بعد التحديث فقط
+recréés seulement après une mise à jour
+सिर्फ़ अपडेट के बाद फिर बनते हैं
+
+Ready
+就绪
+Готово
+جاهز
+Prêt
+तैयार
+
+No recent queue readings. Check the in-game counter or the bridge setup guide.
+没有最新的队列数据。请查看游戏内计数器或安装指南。
+Нет свежих данных об очереди. Посмотрите счётчик в игре или инструкцию.
+لا توجد قراءات حديثة للقائمة. راجع العدّاد داخل اللعبة أو دليل الإعداد.
+Pas de données récentes. Regardez le compteur en jeu ou le guide d’installation.
+कतार का नया डेटा नहीं है। गेम का काउंटर या सेटअप गाइड देखें।
+
+Start a game in Silvex to see the current shader queue.
+在 Silvex 中启动游戏即可查看当前着色器队列。
+Запустите игру в Silvex, чтобы увидеть очередь шейдеров.
+ابدأ لعبة في Silvex لترى قائمة المظلّلات الحالية.
+Lancez un jeu dans Silvex pour voir la file des shaders.
+शेडर की कतार देखने के लिए Silvex में गेम चलाएँ।
+
+The current queue is clear. New scenes can add more shaders.
+当前队列已清空。新场景可能会添加更多着色器。
+Очередь пуста. Новые сцены могут добавить шейдеры.
+القائمة الحالية فارغة. قد تضيف المشاهد الجديدة المزيد.
+La file est vide. De nouvelles scènes peuvent en ajouter.
+अभी कतार खाली है। नए सीन और शेडर जोड़ सकते हैं।
+
+The estimate follows recent compilation speed. New scenes can add more work.
+预计时间基于最近的编译速度。新场景可能会增加工作量。
+Оценка зависит от текущей скорости. Новые сцены могут добавить работы.
+يعتمد التقدير على سرعة التجميع الأخيرة. قد تضيف المشاهد الجديدة عملًا.
+L’estimation suit la vitesse récente. De nouvelles scènes peuvent ajouter du travail.
+अंदाज़ा हाल की रफ़्तार से है। नए सीन काम बढ़ा सकते हैं।
+
+Select a game in your library first.
+请先在游戏库中选择一个游戏。
+Сначала выберите игру.
+اختر لعبة من مكتبتك أولًا.
+Choisissez d’abord un jeu.
+पहले अपनी लाइब्रेरी से गेम चुनें।
+
+{1} shaders, {2}
+{1} 个着色器，{2}
+Шейдеров: {1}, {2}
+{1} من المظلّلات، {2}
+{1} shaders, {2}
+{1} शेडर, {2}
+
+Measuring cache…
+正在统计缓存…
+Подсчёт кэша…
+جارٍ قياس الذاكرة المخبأة…
+Mesure du cache…
+कैश नापा जा रहा है…
+
+No Metal cache found for this installation.
+未找到此安装的 Metal 缓存。
+Кэш Metal для этой установки не найден.
+لم يُعثر على ذاكرة Metal مخبأة لهذا التثبيت.
+Aucun cache Metal pour cette installation.
+इस इंस्टॉलेशन का Metal कैश नहीं मिला।
+
+Options
+选项
+Параметры
+الخيارات
+Options
+विकल्प
+
+Wait for shaders
+等待着色器
+Ждать шейдеры
+انتظار المظلّلات
+Attendre les shaders
+शेडर का इंतज़ार करें
+
+Wait
+等待
+Ждать
+انتظار
+Attendre
+इंतज़ार
+
+Shows a small panel until the queue is empty. You can skip it
+在队列清空前显示一个小面板。可以跳过
+Показывает небольшую панель, пока очередь не опустеет. Можно пропустить
+يعرض لوحة صغيرة حتى تفرغ القائمة. يمكنك تخطّيها
+Affiche un petit panneau jusqu’à la fin de la file. Vous pouvez le passer
+कतार खाली होने तक छोटा पैनल दिखाता है। आप इसे छोड़ सकते हैं
+
+Saved shaders
+已保存的着色器
+Сохранённые шейдеры
+المظلّلات المحفوظة
+Shaders enregistrés
+सहेजे गए शेडर
+
+Refresh
+刷新
+Обновить
+تحديث
+Actualiser
+रीफ़्रेश
+
+Back Up…
+备份…
+Копия…
+نسخ احتياطي…
+Sauvegarder…
+बैकअप लें…
+
+Close the game before backing up. Keep shader files private.
+备份前请关闭游戏。请勿公开着色器文件。
+Закройте игру перед копированием. Не делитесь файлами шейдеров.
+أغلق اللعبة قبل النسخ. أبقِ ملفات المظلّلات خاصة.
+Fermez le jeu avant la sauvegarde. Gardez les fichiers de shaders pour vous.
+बैकअप से पहले गेम बंद करें। शेडर फ़ाइलें निजी रखें।
+
+Queue data unavailable
+无队列数据
+Нет данных об очереди
+بيانات القائمة غير متاحة
+Données de la file indisponibles
+कतार का डेटा नहीं है
+
+queue data unavailable
+无队列数据
+нет данных об очереди
+بيانات القائمة غير متاحة
+données de la file indisponibles
+कतार का डेटा नहीं है
+
+Queue clear
+队列已清空
+Очередь пуста
+القائمة فارغة
+File vide
+कतार खाली
+
+queue clear
+队列已清空
+очередь пуста
+القائمة فارغة
+file vide
+कतार खाली
+
+Compiling shaders
+正在编译着色器
+Сборка шейдеров
+جارٍ تجميع المظلّلات
+Compilation des shaders
+शेडर बन रहे हैं
+
+compiling shaders
+正在编译着色器
+сборка шейдеров
+جارٍ تجميع المظلّلات
+compilation des shaders
+शेडर बन रहे हैं
+
+Checking the queue
+正在检查队列
+Проверка очереди
+جارٍ فحص القائمة
+Vérification de la file
+कतार जाँची जा रही है
+
+checking the queue
+正在检查队列
+проверка очереди
+جارٍ فحص القائمة
+vérification de la file
+कतार जाँची जा रही है
+
+Waiting for WinMac
+正在等待 WinMac
+Ожидание WinMac
+في انتظار WinMac
+En attente de WinMac
+WinMac का इंतज़ार
+
+No session running
+没有正在运行的游戏
+Игра не запущена
+لا توجد جلسة قيد التشغيل
+Aucune partie en cours
+कोई सेशन नहीं चल रहा
+
+Frames detected. Waiting for the shader queue.
+已检测到画面。正在等待着色器队列。
+Кадры пошли. Ожидание очереди шейдеров.
+ظهرت الإطارات. في انتظار قائمة المظلّلات.
+Images détectées. En attente de la file des shaders.
+फ़्रेम मिले। शेडर कतार का इंतज़ार।
+
+First launch can take a few minutes while WinMac builds components.
+首次启动时 WinMac 需要生成组件，可能需要几分钟。
+Первый запуск может занять несколько минут: WinMac собирает компоненты.
+قد يستغرق أول تشغيل بضع دقائق بينما يبني WinMac مكوّناته.
+Le premier lancement peut prendre quelques minutes, le temps que WinMac prépare ses composants.
+पहली बार कुछ मिनट लग सकते हैं, WinMac अपने हिस्से बनाता है।
+
+First launch can take a few minutes while WinMac builds components. {1}
+首次启动时 WinMac 需要生成组件，可能需要几分钟。{1}
+Первый запуск может занять несколько минут: WinMac собирает компоненты. {1}
+قد يستغرق أول تشغيل بضع دقائق بينما يبني WinMac مكوّناته. {1}
+Le premier lancement peut prendre quelques minutes, le temps que WinMac prépare ses composants. {1}
+पहली बार कुछ मिनट लग सकते हैं, WinMac अपने हिस्से बनाता है। {1}
+
+Starting WinMac. Waiting for the first frame.
+正在启动 WinMac，等待第一帧画面。
+Запуск WinMac. Ожидание первого кадра.
+جارٍ بدء WinMac. في انتظار أول إطار.
+Démarrage de WinMac. En attente de la première image.
+WinMac शुरू हो रहा है। पहले फ़्रेम का इंतज़ार।
+
+Starting WinMac. Waiting for the first frame. {1}
+正在启动 WinMac，等待第一帧画面。{1}
+Запуск WinMac. Ожидание первого кадра. {1}
+جارٍ بدء WinMac. في انتظار أول إطار. {1}
+Démarrage de WinMac. En attente de la première image. {1}
+WinMac शुरू हो रहा है। पहले फ़्रेम का इंतज़ार। {1}
+
+Starting WinMac
+正在启动 WinMac
+Запуск WinMac
+جارٍ بدء WinMac
+Démarrage de WinMac
+WinMac शुरू हो रहा है
+
+WinMac running
+WinMac 正在运行
+WinMac работает
+WinMac قيد التشغيل
+WinMac est en marche
+WinMac चल रहा है
+
+Shader queue clear
+着色器队列已清空
+Очередь шейдеров пуста
+قائمة المظلّلات فارغة
+File des shaders vide
+शेडर कतार खाली
+
+waiting for shaders
+等待着色器
+ожидание шейдеров
+في انتظار المظلّلات
+en attente des shaders
+शेडर का इंतज़ार
+
+This game uses its own launcher.
+这个游戏使用自己的启动器。
+У этой игры свой лаунчер.
+تستخدم هذه اللعبة مشغّلها الخاص.
+Ce jeu utilise son propre lanceur.
+यह गेम अपना लॉन्चर इस्तेमाल करता है।
+
+Silvex needs the WinMac engine to run games. Follow the steps to get it.
+Silvex 需要 WinMac 引擎才能运行游戏。请按步骤获取。
+Для запуска игр Silvex нужен движок WinMac. Выполните шаги ниже.
+يحتاج Silvex إلى محرّك WinMac لتشغيل الألعاب. اتبع الخطوات للحصول عليه.
+Silvex a besoin du moteur WinMac pour lancer les jeux. Suivez les étapes.
+गेम चलाने के लिए Silvex को WinMac इंजन चाहिए। इसे लेने के लिए नीचे के कदम पूरे करें।
+
+Updates keep your games and saves.
+更新会保留你的游戏和存档。
+Обновления не трогают игры и сохранения.
+تحافظ التحديثات على ألعابك وملفات الحفظ.
+Les mises à jour gardent vos jeux et vos sauvegardes.
+अपडेट से आपके गेम और सेव सुरक्षित रहते हैं।
+
+{1} free
+{1} 可用
+Свободно {1}
+{1} متاحة
+{1} libres
+{1} खाली
+
+Example installation
+示例安装
+Пример установки
+تثبيت تجريبي
+Installation d’exemple
+नमूना इंस्टॉलेशन
+
+Space unknown
+空间未知
+Место неизвестно
+المساحة غير معروفة
+Espace inconnu
+जगह पता नहीं
+
+Engine
+引擎
+Движок
+المحرّك
+Moteur
+इंजन
+
+Install
+安装
+Установить
+تثبيت
+Installer
+इंस्टॉल करें
+
+Open Page
+打开页面
+Открыть страницу
+فتح الصفحة
+Ouvrir la page
+पेज खोलें
+
+Choose .dmg
+选择 .dmg
+Выбрать .dmg
+اختيار .dmg
+Choisir le .dmg
+.dmg चुनें
+
+Retry
+重试
+Повторить
+إعادة المحاولة
+Réessayer
+फिर कोशिश करें
+
+Retry & Play
+重试并开始
+Повторить и играть
+أعد المحاولة والعب
+Réessayer et jouer
+फिर कोशिश करके खेलें
+
+A newer build is ready, with better water. It takes about a minute.
+有更新的版本，水面效果更好。大约需要一分钟。
+Готова новая сборка с лучшей водой. Займёт около минуты.
+يتوفر إصدار أحدث بماء أفضل. يستغرق نحو دقيقة.
+Une version plus récente est prête, avec une eau améliorée. Environ une minute.
+नया बिल्ड तैयार है, पानी बेहतर है। लगभग एक मिनट लगेगा।
+
+A new engine is ready: the game's full picture, 2x to 4x frame generation and any frame rate.
+新引擎已就绪：完整画面、2x 到 4x 帧生成和任意帧率。
+Готов новый движок: полная картинка, генерация кадров 2x–4x и любая частота.
+محرّك جديد جاهز: صورة كاملة وتوليد إطارات من 2x إلى 4x وأي معدل إطارات.
+Un nouveau moteur est prêt : image complète, génération d’images 2x à 4x et toute fréquence.
+नया इंजन तैयार है: पूरी तस्वीर, 2x से 4x फ़्रेम जनरेशन और कोई भी फ़्रेम रेट।
+
+Update available for steadier frames and less memory.
+有更新：帧更稳定，内存占用更少。
+Есть обновление: кадры ровнее, памяти меньше.
+يتوفر تحديث لإطارات أثبت وذاكرة أقل.
+Mise à jour disponible : images plus stables et moins de mémoire.
+अपडेट उपलब्ध: स्थिर फ़्रेम और कम मेमोरी।
+
+Update available for smoother audio.
+有更新：声音更流畅。
+Есть обновление: звук плавнее.
+يتوفر تحديث لصوت أكثر سلاسة.
+Mise à jour disponible pour un son plus fluide.
+अपडेट उपलब्ध: बेहतर आवाज़।
+
+Update Engine
+更新引擎
+Обновить движок
+تحديث المحرّك
+Mettre à jour
+इंजन अपडेट करें
+
+Update WinMac
+更新 WinMac
+Обновить WinMac
+تحديث WinMac
+Mettre à jour WinMac
+WinMac अपडेट करें
+
+Repair
+修复
+Исправить
+إصلاح
+Réparer
+ठीक करें
+
+Choose Folder
+选择文件夹
+Выбрать папку
+اختيار مجلد
+Choisir le dossier
+फ़ोल्डर चुनें
+
+Check Setup
+检查设置
+Проверить
+فحص الإعداد
+Vérifier
+सेटअप जाँचें
+
+Game and saves
+游戏和存档
+Игра и сохранения
+اللعبة وملفات الحفظ
+Jeu et sauvegardes
+गेम और सेव
+
+Local game
+本地游戏
+Игра на этом Mac
+لعبة محلية
+Jeu local
+लोकल गेम
+
+Choose your own game folder or .exe.
+选择你自己的游戏文件夹或 .exe。
+Выберите папку своей игры или .exe.
+اختر مجلد لعبتك أو ملف .exe.
+Choisissez le dossier de votre jeu ou son .exe.
+अपने गेम का फ़ोल्डर या .exe चुनें।
+
+Rename
+重命名
+Переименовать
+إعادة التسمية
+Renommer
+नाम बदलें
+
+Remove
+移除
+Убрать
+إزالة
+Retirer
+हटाएँ
+
+Add Game
+添加游戏
+Добавить игру
+إضافة لعبة
+Ajouter un jeu
+गेम जोड़ें
+
+Saves
+存档
+Сохранения
+ملفات الحفظ
+Sauvegardes
+सेव
+
+You do not need any saves to play.
+无需存档即可游戏。
+Для игры сохранения не нужны.
+لا تحتاج إلى ملفات حفظ لتلعب.
+Aucune sauvegarde n’est nécessaire pour jouer.
+खेलने के लिए सेव की ज़रूरत नहीं।
+
+Kept by Silvex for every game.
+由 Silvex 为每个游戏保存。
+Silvex хранит их для каждой игры.
+يحتفظ بها Silvex لكل لعبة.
+Gardées par Silvex pour chaque jeu.
+Silvex हर गेम के लिए सँभालता है।
+
+None yet. The game makes its first save as you play.
+暂无存档。游戏会在你游玩时创建第一个存档。
+Пока нет. Игра создаст первое сохранение, когда вы начнёте играть.
+لا يوجد بعد. تنشئ اللعبة أول ملف حفظ أثناء لعبك.
+Aucune pour l’instant. Le jeu crée la première pendant que vous jouez.
+अभी कोई नहीं। खेलते समय गेम पहला सेव बनाता है।
+
+You can play without choosing one. It is only for backups.
+不选择也可以游戏。仅用于备份。
+Можно играть и без этого. Нужно только для копий.
+يمكنك اللعب دون اختيار أي منها. هي للنسخ الاحتياطي فقط.
+Vous pouvez jouer sans choisir. C’est seulement pour les copies.
+बिना चुने भी खेल सकते हैं। यह सिर्फ़ बैकअप के लिए है।
+
+Back up before playing
+游戏前备份
+Копия перед игрой
+نسخ احتياطي قبل اللعب
+Sauvegarder avant de jouer
+खेलने से पहले बैकअप
+
+Before play
+游戏前
+Перед игрой
+قبل اللعب
+Avant de jouer
+खेलने से पहले
+
+Save up to ten verified local copies. Originals are left in place.
+最多保存十份经过验证的本地副本。原文件保持不变。
+До десяти проверенных копий. Оригиналы остаются на месте.
+يحفظ حتى عشر نسخ محلية موثّقة. تبقى الأصول في مكانها.
+Jusqu’à dix copies locales vérifiées. Les originaux restent en place.
+दस तक जाँची हुई कॉपी। असली फ़ाइलें अपनी जगह रहती हैं।
+
+Show backups
+显示备份
+Показать копии
+إظهار النسخ
+Voir les copies
+बैकअप दिखाएँ
+
+Choose Saves
+选择存档
+Выбрать сохранения
+اختيار ملفات الحفظ
+Choisir les sauvegardes
+सेव चुनें
+
+About
+关于
+О программе
+حول
+À propos
+परिचय
+
+Build {1}. New versions are listed on GitHub.
+版本号 {1}。新版本发布在 GitHub。
+Сборка {1}. Новые версии выходят на GitHub.
+الإصدار {1}. تُنشر الإصدارات الجديدة على GitHub.
+Build {1}. Les nouvelles versions sont sur GitHub.
+बिल्ड {1}। नए वर्शन GitHub पर मिलते हैं।
+
+See Releases
+查看版本
+Все версии
+عرض الإصدارات
+Voir les versions
+वर्शन देखें
+
+Setup guide
+安装指南
+Инструкция
+دليل الإعداد
+Guide d’installation
+सेटअप गाइड
+
+Requirements, game compatibility and troubleshooting.
+系统要求、游戏兼容性和故障排除。
+Требования, совместимость игр и решение проблем.
+المتطلبات وتوافق الألعاب وحل المشكلات.
+Configuration requise, compatibilité des jeux et dépannage.
+ज़रूरतें, गेम की अनुकूलता और समस्या समाधान।
+
+Open Guide
+打开指南
+Открыть
+فتح الدليل
+Ouvrir le guide
+गाइड खोलें
+
+Help
+帮助
+Помощь
+مساعدة
+Aide
+मदद
+
+Ask questions in the Silvex group on Telegram.
+在 Silvex 的 Telegram 群组中提问。
+Задавайте вопросы в группе Silvex в Telegram.
+اطرح أسئلتك في مجموعة Silvex على تيليجرام.
+Posez vos questions dans le groupe Telegram de Silvex.
+Telegram पर Silvex ग्रुप में सवाल पूछें।
+
+Only play games you own and trust. Wine can read the files on your Mac.
+只玩你拥有并信任的游戏。Wine 可以读取你 Mac 上的文件。
+Запускайте только свои игры, которым доверяете. Wine может читать файлы на вашем Mac.
+العب فقط الألعاب التي تملكها وتثق بها. يمكن لـ Wine قراءة الملفات على جهازك.
+Ne jouez qu’à des jeux que vous possédez et en qui vous avez confiance. Wine peut lire les fichiers de votre Mac.
+सिर्फ़ वही गेम खेलें जो आपके हैं और जिन पर भरोसा है। Wine आपके Mac की फ़ाइलें पढ़ सकता है।
+
+Get the engine
+获取引擎
+Получить движок
+الحصول على المحرّك
+Obtenir le moteur
+इंजन लें
+
+Step {1}
+第 {1} 步
+Шаг {1}
+الخطوة {1}
+Étape {1}
+कदम {1}
+
+Checking…
+正在检查…
+Проверка…
+جارٍ الفحص…
+Vérification…
+जाँच हो रही है…
+
+Apple's Command Line Tools
+Apple 命令行工具
+Инструменты командной строки Apple
+أدوات سطر الأوامر من Apple
+Les outils de ligne de commande d’Apple
+Apple के कमांड लाइन टूल
+
+Apple's Game Porting Toolkit
+Apple 游戏移植工具包 (Game Porting Toolkit)
+Apple Game Porting Toolkit
+حزمة Game Porting Toolkit من Apple
+Le Game Porting Toolkit d’Apple
+Apple का Game Porting Toolkit
+
+Select Apple’s Game Porting Toolkit
+选择 Apple 的 Game Porting Toolkit
+Выберите Apple Game Porting Toolkit
+اختر Game Porting Toolkit من Apple
+Choisir le Game Porting Toolkit d’Apple
+Apple का Game Porting Toolkit चुनें
+
+Install Rosetta
+安装 Rosetta
+Установите Rosetta
+تثبيت Rosetta
+Installer Rosetta
+Rosetta इंस्टॉल करें
+
+Click Install, then follow Apple's window.
+点按“安装”，然后按 Apple 的窗口提示操作。
+Нажмите «Установить» и следуйте окну Apple.
+انقر «تثبيت» ثم اتبع نافذة Apple.
+Cliquez sur Installer, puis suivez la fenêtre d’Apple.
+इंस्टॉल पर क्लिक करें, फिर Apple की विंडो के अनुसार करें।
+
+Copies Apple's install command. Paste it into Terminal and press Return.
+复制 Apple 的安装命令。将其粘贴到“终端”并按回车键。
+Копирует команду Apple. Вставьте её в Терминал и нажмите Return.
+ينسخ أمر التثبيت من Apple. الصقه في Terminal واضغط Return.
+Copie la commande d’Apple. Collez-la dans le Terminal et appuyez sur Retour.
+Apple का इंस्टॉल कमांड कॉपी करता है। Terminal में पेस्ट करके Return दबाएँ।
+
+Sign in to Apple, download the .dmg, then choose it here.
+登录 Apple，下载 .dmg，然后在此处选择。
+Войдите в Apple, скачайте .dmg и выберите его здесь.
+سجّل الدخول إلى Apple ونزّل ملف .dmg ثم اختره هنا.
+Connectez-vous à Apple, téléchargez le .dmg, puis choisissez-le ici.
+Apple में साइन इन करें, .dmg डाउनलोड करें, फिर यहाँ चुनें।
+
+Install WinMac
+安装 WinMac
+Установить WinMac
+تثبيت WinMac
+Installer WinMac
+WinMac इंस्टॉल करें
+
+Install Engine
+安装引擎
+Установить движок
+تثبيت المحرّك
+Installer le moteur
+इंजन इंस्टॉल करें
+
+Finish the steps above first. Then this takes about a minute and 2 GB.
+请先完成上面的步骤。之后大约需要一分钟和 2 GB 空间。
+Сначала выполните шаги выше. Затем около минуты и 2 ГБ.
+أكمل الخطوات أعلاه أولًا. ثم يستغرق نحو دقيقة و2 GB.
+Terminez d’abord les étapes ci-dessus. Ensuite, environ une minute et 2 Go.
+पहले ऊपर के कदम पूरे करें। फिर लगभग एक मिनट और 2 GB लगेंगे।
+
+It is already inside Silvex. Takes about a minute and 2 GB.
+已包含在 Silvex 中。大约需要一分钟和 2 GB 空间。
+Он уже внутри Silvex. Займёт около минуты и 2 ГБ.
+موجود بالفعل داخل Silvex. يستغرق نحو دقيقة و2 GB.
+Il est déjà dans Silvex. Environ une minute et 2 Go.
+यह पहले से Silvex में है। लगभग एक मिनट और 2 GB लगेंगे।
+
+Already have WinMac?
+已经有 WinMac？
+Уже есть WinMac?
+لديك WinMac بالفعل؟
+Vous avez déjà WinMac ?
+WinMac पहले से है?
+
+Choose the patched WinMac-16GB folder on this Mac.
+选择这台 Mac 上已打补丁的 WinMac-16GB 文件夹。
+Выберите на этом Mac папку WinMac-16GB с патчами.
+اختر مجلد WinMac-16GB المعدّل على هذا الـ Mac.
+Choisissez le dossier WinMac-16GB modifié sur ce Mac.
+इस Mac पर पैच किया WinMac-16GB फ़ोल्डर चुनें।
+
+Hide Small Window
+隐藏小窗口
+Скрыть окошко
+إخفاء النافذة الصغيرة
+Masquer la petite fenêtre
+छोटी विंडो छिपाएँ
+
+Show Small Window
+显示小窗口
+Показать окошко
+إظهار النافذة الصغيرة
+Afficher la petite fenêtre
+छोटी विंडो दिखाएँ
+
+Don't Open the Game
+不要打开游戏
+Не открывать игру
+عدم فتح اللعبة
+Ne pas ouvrir le jeu
+गेम न खोलें
+
+done
+已完成
+готово
+مكتمل
+terminé
+पूरा
+
+elapsed
+已用时间
+прошло
+الوقت المنقضي
+écoulé
+बीता समय
+
+Your game opens when setup finishes. Your game files stay where they are.
+安装完成后将打开游戏。你的游戏文件保持原位。
+Игра откроется после установки. Её файлы остаются на месте.
+تُفتح لعبتك عند انتهاء الإعداد. تبقى ملفاتها في مكانها.
+Votre jeu s’ouvre à la fin. Ses fichiers restent où ils sont.
+सेटअप पूरा होने पर गेम खुलेगा। गेम की फ़ाइलें अपनी जगह रहेंगी।
+
+You can keep using your Mac. Your game files stay where they are.
+你可以继续使用 Mac。你的游戏文件保持原位。
+Можно продолжать пользоваться Mac. Файлы игры остаются на месте.
+يمكنك مواصلة استخدام جهازك. تبقى ملفات اللعبة في مكانها.
+Vous pouvez continuer à utiliser votre Mac. Les fichiers du jeu restent où ils sont.
+आप Mac इस्तेमाल करते रह सकते हैं। गेम की फ़ाइलें अपनी जगह रहेंगी।
+
+Keep Silvex open until this finishes.
+完成前请保持 Silvex 打开。
+Не закрывайте Silvex до конца.
+أبقِ Silvex مفتوحًا حتى ينتهي هذا.
+Gardez Silvex ouvert jusqu’à la fin.
+पूरा होने तक Silvex खुला रखें।
+
+Setting up Silvex
+正在安装 Silvex
+Настройка Silvex
+جارٍ إعداد Silvex
+Installation de Silvex
+Silvex सेटअप हो रहा है
+
+Hide this. Setup continues.
+隐藏。安装会继续。
+Скрыть. Установка продолжится.
+إخفاء. يستمر الإعداد.
+Masquer. L’installation continue.
+छिपाएँ। सेटअप चलता रहेगा।
+
+Hide progress
+隐藏进度
+Скрыть ход установки
+إخفاء التقدّم
+Masquer la progression
+प्रगति छिपाएँ
+
+Current step
+当前步骤
+Текущий шаг
+الخطوة الحالية
+Étape en cours
+मौजूदा कदम
+
+Upcoming
+即将进行
+Далее
+القادم
+À venir
+आगे
+
+Check
+检查
+Проверка
+فحص
+Contrôle
+जाँच
+
+Unpack
+解压
+Распаковка
+فك الضغط
+Extraction
+खोलना
+
+First start
+首次启动
+Первый запуск
+أول تشغيل
+Premier démarrage
+पहली शुरुआत
+
+Verify
+验证
+Сверка
+تحقّق
+Validation
+पुष्टि
+
+Checking this Mac
+正在检查这台 Mac
+Проверка этого Mac
+جارٍ فحص هذا الـ Mac
+Vérification de ce Mac
+इस Mac की जाँच
+
+Checking the engine
+正在检查引擎
+Проверка движка
+جارٍ فحص المحرّك
+Vérification du moteur
+इंजन की जाँच
+
+Unpacking the engine
+正在解压引擎
+Распаковка движка
+جارٍ فك ضغط المحرّك
+Extraction du moteur
+इंजन खोला जा रहा है
+
+Adding Apple graphics
+正在添加 Apple 图形组件
+Добавление графики Apple
+جارٍ إضافة رسومات Apple
+Ajout des graphismes d’Apple
+Apple ग्राफ़िक्स जोड़े जा रहे हैं
+
+Starting Wine for the first time
+首次启动 Wine
+Первый запуск Wine
+تشغيل Wine لأول مرة
+Premier démarrage de Wine
+Wine पहली बार शुरू हो रहा है
+
+Checking the finished engine
+正在检查完成的引擎
+Проверка готового движка
+جارٍ فحص المحرّك المكتمل
+Vérification du moteur terminé
+तैयार इंजन की जाँच
+
+Making sure the engine inside Silvex is complete.
+确认 Silvex 中的引擎完整。
+Проверяем, что движок внутри Silvex цел.
+التأكد من اكتمال المحرّك داخل Silvex.
+On vérifie que le moteur de Silvex est complet.
+जाँच हो रही है कि Silvex का इंजन पूरा है।
+
+Copying Wine and WinMac to your Silvex folder.
+正在将 Wine 和 WinMac 复制到 Silvex 文件夹。
+Копирование Wine и WinMac в папку Silvex.
+نسخ Wine وWinMac إلى مجلد Silvex.
+Copie de Wine et WinMac dans votre dossier Silvex.
+Wine और WinMac आपके Silvex फ़ोल्डर में कॉपी हो रहे हैं।
+
+Adding the graphics framework from Apple’s Game Porting Toolkit.
+正在添加 Apple Game Porting Toolkit 的图形框架。
+Добавление графики из Apple Game Porting Toolkit.
+إضافة إطار الرسومات من Game Porting Toolkit.
+Ajout des graphismes du Game Porting Toolkit d’Apple.
+Apple के Game Porting Toolkit से ग्राफ़िक्स जोड़े जा रहे हैं।
+
+Wine sets up its Windows folder once. This can take a minute.
+Wine 会设置一次 Windows 文件夹。可能需要一分钟。
+Wine один раз создаёт папку Windows. Это может занять минуту.
+يُعدّ Wine مجلد Windows مرة واحدة. قد يستغرق دقيقة.
+Wine prépare son dossier Windows une seule fois. Cela peut prendre une minute.
+Wine एक बार अपना Windows फ़ोल्डर बनाता है। एक मिनट लग सकता है।
+
+Checking that everything is in place before you play.
+在你开始游戏前确认一切就绪。
+Проверяем, что всё на месте перед игрой.
+التحقق من أن كل شيء في مكانه قبل أن تلعب.
+On vérifie que tout est en place avant de jouer.
+खेलने से पहले सब कुछ जाँचा जा रहा है।
+
+Installing the engine…
+正在安装引擎…
+Установка движка…
+جارٍ تثبيت المحرّك…
+Installation du moteur…
+इंजन इंस्टॉल हो रहा है…
+
+Checking setup…
+正在检查设置…
+Проверка…
+جارٍ فحص الإعداد…
+Vérification…
+सेटअप जाँचा जा रहा है…
+
+Backing up saves…
+正在备份存档…
+Копирование сохранений…
+جارٍ نسخ ملفات الحفظ…
+Copie des sauvegardes…
+सेव का बैकअप हो रहा है…
+
+Verifying shader backup…
+正在验证着色器备份…
+Проверка копии шейдеров…
+جارٍ التحقق من نسخة المظلّلات…
+Vérification de la copie des shaders…
+शेडर बैकअप जाँचा जा रहा है…
+
+Shader backup verified
+着色器备份已验证
+Копия шейдеров проверена
+تم التحقق من نسخة المظلّلات
+Copie des shaders vérifiée
+शेडर बैकअप सही है
+
+Backup verified
+备份已验证
+Копия проверена
+تم التحقق من النسخة
+Copie vérifiée
+बैकअप सही है
+
+Setup checked
+设置检查完毕
+Проверка пройдена
+تم فحص الإعداد
+Installation vérifiée
+सेटअप जाँचा गया
+
+Session ended
+游戏已结束
+Сеанс завершён
+انتهت الجلسة
+Session terminée
+सेशन ख़त्म
+
+Session interrupted
+游戏中断
+Сеанс прерван
+انقطعت الجلسة
+Session interrompue
+सेशन बीच में रुका
+
+Check Graphics
+请检查画面设置
+Проверьте графику
+راجع الرسومات
+Vérifiez les graphismes
+ग्राफ़िक्स देखें
+
+Check your setup
+请检查设置
+Проверьте настройки
+راجع الإعداد
+Vérifiez l’installation
+सेटअप देखें
+
+Setup paused
+安装已暂停
+Установка приостановлена
+توقّف الإعداد
+Installation en pause
+सेटअप रुका है
+
+WinMac ready
+WinMac 已就绪
+WinMac готов
+WinMac جاهز
+WinMac est prêt
+WinMac तैयार है
+
+Toolkit selected
+已选择工具包
+Пакет выбран
+تم اختيار الحزمة
+Toolkit choisi
+टूलकिट चुना गया
+
+Game location updated
+游戏位置已更新
+Место игры обновлено
+تم تحديث موقع اللعبة
+Emplacement du jeu mis à jour
+गेम की जगह अपडेट हुई
+
+Restored last successful profile
+已恢复上次可用的设置
+Возвращены последние рабочие настройки
+تمت استعادة آخر إعداد ناجح
+Derniers réglages valides rétablis
+पिछली सही सेटिंग लौटाई गई
+
+Graphics saved for next launch
+画面设置已保存，下次启动生效
+Графика сохранена для следующего запуска
+حُفظت الرسومات للتشغيل القادم
+Graphismes enregistrés pour le prochain lancement
+अगली बार के लिए ग्राफ़िक्स सहेजे गए
+
+Previous graphics restored
+已恢复之前的画面设置
+Прежняя графика возвращена
+تمت استعادة الرسومات السابقة
+Graphismes précédents rétablis
+पुराने ग्राफ़िक्स लौटाए गए
+
+Close other apps first?
+先关闭其他应用？
+Сначала закрыть другие программы?
+هل تغلق التطبيقات الأخرى أولًا؟
+Fermer d’abord les autres apps ?
+पहले दूसरे ऐप्स बंद करें?
+
+This app is using {1} of memory. The game needs about 11 GB, and this Mac has {2} GB. With fewer apps open, it runs smoother and the sound breaks up less.
+这个应用占用了 {1} 内存。游戏大约需要 11 GB，而这台 Mac 有 {2} GB。打开的应用越少，游戏越流畅，声音也更少断续。
+Эта программа занимает {1} памяти. Игре нужно около 11 ГБ, а в этом Mac {2} ГБ. Чем меньше открыто программ, тем плавнее игра и ровнее звук.
+يستهلك هذا التطبيق {1} من الذاكرة. تحتاج اللعبة إلى نحو 11 GB، وفي هذا الـ Mac {2} GB. كلما قلّت التطبيقات المفتوحة زادت السلاسة وقلّ تقطّع الصوت.
+Cette app utilise {1} de mémoire. Le jeu a besoin d’environ 11 Go, et ce Mac en a {2}. Avec moins d’apps ouvertes, il est plus fluide et le son se coupe moins.
+यह ऐप {1} मेमोरी ले रहा है। गेम को लगभग 11 GB चाहिए, और इस Mac में {2} GB है। कम ऐप्स खुले हों तो गेम ज़्यादा स्मूद चलता है और आवाज़ कम टूटती है।
+
+These apps are using {1} of memory. The game needs about 11 GB, and this Mac has {2} GB. With fewer apps open, it runs smoother and the sound breaks up less.
+这些应用占用了 {1} 内存。游戏大约需要 11 GB，而这台 Mac 有 {2} GB。打开的应用越少，游戏越流畅，声音也更少断续。
+Эти программы занимают {1} памяти. Игре нужно около 11 ГБ, а в этом Mac {2} ГБ. Чем меньше открыто программ, тем плавнее игра и ровнее звук.
+تستهلك هذه التطبيقات {1} من الذاكرة. تحتاج اللعبة إلى نحو 11 GB، وفي هذا الـ Mac {2} GB. كلما قلّت التطبيقات المفتوحة زادت السلاسة وقلّ تقطّع الصوت.
+Ces apps utilisent {1} de mémoire. Le jeu a besoin d’environ 11 Go, et ce Mac en a {2}. Avec moins d’apps ouvertes, il est plus fluide et le son se coupe moins.
+ये ऐप्स {1} मेमोरी ले रहे हैं। गेम को लगभग 11 GB चाहिए, और इस Mac में {2} GB है। कम ऐप्स खुले हों तो गेम ज़्यादा स्मूद चलता है और आवाज़ कम टूटती है।
+
+Each app can still ask you to save your work.
+每个应用仍会提示你保存工作。
+Каждая программа ещё предложит сохранить вашу работу.
+سيظل بإمكان كل تطبيق أن يطلب منك حفظ عملك.
+Chaque app peut encore vous demander d’enregistrer votre travail.
+हर ऐप आपसे काम सहेजने को पूछ सकता है।
+
+Show this before I play
+开始游戏前显示此提示
+Показывать перед игрой
+إظهار هذا قبل أن ألعب
+Afficher ceci avant de jouer
+खेलने से पहले यह दिखाएँ
+
+Cancel
+取消
+Отмена
+إلغاء
+Annuler
+रद्द करें
+
+Play Anyway
+仍然开始
+Играть так
+العب على أي حال
+Jouer quand même
+फिर भी खेलें
+
+Closing…
+正在关闭…
+Закрытие…
+جارٍ الإغلاق…
+Fermeture…
+बंद हो रहा है…
+
+Closing {a}…
+正在关闭 {a}…
+Закрытие: {a}…
+جارٍ إغلاق {a}…
+Fermeture de {a}…
+{a} बंद हो रहा है…
+
+Quit {a} and Play
+退出 {a} 并开始
+Играть без {a}
+أغلق {a} والعب
+Jouer sans {a}
+{a} बंद करके खेलें
+
+Quit {1} Apps and Play
+退出 {1} 个应用并开始
+Закрыть {1} и играть
+أغلق {1} من التطبيقات والعب
+Quitter {1} apps et jouer
+{1} ऐप्स बंद करके खेलें
+
+{a} is still open. Finish there, then try again, or play anyway.
+{a} 仍处于打开状态。请先处理完再重试，或直接开始游戏。
+{a}: ещё открыто. Завершите там дела и повторите или играйте так.
+ما زال {a} مفتوحًا. أنهِ عملك هناك ثم حاول مجددًا، أو العب على أي حال.
+{a} est encore ouvert. Terminez-y, puis réessayez, ou jouez quand même.
+{a} अभी खुला है। वहाँ काम पूरा करके फिर कोशिश करें, या फिर भी खेलें।
+
+{a} are still open. Finish there, then try again, or play anyway.
+{a} 仍处于打开状态。请先处理完再重试，或直接开始游戏。
+{a}: ещё открыты. Завершите там дела и повторите или играйте так.
+ما زالت {a} مفتوحة. أنهِ عملك هناك ثم حاول مجددًا، أو العب على أي حال.
+{a} sont encore ouverts. Terminez-y, puis réessayez, ou jouez quand même.
+{a} अभी खुले हैं। वहाँ काम पूरा करके फिर कोशिश करें, या फिर भी खेलें।
+
+Counts the frames your Mac really renders. Results vary by scene and heat.
+统计 Mac 实际渲染的帧数。结果因场景和温度而异。
+Считает кадры, которые Mac действительно рисует. Результат зависит от сцены и нагрева.
+يحسب الإطارات التي يرسمها جهازك فعلًا. تختلف النتائج حسب المشهد والحرارة.
+Compte les images que votre Mac rend vraiment. Le résultat varie selon la scène et la chaleur.
+आपका Mac असल में जितने फ़्रेम बनाता है, उन्हें गिनता है। नतीजे सीन और गर्मी पर निर्भर हैं।
+
+Back to Graphics
+返回画面
+К графике
+العودة إلى الرسومات
+Retour aux graphismes
+ग्राफ़िक्स पर वापस
+
+Cancel Test
+取消测试
+Отменить тест
+إلغاء الاختبار
+Annuler le test
+टेस्ट रद्द करें
+
+Start Test
+开始测试
+Начать тест
+بدء الاختبار
+Lancer le test
+टेस्ट शुरू करें
+
+rendered FPS
+渲染 FPS
+отрисовано FPS
+FPS المرسومة
+FPS rendus
+रेंडर FPS
+
+FPS on screen
+屏幕 FPS
+FPS на экране
+FPS على الشاشة
+FPS à l’écran
+स्क्रीन पर FPS
+
+1% low
+1% 最低
+1% худших
+أدنى 1%
+1 % les plus bas
+1% सबसे कम
+
+1% low {1}
+1% 最低 {1}
+1% худших {1}
+أدنى 1% {1}
+1 % bas {1}
+1% सबसे कम {1}
+
+Waiting for the shaders to finish. Go back to the game.
+正在等待着色器完成。请回到游戏。
+Ждём, пока соберутся шейдеры. Вернитесь в игру.
+في انتظار اكتمال المظلّلات. عد إلى اللعبة.
+En attente de la fin des shaders. Retournez au jeu.
+शेडर पूरे होने का इंतज़ार। गेम में वापस जाएँ।
+
+Keep playing the same route. {1} of {2}
+继续走同一条路线。{1} / {2}
+Продолжайте тот же маршрут. {1} из {2}
+واصل اللعب على المسار نفسه. {1} من {2}
+Continuez sur le même trajet. {1} sur {2}
+उसी रास्ते पर खेलते रहें। {2} में से {1}
+
+Shader data is unavailable. Check the engine in Setup.
+没有着色器数据。请在“设置”中检查引擎。
+Нет данных о шейдерах. Проверьте движок в настройках.
+بيانات المظلّلات غير متاحة. افحص المحرّك في الإعدادات.
+Données des shaders indisponibles. Vérifiez le moteur dans Réglages.
+शेडर डेटा नहीं है। सेटिंग्स में इंजन जाँचें।
+
+Waiting for the first frames.
+正在等待第一批画面。
+Ожидание первых кадров.
+في انتظار أول الإطارات.
+En attente des premières images.
+पहले फ़्रेम का इंतज़ार।
+
+Start the test, then go back to the game and play a route you can repeat.
+开始测试，然后回到游戏，走一条可以重复的路线。
+Начните тест, вернитесь в игру и пройдите маршрут, который сможете повторить.
+ابدأ الاختبار ثم عد إلى اللعبة واسلك مسارًا يمكنك تكراره.
+Lancez le test, retournez au jeu et suivez un trajet que vous pourrez refaire.
+टेस्ट शुरू करें, फिर गेम में ऐसा रास्ता खेलें जिसे दोहरा सकें।
+
+Play first, then start a test here and go back to the game.
+先开始游戏，然后在此开始测试并回到游戏。
+Сначала запустите игру, начните тест здесь и вернитесь в игру.
+العب أولًا، ثم ابدأ الاختبار هنا وعد إلى اللعبة.
+Lancez d’abord le jeu, puis démarrez un test ici et retournez au jeu.
+पहले खेलें, फिर यहाँ टेस्ट शुरू करके गेम में लौटें।
+
+Length
+时长
+Длительность
+المدة
+Durée
+अवधि
+
+60 seconds
+60 秒
+60 секунд
+60 ثانية
+60 secondes
+60 सेकंड
+
+15 minutes
+15 分钟
+15 минут
+15 دقيقة
+15 minutes
+15 मिनट
+
+Suggestions
+建议
+Советы
+اقتراحات
+Suggestions
+सुझाव
+
+Frame generation off and lighter traffic, for the lowest input delay
+关闭帧生成并减少车流，操作延迟最低
+Без генерации кадров и с меньшим движением — самая низкая задержка
+دون توليد إطارات وبحركة مرور أخف، لأقل تأخير
+Sans génération d’images et avec moins de circulation, pour le délai le plus court
+फ़्रेम जनरेशन बंद और कम ट्रैफ़िक, सबसे कम देरी के लिए
+
+Undo
+撤销
+Вернуть
+تراجع
+Annuler
+वापस लें
+
+In Use
+使用中
+Включено
+مستخدم
+Utilisé
+चालू है
+
+Use
+使用
+Включить
+استخدام
+Utiliser
+इस्तेमाल करें
+
+Try next: {1}
+接下来试试：{1}
+Попробуйте: {1}
+جرّب بعدها: {1}
+À essayer : {1}
+आगे आज़माएँ: {1}
+
+Recent tests
+最近的测试
+Последние тесты
+الاختبارات الأخيرة
+Tests récents
+हाल के टेस्ट
+
+Nothing yet. Compare three runs on the same route.
+暂无记录。请在同一路线上比较三次测试。
+Пока пусто. Сравните три прохода по одному маршруту.
+لا شيء بعد. قارن ثلاث مرات على المسار نفسه.
+Rien pour l’instant. Comparez trois passages sur le même trajet.
+अभी कुछ नहीं। एक ही रास्ते पर तीन बार की तुलना करें।
+
+{1}, GPU {2}%
+{1}，GPU {2}%
+{1}, GPU {2}%
+{1}، GPU {2}%
+{1}, GPU {2} %
+{1}, GPU {2}%
+
+Mac was hot
+Mac 过热
+Mac был горячим
+كان الـ Mac ساخنًا
+Mac chaud
+Mac गर्म था
+
+Low memory
+内存不足
+Мало памяти
+ذاكرة منخفضة
+Mémoire faible
+कम मेमोरी
+
+Generated frames
+含生成帧
+С генерацией кадров
+إطارات مولّدة
+Images générées
+बनाए गए फ़्रेम
+
+Reached 35
+达到 35
+Достигнуто 35
+بلغ 35
+35 atteints
+35 तक पहुँचा
+
+Below 35
+低于 35
+Меньше 35
+أقل من 35
+Moins de 35
+35 से कम
+
+Choose your own game folder or its main .exe
+选择你自己的游戏文件夹或主 .exe
+Выберите папку своей игры или главный .exe
+اختر مجلد لعبتك أو ملف .exe الرئيسي
+Choisissez le dossier de votre jeu ou son .exe principal
+अपने गेम का फ़ोल्डर या मुख्य .exe चुनें
+
+Locate the same game folder or executable
+找到同一个游戏的文件夹或程序
+Укажите папку или программу той же игры
+حدّد مجلد اللعبة نفسها أو برنامجها
+Localisez le dossier ou le programme du même jeu
+उसी गेम का फ़ोल्डर या प्रोग्राम चुनें
+
+Choose the Game Porting Toolkit .dmg downloaded from Apple.
+选择从 Apple 下载的 Game Porting Toolkit .dmg。
+Выберите .dmg Game Porting Toolkit, скачанный у Apple.
+اختر ملف .dmg لحزمة Game Porting Toolkit الذي نزّلته من Apple.
+Choisissez le .dmg du Game Porting Toolkit téléchargé chez Apple.
+Apple से डाउनलोड किया Game Porting Toolkit .dmg चुनें।
+
+Choose a local shader backup destination
+选择着色器备份位置
+Выберите место для копии шейдеров
+اختر مكانًا محليًا لنسخة المظلّلات
+Choisissez où copier les shaders
+शेडर बैकअप की जगह चुनें
+
+Choose a backup destination outside your saves
+选择存档文件夹以外的备份位置
+Выберите место для копии вне папки сохранений
+اختر مكانًا للنسخ خارج مجلد الحفظ
+Choisissez un emplacement hors de vos sauvegardes
+सेव फ़ोल्डर के बाहर बैकअप की जगह चुनें
+
+Remove {a} from Silvex?
+从 Silvex 中移除 {a}？
+Убрать {a} из Silvex?
+هل تريد إزالة {a} من Silvex؟
+Retirer {a} de Silvex ?
+{a} को Silvex से हटाएँ?
+
+Your game files and saves will stay on disk.
+你的游戏文件和存档会保留在磁盘上。
+Файлы игры и сохранения останутся на диске.
+ستبقى ملفات اللعبة والحفظ على القرص.
+Les fichiers du jeu et les sauvegardes restent sur le disque.
+गेम की फ़ाइलें और सेव डिस्क पर रहेंगे।
+
+Game title
+游戏名称
+Название игры
+اسم اللعبة
+Nom du jeu
+गेम का नाम
+
+Save
+保存
+Сохранить
+حفظ
+Enregistrer
+सहेजें
+
+Play {a}?
+开始 {a}？
+Запустить {a}?
+هل تريد لعب {a}؟
+Jouer à {a} ?
+{a} खेलें?
+
+Only run compatible files you own and trust. The selected WinMac folder runs local scripts. Wine can access your files.\n\n{a}
+只运行你拥有并信任的兼容文件。所选的 WinMac 文件夹会运行本地脚本。Wine 可以访问你的文件。\n\n{a}
+Запускайте только свои совместимые файлы, которым доверяете. Папка WinMac запускает локальные скрипты. Wine имеет доступ к вашим файлам.\n\n{a}
+شغّل فقط ملفات متوافقة تملكها وتثق بها. يشغّل مجلد WinMac المحدد نصوصًا محلية. يمكن لـ Wine الوصول إلى ملفاتك.\n\n{a}
+Ne lancez que des fichiers compatibles que vous possédez et en qui vous avez confiance. Le dossier WinMac choisi exécute des scripts locaux. Wine peut accéder à vos fichiers.\n\n{a}
+सिर्फ़ वही सही फ़ाइलें चलाएँ जो आपकी हैं और भरोसेमंद हैं। चुना हुआ WinMac फ़ोल्डर लोकल स्क्रिप्ट चलाता है। Wine आपकी फ़ाइलें देख सकता है।\n\n{a}
+
+Restore last working graphics?
+恢复上次可用的画面设置？
+Вернуть последнюю рабочую графику?
+هل تريد استعادة آخر رسومات عملت؟
+Rétablir les derniers graphismes valides ?
+पिछले सही ग्राफ़िक्स लौटाएँ?
+
+The previous session did not finish normally. Restore your last successful profile or cancel to review it.
+上次游戏没有正常结束。可恢复上次可用的设置，或取消并自行检查。
+Прошлый сеанс завершился с ошибкой. Верните последние рабочие настройки или отмените, чтобы проверить их.
+لم تنتهِ الجلسة السابقة بشكل طبيعي. استعد آخر إعداد ناجح أو ألغِ لمراجعته.
+La dernière session ne s’est pas terminée normalement. Rétablissez les derniers réglages valides ou annulez pour les revoir.
+पिछला सेशन ठीक से ख़त्म नहीं हुआ। पिछली सही सेटिंग लौटाएँ, या देखने के लिए रद्द करें।
+
+Restore
+恢复
+Вернуть
+استعادة
+Rétablir
+लौटाएँ
+
+Update the engine?
+更新引擎？
+Обновить движок?
+هل تريد تحديث المحرّك؟
+Mettre à jour le moteur ?
+इंजन अपडेट करें?
+
+Repair the engine?
+修复引擎？
+Исправить движок?
+هل تريد إصلاح المحرّك؟
+Réparer le moteur ?
+इंजन ठीक करें?
+
+Install the engine and play?
+安装引擎并开始游戏？
+Установить движок и играть?
+هل تريد تثبيت المحرّك واللعب؟
+Installer le moteur et jouer ?
+इंजन इंस्टॉल करके खेलें?
+
+Install the engine?
+安装引擎？
+Установить движок?
+هل تريد تثبيت المحرّك؟
+Installer le moteur ?
+इंजन इंस्टॉल करें?
+
+Update
+更新
+Обновить
+تحديث
+Mettre à jour
+अपडेट
+
+Install & Play
+安装并开始
+Установить и играть
+ثبّت والعب
+Installer et jouer
+इंस्टॉल करके खेलें
+
+Silvex replaces the engine files with the newer build it came with. Your games, saves and finished shaders stay in place. This takes about a minute.
+Silvex 会用自带的新版本替换引擎文件。你的游戏、存档和已完成的着色器都会保留。大约需要一分钟。
+Silvex заменит файлы движка на новую сборку из своего комплекта. Игры, сохранения и готовые шейдеры останутся. Около минуты.
+يستبدل Silvex ملفات المحرّك بالإصدار الأحدث المرفق معه. تبقى ألعابك وملفات الحفظ والمظلّلات المكتملة. يستغرق نحو دقيقة.
+Silvex remplace les fichiers du moteur par la version plus récente fournie. Vos jeux, sauvegardes et shaders restent en place. Environ une minute.
+Silvex इंजन की फ़ाइलों को अपने साथ आए नए बिल्ड से बदलता है। गेम, सेव और तैयार शेडर वहीं रहते हैं। लगभग एक मिनट लगेगा।
+
+Silvex puts the engine files back. Your games and saves stay in place.
+Silvex 会恢复引擎文件。你的游戏和存档会保留。
+Silvex восстановит файлы движка. Игры и сохранения останутся.
+يعيد Silvex ملفات المحرّك. تبقى ألعابك وملفات الحفظ في مكانها.
+Silvex remet les fichiers du moteur. Vos jeux et sauvegardes restent en place.
+Silvex इंजन की फ़ाइलें वापस रखता है। गेम और सेव वहीं रहते हैं।
+
+Silvex unpacks its new engine beside the one you have, and copies your saves to it. The old engine and its saves stay where they are. This takes about a minute and 2 GB.
+Silvex 会在现有引擎旁解压新引擎，并复制你的存档。旧引擎及其存档保持原位。大约需要一分钟和 2 GB 空间。
+Silvex распакует новый движок рядом со старым и скопирует туда сохранения. Старый движок останется на месте. Около минуты и 2 ГБ.
+يفك Silvex محرّكه الجديد بجانب الحالي وينسخ إليه ملفات الحفظ. يبقى المحرّك القديم وملفاته في مكانها. يستغرق نحو دقيقة و2 GB.
+Silvex installe son nouveau moteur à côté de l’ancien et y copie vos sauvegardes. L’ancien moteur et ses sauvegardes restent en place. Environ une minute et 2 Go.
+Silvex नया इंजन पुराने के पास खोलता है और आपके सेव उसमें कॉपी करता है। पुराना इंजन और उसके सेव वहीं रहते हैं। लगभग एक मिनट और 2 GB लगेंगे।
+
+Silvex unpacks the engine that came with it and adds Apple's graphics from your toolkit. This takes about a minute and 2 GB.
+Silvex 会解压自带的引擎，并从你的工具包添加 Apple 图形组件。大约需要一分钟和 2 GB 空间。
+Silvex распакует свой движок и добавит графику Apple из вашего пакета. Около минуты и 2 ГБ.
+يفك Silvex المحرّك المرفق ويضيف رسومات Apple من حزمتك. يستغرق نحو دقيقة و2 GB.
+Silvex extrait le moteur fourni et ajoute les graphismes d’Apple depuis votre toolkit. Environ une minute et 2 Go.
+Silvex अपने साथ आया इंजन खोलता है और आपके टूलकिट से Apple ग्राफ़िक्स जोड़ता है। लगभग एक मिनट और 2 GB लगेंगे।
+
+{1}\n\nAfter setup, Wine will run the following file and can access your files. Continue only if you own and trust this game.\n\n{a}
+{1}\n\n安装完成后，Wine 将运行以下文件，并可访问你的文件。仅当你拥有并信任此游戏时才继续。\n\n{a}
+{1}\n\nПосле установки Wine запустит этот файл и получит доступ к вашим файлам. Продолжайте, только если игра ваша и вы ей доверяете.\n\n{a}
+{1}\n\nبعد الإعداد سيشغّل Wine الملف التالي ويمكنه الوصول إلى ملفاتك. تابع فقط إذا كنت تملك هذه اللعبة وتثق بها.\n\n{a}
+{1}\n\nEnsuite, Wine lancera ce fichier et pourra accéder à vos fichiers. Continuez seulement si ce jeu est à vous et que vous lui faites confiance.\n\n{a}
+{1}\n\nसेटअप के बाद Wine यह फ़ाइल चलाएगा और आपकी फ़ाइलें देख सकेगा। तभी आगे बढ़ें जब गेम आपका हो और भरोसेमंद हो।\n\n{a}
+
+WinMac setup needs {1} GB available. Your home drive has {2}.
+安装 WinMac 需要 {1} GB 可用空间。你的磁盘有 {2}。
+Для установки WinMac нужно {1} ГБ. На вашем диске: {2}.
+يحتاج إعداد WinMac إلى {1} GB. في قرصك {2}.
+L’installation de WinMac demande {1} Go. Votre disque a {2}.
+WinMac सेटअप को {1} GB जगह चाहिए। आपकी डिस्क पर {2}।
+
+WinMac setup did not finish. Retry from Setup.
+WinMac 安装未完成。请在“设置”中重试。
+Установка WinMac не завершилась. Повторите в настройках.
+لم يكتمل إعداد WinMac. أعد المحاولة من الإعدادات.
+L’installation de WinMac n’est pas terminée. Réessayez depuis Réglages.
+WinMac सेटअप पूरा नहीं हुआ। सेटिंग्स से फिर कोशिश करें।
+
+Finish the current session before quitting Silvex. You can minimize the window.
+退出 Silvex 前请先结束当前游戏。你可以最小化窗口。
+Завершите текущий сеанс, прежде чем закрыть Silvex. Окно можно свернуть.
+أنهِ الجلسة الحالية قبل إنهاء Silvex. يمكنك تصغير النافذة.
+Terminez la session en cours avant de quitter Silvex. Vous pouvez réduire la fenêtre.
+Silvex बंद करने से पहले मौजूदा सेशन ख़त्म करें। आप विंडो छोटी कर सकते हैं।
+
+The game stopped unexpectedly. If this keeps happening, choose Automatic in Graphics, then change one setting at a time.
+游戏意外停止。如果反复出现，请在“画面”中选择“自动”，然后逐项更改设置。
+Игра неожиданно остановилась. Если это повторяется, выберите «Авто» в графике и меняйте настройки по одной.
+توقفت اللعبة فجأة. إذا تكرر ذلك، اختر «تلقائي» في الرسومات ثم غيّر إعدادًا واحدًا كل مرة.
+Le jeu s’est arrêté. Si cela se répète, choisissez Automatique dans Graphismes, puis changez un réglage à la fois.
+गेम अचानक बंद हो गया। बार-बार हो तो ग्राफ़िक्स में ऑटोमैटिक चुनें, फिर एक-एक सेटिंग बदलें।
+
+WinMac exited with code {1}. Check your installation.
+WinMac 已退出，代码 {1}。请检查安装。
+WinMac завершился с кодом {1}. Проверьте установку.
+توقف WinMac بالرمز {1}. افحص التثبيت.
+WinMac s’est arrêté avec le code {1}. Vérifiez l’installation.
+WinMac कोड {1} के साथ बंद हुआ। इंस्टॉलेशन जाँचें।
+
+There is more than one game here. Open the folder of the one you want and select its main .exe.
+这里有多个游戏。请打开你想要的游戏文件夹并选择主 .exe。
+Здесь несколько игр. Откройте папку нужной и выберите её главный .exe.
+يوجد أكثر من لعبة هنا. افتح مجلد اللعبة التي تريدها واختر ملف .exe الرئيسي.
+Il y a plusieurs jeux ici. Ouvrez le dossier voulu et choisissez son .exe principal.
+यहाँ एक से ज़्यादा गेम हैं। जो चाहिए उसका फ़ोल्डर खोलें और मुख्य .exe चुनें।
+
+The game was not found in this folder. Choose the extracted folder that has the main .exe and the .rpf files.
+在此文件夹中未找到游戏。请选择包含主 .exe 和 .rpf 文件的解压文件夹。
+В этой папке нет игры. Выберите распакованную папку с главным .exe и файлами .rpf.
+لم يُعثر على اللعبة في هذا المجلد. اختر المجلد المستخرج الذي يحوي ملف .exe الرئيسي وملفات .rpf.
+Aucun jeu dans ce dossier. Choisissez le dossier extrait qui contient le .exe principal et les fichiers .rpf.
+इस फ़ोल्डर में गेम नहीं मिला। वह फ़ोल्डर चुनें जिसमें मुख्य .exe और .rpf फ़ाइलें हों।
+
+This folder contains several programs. Open it and select the main game .exe.
+此文件夹包含多个程序。请打开它并选择游戏主 .exe。
+В этой папке несколько программ. Откройте её и выберите главный .exe игры.
+يحوي هذا المجلد عدة برامج. افتحه واختر ملف .exe الرئيسي للعبة.
+Ce dossier contient plusieurs programmes. Ouvrez-le et choisissez le .exe principal du jeu.
+इस फ़ोल्डर में कई प्रोग्राम हैं। इसे खोलकर गेम का मुख्य .exe चुनें।
+
+Choose a local .exe outside Silvex from a game you own.
+请选择 Silvex 之外、你拥有的游戏的本地 .exe。
+Выберите .exe своей игры на этом Mac, вне папки Silvex.
+اختر ملف .exe محليًا خارج Silvex من لعبة تملكها.
+Choisissez un .exe local, hors de Silvex, d’un jeu que vous possédez.
+Silvex के बाहर अपने गेम की .exe चुनें।
+
+Choose the original 64-bit x86 game executable. This file has an unsupported or incomplete header.
+请选择原始的 64 位 x86 游戏程序。此文件的文件头不受支持或不完整。
+Выберите исходный 64-битный x86-файл игры. Заголовок этого файла не поддерживается или неполон.
+اختر ملف اللعبة الأصلي 64-bit x86. ترويسة هذا الملف غير مدعومة أو غير مكتملة.
+Choisissez l’exécutable x86 64 bits d’origine. L’en-tête de ce fichier n’est pas pris en charge ou est incomplet.
+गेम की असली 64-bit x86 फ़ाइल चुनें। इस फ़ाइल का हेडर सही नहीं या अधूरा है।
+
+The startup file appdata0.rpf must be beside the game executable. Select the complete extracted game folder.
+启动文件 appdata0.rpf 必须与游戏程序在同一文件夹。请选择完整解压的游戏文件夹。
+Файл appdata0.rpf должен лежать рядом с программой игры. Выберите полностью распакованную папку.
+يجب أن يكون ملف appdata0.rpf بجانب ملف اللعبة. اختر مجلد اللعبة المستخرج كاملًا.
+Le fichier appdata0.rpf doit être à côté du programme du jeu. Choisissez le dossier complet extrait.
+appdata0.rpf फ़ाइल गेम की .exe के साथ होनी चाहिए। पूरा निकाला हुआ गेम फ़ोल्डर चुनें।
+
+Nothing to back up yet. The game makes its first save as you play.
+还没有可备份的内容。游戏会在你游玩时创建第一个存档。
+Копировать пока нечего. Игра создаст первое сохранение, когда вы начнёте играть.
+لا يوجد ما يُنسخ بعد. تنشئ اللعبة أول ملف حفظ أثناء لعبك.
+Rien à copier pour l’instant. Le jeu crée sa première sauvegarde pendant que vous jouez.
+अभी बैकअप के लिए कुछ नहीं। खेलते समय गेम पहला सेव बनाता है।
+
+The game is starting, but your saves were not backed up first. {1}
+游戏正在启动，但未能先备份存档。{1}
+Игра запускается, но копия сохранений не сделана. {1}
+اللعبة تبدأ الآن، لكن لم تُنسخ ملفات الحفظ أولًا. {1}
+Le jeu démarre, mais vos sauvegardes n’ont pas été copiées. {1}
+गेम शुरू हो रहा है, पर सेव का बैकअप नहीं हो पाया। {1}
+
+Choose the Game Porting Toolkit disk image from Apple, then try again.
+请选择 Apple 的 Game Porting Toolkit 磁盘映像，然后重试。
+Выберите образ Game Porting Toolkit от Apple и повторите.
+اختر صورة قرص Game Porting Toolkit من Apple ثم حاول مجددًا.
+Choisissez l’image disque du Game Porting Toolkit d’Apple, puis réessayez.
+Apple का Game Porting Toolkit .dmg चुनें, फिर कोशिश करें।
+
+{a} is not the Game Porting Toolkit. Choose the .dmg named Game_Porting_Toolkit.
+{a} 不是 Game Porting Toolkit。请选择名为 Game_Porting_Toolkit 的 .dmg。
+{a} — это не Game Porting Toolkit. Выберите .dmg с именем Game_Porting_Toolkit.
+{a} ليس Game Porting Toolkit. اختر ملف .dmg المسمى Game_Porting_Toolkit.
+{a} n’est pas le Game Porting Toolkit. Choisissez le .dmg nommé Game_Porting_Toolkit.
+{a} Game Porting Toolkit नहीं है। Game_Porting_Toolkit नाम की .dmg चुनें।
+
+Free at least 2 GB on your startup disk, then try again.
+请在启动磁盘上至少腾出 2 GB 空间，然后重试。
+Освободите на диске хотя бы 2 ГБ и повторите.
+وفّر 2 GB على الأقل في قرص بدء التشغيل ثم حاول مجددًا.
+Libérez au moins 2 Go sur le disque de démarrage, puis réessayez.
+स्टार्टअप डिस्क पर कम से कम 2 GB खाली करें, फिर कोशिश करें।
+
+The engine inside Silvex is damaged. Download Silvex again.
+Silvex 中的引擎已损坏。请重新下载 Silvex。
+Движок внутри Silvex повреждён. Скачайте Silvex заново.
+المحرّك داخل Silvex تالف. نزّل Silvex مرة أخرى.
+Le moteur de Silvex est endommagé. Téléchargez Silvex à nouveau.
+Silvex के अंदर का इंजन ख़राब है। Silvex दोबारा डाउनलोड करें।
+
+Wine did not start. Try again, or see the setup guide.
+Wine 未能启动。请重试或查看安装指南。
+Wine не запустился. Повторите или откройте инструкцию.
+لم يبدأ Wine. حاول مجددًا أو راجع دليل الإعداد.
+Wine n’a pas démarré. Réessayez ou consultez le guide.
+Wine शुरू नहीं हुआ। फिर कोशिश करें या सेटअप गाइड देखें।
+
+The engine is incomplete. Choose Repair in Setup.
+引擎不完整。请在“设置”中选择“修复”。
+Движок неполон. Нажмите «Исправить» в настройках.
+المحرّك غير مكتمل. اختر «إصلاح» في الإعدادات.
+Le moteur est incomplet. Choisissez Réparer dans Réglages.
+इंजन अधूरा है। सेटिंग्स में "ठीक करें" चुनें।
+
+The engine is out of date. Choose Repair in Setup.
+引擎版本过旧。请在“设置”中选择“修复”。
+Движок устарел. Нажмите «Исправить» в настройках.
+المحرّك قديم. اختر «إصلاح» في الإعدادات.
+Le moteur n’est plus à jour. Choisissez Réparer dans Réglages.
+इंजन पुराना है। सेटिंग्स में "ठीक करें" चुनें।
+
+Could not prepare your saves. Nothing was changed. Free some disk space, then try again.
+无法准备你的存档。没有任何更改。请腾出一些磁盘空间后重试。
+Не удалось подготовить сохранения. Ничего не изменено. Освободите место и повторите.
+تعذّر تجهيز ملفات الحفظ. لم يتغير شيء. وفّر بعض المساحة ثم حاول مجددًا.
+Impossible de préparer vos sauvegardes. Rien n’a changé. Libérez de l’espace, puis réessayez.
+आपके सेव तैयार नहीं हो सके। कुछ नहीं बदला। थोड़ी जगह खाली करके फिर कोशिश करें।
+
+Move Silvex to Applications first
+请先将 Silvex 移到“应用程序”
+Сначала переместите Silvex в «Программы»
+انقل Silvex إلى التطبيقات أولًا
+Placez d’abord Silvex dans Applications
+पहले Silvex को Applications में ले जाएँ
+
+In Finder, drag Silvex onto the Applications folder. Then open it from Applications.\n\nYour games, saves and settings stay where they are.
+在访达中将 Silvex 拖到“应用程序”文件夹，然后从那里打开。\n\n你的游戏、存档和设置保持不变。
+В Finder перетащите Silvex в папку «Программы» и откройте его оттуда.\n\nИгры, сохранения и настройки останутся на месте.
+في Finder اسحب Silvex إلى مجلد التطبيقات ثم افتحه من هناك.\n\nتبقى ألعابك وملفات الحفظ والإعدادات في مكانها.
+Dans le Finder, faites glisser Silvex dans le dossier Applications, puis ouvrez-le depuis ce dossier.\n\nVos jeux, sauvegardes et réglages restent en place.
+Finder में Silvex को Applications फ़ोल्डर पर खींचें, फिर वहीं से खोलें।\n\nआपके गेम, सेव और सेटिंग्स अपनी जगह रहेंगे।
+
+Open Applications
+打开“应用程序”
+Открыть «Программы»
+فتح التطبيقات
+Ouvrir Applications
+Applications खोलें
+
+Quit
+退出
+Выйти
+إنهاء
+Quitter
+बंद करें
+
+OK
+好
+OK
+حسنًا
+OK
+ठीक है
+
+About Silvex
+关于 Silvex
+О Silvex
+حول Silvex
+À propos de Silvex
+Silvex के बारे में
+
+See Releases…
+查看版本…
+Все версии…
+عرض الإصدارات…
+Voir les versions…
+वर्शन देखें…
+
+Get Help on Telegram…
+在 Telegram 上获取帮助…
+Помощь в Telegram…
+مساعدة على تيليجرام…
+Aide sur Telegram…
+Telegram पर मदद लें…
+
+Buy Me a Coffee…
+请我喝杯咖啡…
+Угостить кофе…
+ادعمني بقهوة…
+Offrir un café…
+कॉफ़ी पिलाएँ…
+
+Hide Silvex
+隐藏 Silvex
+Скрыть Silvex
+إخفاء Silvex
+Masquer Silvex
+Silvex छिपाएँ
+
+Quit Silvex
+退出 Silvex
+Завершить Silvex
+إنهاء Silvex
+Quitter Silvex
+Silvex बंद करें
+
+Edit
+编辑
+Правка
+تحرير
+Édition
+संपादन
+
+Cut
+剪切
+Вырезать
+قص
+Couper
+कट
+
+Copy
+拷贝
+Копировать
+نسخ
+Copier
+कॉपी
+
+Paste
+粘贴
+Вставить
+لصق
+Coller
+पेस्ट
+
+Select All
+全选
+Выбрать всё
+تحديد الكل
+Tout sélectionner
+सभी चुनें
+
+Window
+窗口
+Окно
+النافذة
+Fenêtre
+विंडो
+
+Minimize
+最小化
+Свернуть
+تصغير
+Réduire
+छोटा करें
+
+Zoom
+缩放
+Изменить масштаб
+تكبير/تصغير
+Réduire/agrandir
+ज़ूम
+
+Enter Full Screen
+进入全屏幕
+На полный экран
+الدخول إلى ملء الشاشة
+Activer le mode plein écran
+फ़ुल स्क्रीन करें
+
+Close
+关闭
+Закрыть
+إغلاق
+Fermer
+बंद करें
+
+High thermal pressure. Let the Mac cool before comparing runs.
+Mac 过热。请先让它冷却再比较测试。
+Mac сильно нагрелся. Дайте ему остыть перед сравнением.
+حرارة عالية. دع الـ Mac يبرد قبل مقارنة النتائج.
+Le Mac est très chaud. Laissez-le refroidir avant de comparer.
+Mac बहुत गर्म है। तुलना से पहले ठंडा होने दें।
+
+Memory pressure detected. Close unused apps before retesting.
+内存紧张。请关闭不用的应用再重新测试。
+Не хватает памяти. Закройте лишние программы и повторите тест.
+الذاكرة تحت ضغط. أغلق التطبيقات غير المستخدمة قبل إعادة الاختبار.
+La mémoire est saturée. Fermez les apps inutiles avant de recommencer.
+मेमोरी पर दबाव है। दोबारा टेस्ट से पहले बेकार ऐप्स बंद करें।
+
+Try experimental 40 FPS pacing to test the 35 FPS target.
+试试实验性的 40 FPS 设置，以测试 35 FPS 目标。
+Попробуйте экспериментальные 40 FPS, чтобы проверить цель 35 FPS.
+جرّب إعداد 40 FPS التجريبي لاختبار هدف 35 FPS.
+Essayez le réglage expérimental à 40 FPS pour viser 35 FPS.
+35 FPS के लक्ष्य के लिए प्रयोगात्मक 40 FPS आज़माएँ।
+
+Repeat with frame generation off to verify the rendered target.
+关闭帧生成后重测，以确认渲染目标。
+Повторите без генерации кадров, чтобы проверить отрисовку.
+أعد الاختبار دون توليد الإطارات للتحقق من الهدف المرسوم.
+Recommencez sans génération d’images pour vérifier le rendu réel.
+असली रेंडर जाँचने के लिए फ़्रेम जनरेशन बंद करके दोहराएँ।
+
+Shader activity affected {1} s. Repeat the same route.
+着色器编译影响了 {1} 秒。请重复同一路线。
+Сборка шейдеров повлияла на {1} с. Повторите тот же маршрут.
+أثّرت المظلّلات على {1} ث. كرّر المسار نفسه.
+Les shaders ont gêné {1} s. Refaites le même trajet.
+शेडर से {1} सेकंड पर असर पड़ा। वही रास्ता दोहराएँ।
+
+Long frame gaps detected. Repeat the route after the cache warms.
+检测到长时间卡顿。缓存就绪后请重复路线。
+Были долгие паузы. Повторите маршрут, когда кэш заполнится.
+رُصدت توقفات طويلة. كرّر المسار بعد امتلاء الذاكرة المخبأة.
+De longues pauses détectées. Refaites le trajet une fois le cache prêt.
+लंबे अटकाव मिले। कैश तैयार होने पर रास्ता दोहराएँ।
+
+35+ rendered FPS on this run. Repeat the test in a busier scene.
+本次渲染达到 35+ FPS。请在更繁忙的场景重测。
+35+ FPS в этом тесте. Повторите в более людном месте.
+أكثر من 35 FPS في هذا الاختبار. أعده في مشهد أكثر ازدحامًا.
+Plus de 35 FPS rendus. Recommencez dans une scène plus chargée.
+इस बार 35+ FPS मिले। ज़्यादा भीड़ वाले सीन में दोहराएँ।
+
+Below target. The default engine can limit rendering to 30 FPS.
+低于目标。默认引擎可能将渲染限制为 30 FPS。
+Ниже цели. Движок может ограничивать отрисовку до 30 FPS.
+أقل من الهدف. قد يحدّ المحرّك الرسم عند 30 FPS.
+Sous l’objectif. Le moteur peut limiter le rendu à 30 FPS.
+लक्ष्य से कम। इंजन रेंडर को 30 FPS तक सीमित कर सकता है।
+
+High system GPU load. Try a lower render scale and retest.
+GPU 负载很高。请降低渲染比例后重测。
+GPU сильно загружен. Уменьшите масштаб отрисовки и повторите.
+حمل GPU مرتفع. جرّب مقياس رسم أقل وأعد الاختبار.
+GPU très chargé. Baissez l’échelle de rendu et recommencez.
+GPU पर बहुत लोड है। रेंडर स्केल घटाकर फिर टेस्ट करें।
+
+Below 35 rendered FPS. Compare the same route after tuning.
+渲染低于 35 FPS。调整后请在同一路线比较。
+Меньше 35 FPS. Измените настройки и сравните тот же маршрут.
+أقل من 35 FPS. قارن المسار نفسه بعد الضبط.
+Moins de 35 FPS rendus. Comparez le même trajet après réglage.
+35 से कम FPS। सेटिंग बदलकर वही रास्ता फिर जाँचें।
+
+There are no compiled shaders to back up yet.
+还没有可备份的着色器。
+Готовых шейдеров для копии пока нет.
+لا توجد مظلّلات مكتملة لنسخها بعد.
+Aucun shader compilé à sauvegarder pour l’instant.
+बैकअप के लिए अभी कोई शेडर नहीं है।
+
+Choose a regular save folder and a separate backup destination.
+请选择普通的存档文件夹和另一个备份位置。
+Выберите обычную папку сохранений и отдельное место для копии.
+اختر مجلد حفظ عاديًا ومكانًا منفصلًا للنسخ.
+Choisissez un dossier de sauvegardes normal et un autre emplacement pour la copie.
+सामान्य सेव फ़ोल्डर और बैकअप की अलग जगह चुनें।
+
+10 automatic backups saved. Move older copies from Backups or switch off automatic backup in Setup.
+已保存 10 份自动备份。请移走旧副本，或在“设置”中关闭自动备份。
+Уже есть 10 автоматических копий. Перенесите старые или отключите копирование в настройках.
+حُفظت 10 نسخ تلقائية. انقل النسخ القديمة أو أوقف النسخ التلقائي في الإعدادات.
+10 copies automatiques enregistrées. Déplacez les anciennes ou désactivez la copie automatique dans Réglages.
+10 ऑटोमैटिक बैकअप हो चुके हैं। पुराने हटाएँ या सेटिंग्स में ऑटो बैकअप बंद करें।
+
+Select the WinMac-16GB folder containing .winmac-root.
+请选择包含 .winmac-root 的 WinMac-16GB 文件夹。
+Выберите папку WinMac-16GB, в которой есть .winmac-root.
+اختر مجلد WinMac-16GB الذي يحوي .winmac-root.
+Choisissez le dossier WinMac-16GB qui contient .winmac-root.
+.winmac-root वाला WinMac-16GB फ़ोल्डर चुनें।
+
+Temporal
+时间
+Временной
+زمني
+Temporel
+टेम्पोरल
+
+FG on
+帧生成开
+ГК вкл.
+توليد: نعم
+FG oui
+FG चालू
+
+FG off
+帧生成关
+ГК выкл.
+توليد: لا
+FG non
+FG बंद
+
+Look up
+向上看
+Взгляд вверх
+انظر لأعلى
+Regarder en haut
+ऊपर देखें
+
+Look down
+向下看
+Взгляд вниз
+انظر لأسفل
+Regarder en bas
+नीचे देखें
+
+Look left
+向左看
+Взгляд влево
+انظر لليسار
+Regarder à gauche
+बाएँ देखें
+
+Look right
+向右看
+Взгляд вправо
+انظر لليمين
+Regarder à droite
+दाएँ देखें
+
+Just now
+刚刚
+Только что
+الآن
+À l’instant
+अभी
+
+No recent output. Some steps take several minutes. Check for a prompt or a lost connection.
+最近没有输出。有些步骤需要几分钟。请检查是否有提示或网络断开。
+Давно нет вывода. Некоторые шаги занимают несколько минут. Проверьте запросы и соединение.
+لا يوجد نشاط حديث. تستغرق بعض الخطوات عدة دقائق. تحقق من وجود طلب أو انقطاع الاتصال.
+Pas d’activité récente. Certaines étapes durent plusieurs minutes. Vérifiez s’il y a une demande ou une coupure.
+कुछ देर से हलचल नहीं। कुछ कदम कई मिनट लेते हैं। कोई सवाल या टूटा कनेक्शन देखें।
+
+Remap Buttons and Keys…
+重新映射按键…
+Переназначить кнопки и клавиши…
+إعادة تعيين الأزرار والمفاتيح…
+Réattribuer boutons et touches…
+बटन और की बदलें…
+
+The linked game manages its own input.
+链接的游戏自行管理输入。
+Связанная игра сама управляет вводом.
+تدير اللعبة المرتبطة إدخالها بنفسها.
+Le jeu lié gère ses propres commandes.
+लिंक किया गेम अपना इनपुट खुद सँभालता है।
+
+Add a game and update the engine in Setup to remap buttons.
+请在“设置”中添加游戏并更新引擎，然后才能重新映射按键。
+Чтобы менять кнопки, добавьте игру и обновите движок в настройках.
+أضف لعبة وحدّث المحرّك في الإعدادات لتغيير الأزرار.
+Ajoutez un jeu et mettez à jour le moteur dans Réglages pour changer les boutons.
+बटन बदलने के लिए सेटिंग्स में गेम जोड़ें और इंजन अपडेट करें।

@@ -30,12 +30,12 @@ struct PerformanceView: View {
     }
     var body:some View {
         PageView(title:"Benchmark",detail:"Counts the frames your Mac really renders. Results vary by scene and heat.") {
-            Button("Back to Graphics") { store.performanceOpen = false }.glassButton()
+            Button(tr("Back to Graphics")) { store.performanceOpen = false }.glassButton()
             if store.tracking {
-                Button(store.measuring ? "Cancel Test" : "Start Test") { if store.measuring { store.cancelMeasurement() } else { store.startMeasurement() } }
+                Button(tr(store.measuring ? "Cancel Test" : "Start Test")) { if store.measuring { store.cancelMeasurement() } else { store.startMeasurement() } }
                     .glassButton().disabled(!store.measuring && (store.sample?.time == nil || store.missing))
             } else {
-                Button(store.timingRequired ? "Update and Play" : "Play") { store.launch() }.glassButton(blue:true).disabled(store.game == nil || store.locked)
+                Button(tr(store.timingRequired ? "Update and Play" : "Play")) { store.launch() }.glassButton(blue:true).disabled(store.game == nil || store.locked)
             }
         } content: {
             if rendered != nil || shown != nil { HStack {
@@ -50,19 +50,19 @@ struct PerformanceView: View {
             }.padding(.top,12)
             Heading("Suggestions","lightbulb.fill")
             Row(title:"Native 40",detail:"Frame generation off and lighter traffic, for the lowest input delay") {
-                if store.game?.beforeOptimization != nil { Button("Undo") { store.undoPerformance() }.glassButton().disabled(store.locked) }
-                Button(current == store.speedProfile ? "In Use" : "Use") { store.applyPerformance(store.speedProfile) }.glassButton()
+                if store.game?.beforeOptimization != nil { Button(tr("Undo")) { store.undoPerformance() }.glassButton().disabled(store.locked) }
+                Button(tr(current == store.speedProfile ? "In Use" : "Use")) { store.applyPerformance(store.speedProfile) }.glassButton()
                     .disabled(store.locked || !store.canTune || current == store.speedProfile)
             }
             if let next = store.suggestion {
-                Row(title:"Try next: \(next.base.name)",detail:next.shortLabel) { Button("Use") { store.applyPerformance(next) }.glassButton().disabled(store.locked) }
+                Row(title:"Try next: \(next.base.name)",detail:next.shortLabel) { Button(tr("Use")) { store.applyPerformance(next) }.glassButton().disabled(store.locked) }
             }
             Heading("Recent tests","chart.bar.fill")
             if store.runs.isEmpty { Note("Nothing yet. Compare three runs on the same route.") }
             ForEach(store.runs.prefix(6)) { run in
                 Row(title:run.profile.shortLabel,detail:outcome(run) + (run.gpu.map { ", GPU \($0)%" } ?? "")) {
-                    Text("\(number(run.fps)) FPS").font(.system(size:15,weight:.semibold)).monospacedDigit()
-                    Text("1% low \(number(run.low))").font(.system(size:12)).monospacedDigit().foregroundStyle(Color.soft).frame(width:90,alignment:.trailing)
+                    Text(tr:"\(number(run.fps)) FPS").font(.system(size:15,weight:.semibold)).monospacedDigit()
+                    Text(tr:"1% low \(number(run.low))").font(.system(size:12)).monospacedDigit().foregroundStyle(Color.soft).frame(width:90,alignment:.trailing)
                 }
             }
         }

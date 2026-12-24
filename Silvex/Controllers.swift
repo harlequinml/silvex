@@ -39,24 +39,24 @@ struct ControllerPanel: View {
             HStack(spacing:18) {
                 Image(systemName:"gamecontroller.fill").font(.system(size:44)).foregroundStyle(monitor.connected.isEmpty ? AnyShapeStyle(Color.soft) : AnyShapeStyle(Color.signal))
                 VStack(alignment:.leading,spacing:4) {
-                    Text(monitor.connected.isEmpty ? "Connect a controller" : monitor.connected.joined(separator:", ")).font(.system(size:20,weight:.semibold)).lineLimit(1)
-                    Text(monitor.connected.isEmpty ? "Pair DualSense, DualShock or Xbox over Bluetooth, or plug it in."
+                    Text(tr:monitor.connected.isEmpty ? "Connect a controller" : monitor.connected.joined(separator:", ")).font(.system(size:20,weight:.semibold)).lineLimit(1)
+                    Text(tr:monitor.connected.isEmpty ? "Pair DualSense, DualShock or Xbox over Bluetooth, or plug it in."
                          : monitor.active.isEmpty ? "Press a button to test it." : monitor.active).font(.system(size:13)).foregroundStyle(Color.soft).lineLimit(1)
                 }
                 Spacer()
-                Button("Open Bluetooth") {
+                Button(tr("Open Bluetooth")) {
                     if let url = URL(string:"x-apple.systempreferences:com.apple.BluetoothSettings") { NSWorkspace.shared.open(url) }
                 }.glassButton()
             }.padding(.top,22)
             Group {
                 Heading("Input","gamecontroller.fill")
-                Row(title:"Use controllers") { Toggle("Use controllers",isOn:$store.library.input.enabled).toggleStyle(.switch) }
-                if !store.modernEngine { Row(title:"Combine with the keyboard",detail:"Try this if the game ignores a connected controller") { Toggle("Combine",isOn:$store.library.input.unified).toggleStyle(.switch) } }
-                Row(title:"Rumble",detail:"Where the controller supports it") { Toggle("Rumble",isOn:$store.library.input.rumble).toggleStyle(.switch) }.disabled(!store.library.input.enabled)
+                Row(title:"Use controllers") { Toggle(tr("Use controllers"),isOn:$store.library.input.enabled).toggleStyle(.switch) }
+                if !store.modernEngine { Row(title:"Combine with the keyboard",detail:"Try this if the game ignores a connected controller") { Toggle(tr("Combine"),isOn:$store.library.input.unified).toggleStyle(.switch) } }
+                Row(title:"Rumble",detail:"Where the controller supports it") { Toggle(tr("Rumble"),isOn:$store.library.input.rumble).toggleStyle(.switch) }.disabled(!store.library.input.enabled)
                 Heading("Sticks","l.joystick.fill")
                 Adjustment(name:"Dead zone",value:$store.library.input.zone,range:0...40,step:1)
                 if !store.modernEngine { Adjustment(name:"Right stick speed",value:$store.library.input.gain,range:50...200,step:5).disabled(!store.enhanced) }
-                Button(store.modernEngine ? "Remap Buttons…" : "Remap Buttons and Keys…") { showingMap = true }.glassButton().disabled(!store.enhanced).padding(.top,12)
+                Button(tr(store.modernEngine ? "Remap Buttons…" : "Remap Buttons and Keys…")) { showingMap = true }.glassButton().disabled(!store.enhanced).padding(.top,12)
             }.disabled(store.locked || !store.canTune)
             Note(store.modernEngine ? "Changes apply the next time you play. Stick speed and curves are in the game: press Fn F10." : store.enhanced ? "Changes apply the next time you play." : store.game?.linked == true ? "The linked game manages its own input."
                  : "Add a game and update the engine in Setup to remap buttons.")
@@ -77,21 +77,21 @@ struct RemapPanel:View {
         let route = pad ? $store.library.input.buttons : $store.library.input.keys
         VStack(alignment:.leading,spacing:18) {
             HStack {
-                Text("Button mapping").font(.title2.bold())
+                Text(tr:"Button mapping").font(.title2.bold())
                 Spacer()
                 if !store.modernEngine {
                     Picker("Device",selection:$pad) {
-                        Text("Gamepad").tag(true)
-                        Text("Keyboard").tag(false)
+                        Text(tr:"Gamepad").tag(true)
+                        Text(tr:"Keyboard").tag(false)
                     }.pickerStyle(.segmented).labelsHidden().frame(width:215)
                 }
             }
-            Text("Pick a physical button for each action. Occupied buttons swap places. Changes apply next launch.")
+            Text(tr:"Pick a physical button for each action. Occupied buttons swap places. Changes apply next launch.")
                 .foregroundStyle(Color.soft)
             LazyVGrid(columns:[GridItem(.flexible(),spacing:30),GridItem(.flexible())],spacing:8) {
                 ForEach(actions.indices,id:\.self) { index in
                     HStack {
-                        Text(actions[index])
+                        Text(tr:actions[index])
                         Spacer()
                         Picker(actions[index],selection:Binding(get:{
                             Array(InputSettings.validated(route.wrappedValue,alphabet))[index]
@@ -99,16 +99,16 @@ struct RemapPanel:View {
                             route.wrappedValue = InputSettings.swapping(route.wrappedValue,in:alphabet,index:index,key:value)
                         })) {
                             ForEach(Array(alphabet),id:\.self) { item in
-                                Text(pad && item == "L" ? "LB" : pad && item == "R" ? "RB" : String(item)).tag(item)
+                                Text(tr:pad && item == "L" ? "LB" : pad && item == "R" ? "RB" : String(item)).tag(item)
                             }
                         }.labelsHidden().frame(width:75)
                     }
                 }
             }.id(pad)
             HStack {
-                Button("Restore defaults") { route.wrappedValue = alphabet }
+                Button(tr("Restore defaults")) { route.wrappedValue = alphabet }
                 Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button(tr("Done")) { dismiss() }.keyboardShortcut(.defaultAction)
             }
         }.padding(24).frame(width:580).preferredColorScheme(.dark)
     }

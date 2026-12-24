@@ -6,12 +6,12 @@ struct ControlsPage: View {
     @LocalState private var controller = true
     private func keys(_ title:String,_ items:[(String,String)]) -> some View {
         VStack(alignment:.leading,spacing:8) {
-            Text(title).font(.system(size:17,weight:.semibold)).padding(.bottom,3)
+            Text(tr:title).font(.system(size:17,weight:.semibold)).padding(.bottom,3)
             ForEach(items.indices,id:\.self) { i in
                 HStack {
-                    Text(items[i].0).foregroundStyle(Color.soft).lineLimit(1)
+                    Text(tr:items[i].0).foregroundStyle(Color.soft).lineLimit(1)
                     Spacer(minLength:6)
-                    if items[i].1.contains("click") || items[i].1 == "Mouse" || items[i].1.contains("on,") || items[i].1 == "Arrow keys" { Text(items[i].1).fontWeight(.medium) } else { Keycaps(items[i].1) }
+                    if items[i].1.contains("click") || items[i].1 == "Mouse" || items[i].1.contains("on,") || items[i].1 == "Arrow keys" { Text(tr:items[i].1).fontWeight(.medium) } else { Keycaps(items[i].1) }
                 }.font(.system(size:13))
             }
         }.frame(maxWidth:.infinity)
@@ -36,13 +36,13 @@ struct ControlsPage: View {
                 }
                 Heading("Mouse and steering","computermouse.fill")
                 Group {
-                    Row(title:"Mouse input") { Toggle("Mouse input",isOn:$store.library.options.mouse).toggleStyle(.switch) }
+                    Row(title:"Mouse input") { Toggle(tr("Mouse input"),isOn:$store.library.options.mouse).toggleStyle(.switch) }
                     Row(title:"Mouse sensitivity") {
                         Slider(value:$store.library.options.sensitivity,in:0.25...3).frame(width:240)
-                        Text(String(format:"%.2f×",store.library.options.sensitivity)).font(.system(size:13)).monospacedDigit().foregroundStyle(Color.soft).frame(width:44,alignment:.trailing)
+                        Text(tr:String(format:"%.2f×",store.library.options.sensitivity)).font(.system(size:13)).monospacedDigit().foregroundStyle(Color.soft).frame(width:44,alignment:.trailing)
                     }.disabled(!store.library.options.mouse)
-                    Row(title:"Smooth steering") { Toggle("Smooth steering",isOn:$store.library.options.smoothing).toggleStyle(.switch) }
-                    Button("Reset Mouse and Steering") {
+                    Row(title:"Smooth steering") { Toggle(tr("Smooth steering"),isOn:$store.library.options.smoothing).toggleStyle(.switch) }
+                    Button(tr("Reset Mouse and Steering")) {
                         store.library.options.sensitivity = 1; store.library.options.smoothing = true; store.library.options.mouse = true
                     }.glassButton().padding(.top,12)
                 }.disabled(store.locked)

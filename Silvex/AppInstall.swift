@@ -15,12 +15,13 @@ enum AppInstall {
     }
 
     @MainActor static func explain() {
+        Language.current = Language.saved
         NSApp.activate(ignoringOtherApps:true)
         let alert = NSAlert()
-        alert.messageText = "Move Silvex to Applications first"
-        alert.informativeText = "In Finder, drag Silvex onto the Applications folder. Then open it from Applications.\n\nYour games, saves and settings stay where they are."
-        alert.addButton(withTitle:"Open Applications")
-        alert.addButton(withTitle:"Quit").keyEquivalent = "\u{1b}"
+        alert.messageText = tr("Move Silvex to Applications first")
+        alert.informativeText = tr("In Finder, drag Silvex onto the Applications folder. Then open it from Applications.\n\nYour games, saves and settings stay where they are.")
+        alert.addButton(withTitle:tr("Open Applications"))
+        alert.addButton(withTitle:tr("Quit")).keyEquivalent = "\u{1b}"
         if alert.runModal() == .alertFirstButtonReturn {
             NSWorkspace.shared.open(URL(fileURLWithPath:"/Applications"))
         }

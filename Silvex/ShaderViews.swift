@@ -7,20 +7,20 @@ struct ShaderPanel: View {
         let progress = store.shaders
         VStack(alignment:.leading,spacing:13) {
             HStack {
-                Text(store.shaderTitle).font(.headline)
+                Text(tr:store.shaderTitle).font(.headline)
                 Spacer()
-                Button("Skip") { store.waiting = false }.glassButton()
+                Button(tr("Skip")) { store.waiting = false }.glassButton()
             }
             if let value = progress.fraction { ProgressView(value:value) } else { ProgressView().progressViewStyle(.linear) }
             HStack {
                 if let sample = progress.latest {
-                    Text("\(sample.left) left")
+                    Text(tr:"\(sample.left.formatted()) left")
                     Spacer()
-                    Text(progress.remaining)
+                    Text(tr:progress.remaining)
                 } else {
-                    Text(store.launchNote).lineLimit(2).fixedSize(horizontal:false,vertical:true)
+                    Text(tr:store.launchNote).lineLimit(2).fixedSize(horizontal:false,vertical:true)
                     Spacer(minLength:4)
-                    Text(SetupProgress.clock(store.launchSeconds))
+                    Text(tr:SetupProgress.clock(store.launchSeconds))
                 }
             }.font(.system(size:13)).monospacedDigit().foregroundStyle(Color.soft)
         }.padding(20).frame(width:398,height:137).glassPanel(26)
@@ -46,7 +46,7 @@ struct ShaderDashboard: View {
     var body: some View {
         let q = store.shaders
         PageView(title:"Shaders",detail:"New games compile these on first run. Playing gets smoother once they finish.") {
-            if store.waiting { Button("Skip Waiting") { store.waiting = false }.glassButton() }
+            if store.waiting { Button(tr("Skip Waiting")) { store.waiting = false }.glassButton() }
         } content: {
             if store.tracking && q.latest != nil { HStack {
                 Figure(name:store.shaderTitle.lowercased(),value:q.percent)
@@ -63,11 +63,11 @@ struct ShaderDashboard: View {
             Note(info)
             Heading("Options","slider.horizontal.3")
             Row(title:"Wait for shaders",detail:"Shows a small panel until the queue is empty. You can skip it") {
-                Toggle("Wait",isOn:Binding(get:{store.library.waitsForQueue},set:{store.library.waitForShaders=$0})).toggleStyle(.switch).disabled(store.locked)
+                Toggle(tr("Wait"),isOn:Binding(get:{store.library.waitsForQueue},set:{store.library.waitForShaders=$0})).toggleStyle(.switch).disabled(store.locked)
             }
             Row(title:"Saved shaders",detail:cacheNote) {
-                Button("Refresh") { store.scanCache() }.glassButton().disabled(store.scanning || store.library.cacheRoot == nil)
-                Button("Back Up…") { store.backupShaders() }.glassButton().disabled(store.locked || (store.cache?.files ?? 0) == 0)
+                Button(tr("Refresh")) { store.scanCache() }.glassButton().disabled(store.scanning || store.library.cacheRoot == nil)
+                Button(tr("Back Up…")) { store.backupShaders() }.glassButton().disabled(store.locked || (store.cache?.files ?? 0) == 0)
             }
             Note("Close the game before backing up. Keep shader files private.")
         }

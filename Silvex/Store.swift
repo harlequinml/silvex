@@ -70,6 +70,12 @@ enum Session {
         }
     }
     @Published var page = Page.play
+    @Published var language = Language.saved {
+        didSet {
+            Language.current = language
+            if !isPreview { UserDefaults.standard.set(language.rawValue,forKey:Language.key) }
+        }
+    }
     @Published var busy = ""
     @Published var status = ""
     @Published var problem: String?
@@ -247,6 +253,7 @@ enum Session {
         return game?.linked == true ? "Linked launcher" : "Ready to play"
     }
     init(preview: Bool = false) {
+        Language.current = language
         if preview {
             isPreview = true
             library.games = [Game(name:"Your game",path:"Example.exe",preset:7)]
@@ -413,8 +420,8 @@ enum Session {
     }
     func pick(title:String, folder: Bool) -> URL? {
         let panel = NSOpenPanel()
-        panel.title = title
-        panel.message = title
+        panel.title = tr(title)
+        panel.message = tr(title)
         panel.canChooseDirectories = true
         panel.canChooseFiles = !folder
         panel.canCreateDirectories = folder
@@ -469,11 +476,21 @@ enum Session {
     }
     func confirm(_ title:String, _ details:String, button:String) -> Bool {
         let alert = NSAlert()
-        alert.messageText = title
-        alert.informativeText = details
-        alert.addButton(withTitle:button)
-        alert.addButton(withTitle:"Cancel").keyEquivalent = "\u{1b}"
+        alert.messageText = tr(title)
+        alert.informativeText = tr(details)
+        alert.addButton(withTitle:tr(button))
+        alert.addButton(withTitle:tr("Cancel")).keyEquivalent = "\u{1b}"
         return alert.runModal() == .alertFirstButtonReturn
+    }
+    /// Always asks in English, so that nobody ends up in a language they cannot read.
+    func choose(_ next: Language) {
+        guard next != language else { return }
+        let alert = NSAlert()
+        alert.messageText = "Change the language to \(next.englishName)?"
+        alert.informativeText = "Silvex will use \(next == .english ? next.name : "\(next.name) (\(next.englishName))") right away. You can change it back here at any time."
+        alert.addButton(withTitle:"Change Language")
+        alert.addButton(withTitle:"Cancel").keyEquivalent = "\u{1b}"
+        if alert.runModal() == .alertFirstButtonReturn { language = next }
     }
     func setAskBeforePlay(_ ask: Bool) {
         guard !locked, let game, game.linked else { return }
@@ -498,10 +515,10 @@ enum Session {
         field.frame.size = CGSize(width:280,height:24)
         let alert = NSAlert()
         alert.accessoryView = field
-        alert.messageText = "Game title"
+        alert.messageText = tr("Game title")
         alert.window.initialFirstResponder = field
-        alert.addButton(withTitle:"Save")
-        alert.addButton(withTitle:"Cancel").keyEquivalent = "\u{1b}"
+        alert.addButton(withTitle:tr("Save"))
+        alert.addButton(withTitle:tr("Cancel")).keyEquivalent = "\u{1b}"
         if alert.runModal() == .alertFirstButtonReturn {
             let name = String(field.stringValue.trimmingCharacters(in:.whitespacesAndNewlines).prefix(65))
             if !name.isEmpty { library.edit { $0.name = name } }

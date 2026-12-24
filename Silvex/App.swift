@@ -8,6 +8,7 @@ import Combine
     private var waitPanel: NSPanel?
     private var waitSubscription: AnyCancellable?
     private var setupSubscription: AnyCancellable?
+    private var languageSubscription: AnyCancellable?
     private var setupPanel: NSPanel?
     private func showSetupProgress(_ visible: Bool) {
         guard visible else {
@@ -125,6 +126,7 @@ import Combine
         let args = CommandLine.arguments
         if args.count == 3, args[1] == "--preview" {
             store = Store(preview:true)
+            store.language = ProcessInfo.processInfo.environment["SILVEX_LANGUAGE"].flatMap(Language.init) ?? .english
             store.page = Page.allCases.first { $0.rawValue.lowercased() == args[2] } ?? .play
             store.library.graphics = store.profile(.find(7))
             if args[2] == "live" {
@@ -178,28 +180,8 @@ import Combine
         }
         NotificationCenter.default.addObserver(self,selector:#selector(didMinimize(_:)),
                                                 name:NSWindow.didMiniaturizeNotification,object:window)
-        let menu = NSMenu()
-        let appMenu = NSMenu()
-        appMenu.addItem(withTitle:"About Silvex",action:#selector(NSApplication.orderFrontStandardAboutPanel(_:)),keyEquivalent:"")
-        appMenu.addItem(withTitle:"See Releases…",action:#selector(openReleases),keyEquivalent:"").target = self
-        appMenu.addItem(withTitle:"Get Help on Telegram…",action:#selector(openHelp),keyEquivalent:"").target = self
-        appMenu.addItem(withTitle:"Buy Me a Coffee…",action:#selector(openCoffee),keyEquivalent:"").target = self
-        appMenu.addItem(.separator())
-        appMenu.addItem(withTitle:"Hide Silvex",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
-        appMenu.addItem(withTitle:"Quit Silvex",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
-        menu.addItem(withTitle:"", action:nil, keyEquivalent:"").submenu = appMenu
-        let edit = NSMenu(title:"Edit")
-        for (title,selector,key) in [("Cut","cut:","x"),("Copy","copy:","c"),("Paste","paste:","v"),("Select All","selectAll:","a")] {
-            edit.addItem(withTitle:title,action:NSSelectorFromString(selector),keyEquivalent:key)
-        }
-        menu.addItem(withTitle:"", action:nil, keyEquivalent:"").submenu = edit
-        let file = NSMenu(title:"Window")
-        file.addItem(withTitle:"Minimize",action:#selector(NSWindow.performMiniaturize(_:)),keyEquivalent:"m")
-        file.addItem(withTitle:"Zoom",action:#selector(NSWindow.performZoom(_:)),keyEquivalent:"")
-        file.addItem(withTitle:"Enter Full Screen",action:#selector(NSWindow.toggleFullScreen(_:)),keyEquivalent:"f").keyEquivalentModifierMask = [.command,.control]
-        file.addItem(withTitle:"Close",action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
-        menu.addItem(withTitle:"", action:nil, keyEquivalent:"").submenu = file
-        NSApp.mainMenu = menu
+        buildMenu()
+        languageSubscription = store.$language.dropFirst().receive(on:DispatchQueue.main).sink { [weak self] _ in self?.buildMenu() }
         NSEvent.addLocalMonitorForEvents(matching:.keyDown) { [weak self] event in
             guard let self, event.window == self.window, NSApp.modalWindow == nil,
                   self.store.page == .play, !self.store.locked,
@@ -211,6 +193,30 @@ import Combine
         }
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps:true)
+    }
+    private func buildMenu() {
+        let menu = NSMenu()
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle:tr("About Silvex"),action:#selector(NSApplication.orderFrontStandardAboutPanel(_:)),keyEquivalent:"")
+        appMenu.addItem(withTitle:tr("See Releases…"),action:#selector(openReleases),keyEquivalent:"").target = self
+        appMenu.addItem(withTitle:tr("Get Help on Telegram…"),action:#selector(openHelp),keyEquivalent:"").target = self
+        appMenu.addItem(withTitle:tr("Buy Me a Coffee…"),action:#selector(openCoffee),keyEquivalent:"").target = self
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle:tr("Hide Silvex"),action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
+        appMenu.addItem(withTitle:tr("Quit Silvex"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
+        menu.addItem(withTitle:"", action:nil, keyEquivalent:"").submenu = appMenu
+        let edit = NSMenu(title:tr("Edit"))
+        for (title,selector,key) in [("Cut","cut:","x"),("Copy","copy:","c"),("Paste","paste:","v"),("Select All","selectAll:","a")] {
+            edit.addItem(withTitle:tr(title),action:NSSelectorFromString(selector),keyEquivalent:key)
+        }
+        menu.addItem(withTitle:"", action:nil, keyEquivalent:"").submenu = edit
+        let file = NSMenu(title:tr("Window"))
+        file.addItem(withTitle:tr("Minimize"),action:#selector(NSWindow.performMiniaturize(_:)),keyEquivalent:"m")
+        file.addItem(withTitle:tr("Zoom"),action:#selector(NSWindow.performZoom(_:)),keyEquivalent:"")
+        file.addItem(withTitle:tr("Enter Full Screen"),action:#selector(NSWindow.toggleFullScreen(_:)),keyEquivalent:"f").keyEquivalentModifierMask = [.command,.control]
+        file.addItem(withTitle:tr("Close"),action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
+        menu.addItem(withTitle:"", action:nil, keyEquivalent:"").submenu = file
+        NSApp.mainMenu = menu
     }
     func applicationShouldHandleReopen(_ sender:NSApplication,hasVisibleWindows flag:Bool) -> Bool {
         window?.makeKeyAndOrderFront(nil)

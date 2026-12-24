@@ -12,8 +12,8 @@ struct Adjustment: View {
         Row(title:name,detail:detail,reset:reset) {
             Slider(value:Binding(get:{Double(min(range.upperBound,max(range.lowerBound,value)))},
                                  set:{value = min(range.upperBound,max(range.lowerBound,Int(($0/Double(step)).rounded())*step))}),
-                   in:Double(range.lowerBound)...Double(range.upperBound)).frame(width:180).accessibilityLabel(name)
-            Text("\(value)%").font(.system(size:13)).monospacedDigit().foregroundStyle(Color.soft).frame(width:44,alignment:.trailing)
+                   in:Double(range.lowerBound)...Double(range.upperBound)).frame(width:180).accessibilityLabel(tr(name))
+            Text(tr:"\(value)%").font(.system(size:13)).monospacedDigit().foregroundStyle(Color.soft).frame(width:44,alignment:.trailing)
         }
     }
 }
@@ -51,7 +51,7 @@ struct GraphicsPanel: View {
     /// A switch for something that is on, or off, unless the player says otherwise.
     private func option(_ title:String,_ detail:String,_ path:WritableKeyPath<Graphics,Bool?>,usual:Bool = true) -> some View {
         Row(title:title,detail:detail,reset:undo(store.library.graphics[keyPath:path] ?? usual != usual) { $0[keyPath:path] = nil }) {
-            Toggle(title,isOn:Binding(get:{store.library.graphics[keyPath:path] ?? usual},set:{store.library.graphics[keyPath:path] = $0 == usual ? nil : $0})).toggleStyle(.switch)
+            Toggle(tr(title),isOn:Binding(get:{store.library.graphics[keyPath:path] ?? usual},set:{store.library.graphics[keyPath:path] = $0 == usual ? nil : $0})).toggleStyle(.switch)
         }
     }
     @ViewBuilder private var fixes:some View {
@@ -77,7 +77,7 @@ struct GraphicsPanel: View {
             get:{store.game?.linked == true && config.sharpness == nil && config.base.id == 5 ? 50 : config.sharpen},
             set:{store.library.graphics.sharpness=$0}),range:0...100,step:5,reset:undo(config.sharpen != base.sharpen) { $0.sharpness = base.sharpness }).disabled(!config.base.temporal)
         Row(title:"Sharp full screen",detail:"Fits the picture to every pixel of your display",reset:undo(config.sharpScreen == false) { $0.sharpScreen = nil }) {
-            Toggle("Sharp full screen",isOn:Binding(get:{config.sharpScreen != false},set:{store.library.graphics.sharpScreen = $0 ? nil : false}))
+            Toggle(tr("Sharp full screen"),isOn:Binding(get:{config.sharpScreen != false},set:{store.library.graphics.sharpScreen = $0 ? nil : false}))
                 .toggleStyle(.switch).disabled(!Graphics.modern)
         }
     }
@@ -134,27 +134,27 @@ struct GraphicsPanel: View {
         Heading("While you play","macwindow")
         Group {
             if store.game?.supportsTuning != false {
-                Row(title:"Full screen") { Toggle("Full screen",isOn:Binding(get:{store.library.options.fullscreen == true},set:{store.library.options.fullscreen=$0})).toggleStyle(.switch) }
+                Row(title:"Full screen") { Toggle(tr("Full screen"),isOn:Binding(get:{store.library.options.fullscreen == true},set:{store.library.options.fullscreen=$0})).toggleStyle(.switch) }
             }
-            Row(title:"Show frame rate",detail:store.modernEngine ? "Frames on screen, CPU and GPU, in the corner of the game" : nil) { Toggle("Show frame rate",isOn:$store.library.options.hud).toggleStyle(.switch) }
+            Row(title:"Show frame rate",detail:store.modernEngine ? "Frames on screen, CPU and GPU, in the corner of the game" : nil) { Toggle(tr("Show frame rate"),isOn:$store.library.options.hud).toggleStyle(.switch) }
             Row(title:"Ask about open apps",detail:"Before you play, offers to quit apps that use a lot of memory") {
-                Toggle("Ask about open apps",isOn:Binding(get:{store.library.options.appWarning != false},set:{store.library.options.appWarning = $0 ? nil : false})).toggleStyle(.switch)
+                Toggle(tr("Ask about open apps"),isOn:Binding(get:{store.library.options.appWarning != false},set:{store.library.options.appWarning = $0 ? nil : false})).toggleStyle(.switch)
             }
             if store.modernEngine {
                 Row(title:"Picture on the Play page",detail:"A frame from your last session. It stays on this Mac") {
-                    Toggle("Picture on the Play page",isOn:Binding(get:{store.library.hidesScene != true},set:{store.setScene(kept:$0)})).toggleStyle(.switch)
+                    Toggle(tr("Picture on the Play page"),isOn:Binding(get:{store.library.hidesScene != true},set:{store.setScene(kept:$0)})).toggleStyle(.switch)
                 }
             }
         }.disabled(store.locked)
     }
     private var settings: some View {
         PageView(title:"Graphics",detail:"Changes apply the next time you play.") {
-            if store.game?.previous != nil { Button("Restore Last Run") { store.restoreProfile() }.glassButton().disabled(store.locked) }
-            Button("Benchmark") { store.performanceOpen = true }.glassButton()
+            if store.game?.previous != nil { Button(tr("Restore Last Run")) { store.restoreProfile() }.glassButton().disabled(store.locked) }
+            Button(tr("Benchmark")) { store.performanceOpen = true }.glassButton()
         } content: {
             VStack(alignment:.leading,spacing:10) {
                 ModePicker(store:store)
-                Text(!store.canTune && store.game != nil ? "This linked game uses its own presets." : why).font(.system(size:12)).foregroundStyle(Color.soft).padding(.leading,4)
+                Text(tr:!store.canTune && store.game != nil ? "This linked game uses its own presets." : why).font(.system(size:12)).foregroundStyle(Color.soft).padding(.leading,4)
             }.padding(.top,16)
             Inspector(config:store.library.graphics,modern:store.modernEngine).padding(.top,18)
             Group { picture; if store.modernEngine { fixes }; water; world; motion }.disabled(store.locked || !store.canTune)
@@ -201,22 +201,22 @@ struct Inspector: View {
         HStack(alignment:.firstTextBaseline,spacing:9) {
             RoundedRectangle(cornerRadius:3).fill(color).frame(width:10,height:10)
             VStack(alignment:.leading,spacing:1) {
-                Text(value).font(.system(size:14,weight:.semibold)).monospacedDigit()
-                Text(name).font(.system(size:11)).foregroundStyle(Color.soft)
+                Text(tr:value).font(.system(size:14,weight:.semibold)).monospacedDigit()
+                Text(tr:name).font(.system(size:11)).foregroundStyle(Color.soft)
             }
         }.accessibilityElement(children:.combine)
     }
     private var frames:some View {
         let rate = config.resolvedRate() ?? 30
         return VStack(alignment:.leading,spacing:9) {
-            Text(config.fg ? "Up to \(rate*config.frames) FPS" : "Up to \(rate) FPS").font(.system(size:20,weight:.semibold)).monospacedDigit()
+            Text(tr:config.fg ? "Up to \(rate*config.frames) FPS" : "Up to \(rate) FPS").font(.system(size:20,weight:.semibold)).monospacedDigit()
             HStack(spacing:4) {
                 ForEach(0..<12,id:\.self) { i in
                     let real = i % max(1,config.frames) == 0
                     RoundedRectangle(cornerRadius:3).fill(real ? Color.signal:Color.accentBlue.opacity(0.28)).frame(width:11,height:30)
                 }
             }.accessibilityHidden(true)
-            Text(config.fg ? "\(rate) rendered, the rest made by MetalFX" : "Every frame is rendered by the game").font(.system(size:11)).foregroundStyle(Color.soft).fixedSize(horizontal:false,vertical:true)
+            Text(tr:config.fg ? "\(rate) rendered, the rest made by MetalFX" : "Every frame is rendered by the game").font(.system(size:11)).foregroundStyle(Color.soft).fixedSize(horizontal:false,vertical:true)
         }.frame(width:190,alignment:.leading)
     }
     var body:some View {

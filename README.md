@@ -5,7 +5,7 @@
 <p align="center">A native game launcher for Apple Silicon Macs, by <a href="https://github.com/zidhuship">Sidharth S</a></p>
 
 <p align="center">
-<a href="https://github.com/zidhuship/silvex/releases/latest/download/Silvex.dmg"><img src="https://img.shields.io/badge/Download-Silvex%201.2.2-4A63F0?style=for-the-badge&logo=apple&logoColor=white" alt="Download Silvex 1.2.2"></a>
+<a href="https://github.com/zidhuship/silvex/releases/latest/download/Silvex.dmg"><img src="https://img.shields.io/badge/Download-Silvex%201.2.3-4A63F0?style=for-the-badge&logo=apple&logoColor=white" alt="Download Silvex 1.2.2"></a>
 </p>
 
 <p align="center"><a href="https://buymeacoffee.com/zidhuxd"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="48" alt="Buy me a coffee"></a> 
@@ -29,6 +29,7 @@ Silvex sets up the [WinMac](https://github.com/sahib453/WinMac) compatibility la
 - **Five presets and a benchmark** that counts rendered frames separately from generated ones.
 - **Controller, keyboard and mouse**, with remapping and driving keys.
 - **No saves needed.** A new game starts without any. Backups are compared with the originals.
+- **Six languages.** English, 简体中文, Русский, العربية, Français and हिन्दी. Choose yours under **Setup → Language**.
 
 > [!IMPORTANT]
 > Silvex contains no game files, download links, keys or saves. Use your own copy of the game, and only open programs you trust: Wine can access the files on your Mac.

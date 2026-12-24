@@ -259,7 +259,7 @@ extension Store {
     func chooseToolkit() {
         guard !locked else { return }
         let panel = NSOpenPanel()
-        panel.message = "Choose the Game Porting Toolkit .dmg downloaded from Apple."
+        panel.message = tr("Choose the Game Porting Toolkit .dmg downloaded from Apple.")
         panel.allowedContentTypes = [UTType(filenameExtension:"dmg") ?? .diskImage]
         panel.directoryURL = FileManager.default.urls(for:.downloadsDirectory,in:.userDomainMask).first
         guard panel.runModal() == .OK, let url = panel.url else { return }

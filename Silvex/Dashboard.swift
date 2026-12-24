@@ -25,6 +25,8 @@ struct Dashboard: View {
             }.frame(maxWidth:.infinity,maxHeight:.infinity).padding(.leading,Sidebar.width+10)
             Sidebar(store:store).padding(10)
         }
+        .id(store.language)
+        .environment(\.layoutDirection,store.language.rightToLeft ? .rightToLeft : .leftToRight)
         .ignoresSafeArea()
         .frame(minWidth:Self.smallest.width,maxWidth:.infinity,minHeight:Self.smallest.height,maxHeight:.infinity)
         .foregroundStyle(Color.paper)
@@ -35,8 +37,8 @@ struct Dashboard: View {
         .onReceive(clock) { _ in store.refresh() }
         .sheet(isPresented:Binding(get:{!store.openApps.isEmpty},set:{ if !$0 { store.closeApps(.cancel) } })) { OpenAppsPanel(store:store).interactiveDismissDisabled(store.quitting) }
         .alert("Silvex",isPresented:Binding(get:{store.problem != nil},set:{if !$0 { store.problem=nil }})) {
-            Button("OK",role:.cancel) {}
-        } message: { Text(store.problem ?? "") }
+            Button(tr("OK"),role:.cancel) {}
+        } message: { Text(tr:store.problem ?? "") }
     }
 }
 

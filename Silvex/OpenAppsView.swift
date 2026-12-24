@@ -11,9 +11,9 @@ struct OpenAppsPanel: View {
             HStack(spacing:11) {
                 if let image = icon(app) { Image(nsImage:image).resizable().frame(width:30,height:30) }
                 else { Image(systemName:app.browser ? "globe" : "app.fill").font(.system(size:20)).foregroundStyle(Color.accentBlue).frame(width:30,height:30) }
-                Text(app.name).font(.system(size:14,weight:.medium)).lineLimit(1)
+                Text(verbatim:app.name).font(.system(size:14,weight:.medium)).lineLimit(1)
                 Spacer(minLength:12)
-                Text(OpenApp.size(app.bytes)).font(.system(size:13)).monospacedDigit().foregroundStyle(Color.soft)
+                Text(tr:OpenApp.size(app.bytes)).font(.system(size:13)).monospacedDigit().foregroundStyle(Color.soft)
             }.padding(.leading,6).contentShape(Rectangle())
         }.toggleStyle(.checkbox).padding(.vertical,7)
     }
@@ -22,26 +22,26 @@ struct OpenAppsPanel: View {
         VStack(alignment:.leading,spacing:0) {
             HStack(spacing:14) {
                 Image(systemName:"memorychip").font(.system(size:26,weight:.medium)).foregroundStyle(Color.accentBlue)
-                Text("Close other apps first?").font(.system(size:22,weight:.bold))
+                Text(tr:"Close other apps first?").font(.system(size:22,weight:.bold))
             }
-            Text("\(store.openApps.count == 1 ? "This app is" : "These apps are") using \(OpenApp.size(total)) of memory. The game needs about 11 GB, and this Mac has \(Hardware.memory) GB. With fewer apps open, it runs smoother and the sound breaks up less.")
+            Text(tr:"\(store.openApps.count == 1 ? "This app is" : "These apps are") using \(OpenApp.size(total)) of memory. The game needs about 11 GB, and this Mac has \(Hardware.memory) GB. With fewer apps open, it runs smoother and the sound breaks up less.")
                 .font(.system(size:13)).foregroundStyle(Color.soft).fixedSize(horizontal:false,vertical:true).padding(.top,10).padding(.bottom,12)
             Hairline()
             ScrollView {
                 VStack(spacing:0) { ForEach(store.openApps) { app in row(app); Hairline().opacity(0.7) } }
             }.frame(height:min(270,CGFloat(store.openApps.count)*45)).disabled(store.quitting)
-            Text(store.quitNote.isEmpty ? "Each app can still ask you to save your work." : store.quitNote).font(.system(size:12))
+            Text(tr:store.quitNote.isEmpty ? "Each app can still ask you to save your work." : store.quitNote).font(.system(size:12))
                 .foregroundStyle(store.quitNote.isEmpty ? Color.soft : Color.paper).fixedSize(horizontal:false,vertical:true).padding(.top,12)
-            Toggle("Show this before I play",isOn:Binding(get:{store.library.options.appWarning != false},set:{store.library.options.appWarning = $0 ? nil : false}))
+            Toggle(tr("Show this before I play"),isOn:Binding(get:{store.library.options.appWarning != false},set:{store.library.options.appWarning = $0 ? nil : false}))
                 .toggleStyle(.checkbox).font(.system(size:12)).padding(.top,10)
             HStack(spacing:10) {
-                Button("Cancel") { store.closeApps(.cancel) }.glassButton().keyboardShortcut(.cancelAction)
+                Button(tr("Cancel")) { store.closeApps(.cancel) }.glassButton().keyboardShortcut(.cancelAction)
                 Spacer(minLength:0)
                 if chosen.isEmpty {
-                    Button("Play Anyway") { store.closeApps(.play) }.glassButton(blue:true).keyboardShortcut(.defaultAction)
+                    Button(tr("Play Anyway")) { store.closeApps(.play) }.glassButton(blue:true).keyboardShortcut(.defaultAction)
                 } else {
-                    Button("Play Anyway") { store.closeApps(.play) }.glassButton()
-                    Button(store.quitting ? "Closing…" : chosen.count == 1 ? "Quit \(chosen[0].name) and Play" : "Quit \(chosen.count) Apps and Play") { store.closeApps(.quit) }
+                    Button(tr("Play Anyway")) { store.closeApps(.play) }.glassButton()
+                    Button(tr(store.quitting ? "Closing…" : chosen.count == 1 ? "Quit \(chosen[0].name) and Play" : "Quit \(chosen.count) Apps and Play")) { store.closeApps(.quit) }
                         .glassButton(blue:true).keyboardShortcut(.defaultAction)
                 }
             }.disabled(store.quitting).padding(.top,20)
