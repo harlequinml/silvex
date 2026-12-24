@@ -138,5 +138,5 @@ digest = hashlib.sha256()
 with open(archive, "rb") as file:
     for block in iter(lambda: file.read(1 << 20), b""): digest.update(block)
 with open(out + "/Engine.txt", "w") as file:
-    file.write("version=1.3-3\nmacos=%d.%d\nfiles=%d\nsize=%d\nsha256=%s\n" % (*minimum, count, size, digest.hexdigest()))
+    file.write("version=1.3-6\nmacos=%d.%d\nfiles=%d\nsize=%d\nsha256=%s\n" % (*minimum, count, size, digest.hexdigest()))
 print(open(out + "/Engine.txt").read(), "archive", os.path.getsize(archive))

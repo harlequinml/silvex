@@ -73,6 +73,9 @@ struct SetupPage: View {
             entry("Setup guide","Requirements, game compatibility and troubleshooting.") {
                 Button("Open Guide") { Links.open(Links.guide) }
             }
+            entry("Help","Ask questions in the Silvex group on Telegram.") {
+                Button { Links.open(Links.help) } label: { HStack(spacing:6) { TelegramMark(size:15); Text("Get Help") } }
+            }
             Note(linked ? "The linked launcher keeps its original safeguards." :
                  "Only play games you own and trust. Wine can read the files on your Mac.")
         }

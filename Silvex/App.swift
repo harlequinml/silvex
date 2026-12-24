@@ -32,6 +32,7 @@ import Combine
         panel.orderFrontRegardless()
     }
     @objc private func openReleases() { Links.open(Links.releases) }
+    @objc private func openHelp() { Links.open(Links.help) }
     @objc private func openCoffee() { Links.open(Links.coffee) }
     @objc private func didMinimize(_ notification: Notification) {
         if store.installing { store.showSetupPanel = true }
@@ -177,6 +178,7 @@ import Combine
         let appMenu = NSMenu()
         appMenu.addItem(withTitle:"About Silvex",action:#selector(NSApplication.orderFrontStandardAboutPanel(_:)),keyEquivalent:"")
         appMenu.addItem(withTitle:"See Releases…",action:#selector(openReleases),keyEquivalent:"").target = self
+        appMenu.addItem(withTitle:"Get Help on Telegram…",action:#selector(openHelp),keyEquivalent:"").target = self
         appMenu.addItem(withTitle:"Buy Me a Coffee…",action:#selector(openCoffee),keyEquivalent:"").target = self
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle:"Hide Silvex",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")

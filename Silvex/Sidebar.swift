@@ -89,8 +89,10 @@ struct Sidebar: View {
             games.padding(.top,24)
             Spacer(minLength:16)
             mac
+            Button { Links.open(Links.help) } label: { HStack(spacing:7) { TelegramMark(); Text("Get help") }.frame(maxWidth:.infinity) }
+                .glassButton().help("Ask in the Silvex group on Telegram").frame(maxWidth:.infinity).padding(.top,20)
             Button { Links.open(Links.coffee) } label: { Label("Buy me a coffee",systemImage:"cup.and.saucer.fill").frame(maxWidth:.infinity) }
-                .glassButton().help("buymeacoffee.com/zidhuxd").frame(maxWidth:.infinity).padding(.top,20)
+                .glassButton().help("buymeacoffee.com/zidhuxd").frame(maxWidth:.infinity).padding(.top,8)
             Button { Links.open(Links.maker) } label: { MakerLogo().frame(height:22).opacity(0.85).contentShape(Rectangle()) }
                 .buttonStyle(.plain).help("Made by ZidhuXD").frame(maxWidth:.infinity).padding(.top,14).padding(.bottom,16)
         }.padding(.horizontal,10).frame(width:Self.width).frame(maxHeight:.infinity).liquidGlass(24)

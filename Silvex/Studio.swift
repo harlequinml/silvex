@@ -111,7 +111,7 @@ struct GraphicsPanel: View {
         let config = store.library.graphics
         let base = store.profile(config.base)
         Heading("Motion","forward.frame.fill")
-        Row(title:"Frame rate",detail:config.pacing == 0 && config.resolvedRate() != nil && store.modernEngine ? "Auto holds this Mac to \(config.resolvedRate()!), so heat does not slow it down" : "The most frames the game renders each second",
+        Row(title:"Frame rate",detail:config.pacing == 0 && config.resolvedRate() != nil && store.modernEngine ? "Auto holds this Mac to \(config.resolvedRate()!) in the game world, so heat does not slow it down" : "The most frames the game renders each second",
             reset:undo(config.pacing != base.pacing) { $0.presentHz = base.presentHz }) {
             GlassPicker(Binding(get:{config.pacing},set:{store.library.graphics.presentHz = $0 == 0 ? nil : $0}),
                         [(0,"Auto")] + Graphics.rates.map { ($0,"\($0)") })

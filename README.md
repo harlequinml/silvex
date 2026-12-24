@@ -5,7 +5,7 @@
 <p align="center">A native game launcher for Apple Silicon Macs, by <a href="https://github.com/zidhuship">Sidharth S</a></p>
 
 <p align="center">
-<a href="https://github.com/zidhuship/silvex/releases/latest/download/Silvex.dmg"><img src="https://img.shields.io/badge/Download-Silvex%201.2-4A63F0?style=for-the-badge&logo=apple&logoColor=white" alt="Download Silvex 1.2"></a>
+<a href="https://github.com/zidhuship/silvex/releases/latest/download/Silvex.dmg"><img src="https://img.shields.io/badge/Download-Silvex%201.2.1-4A63F0?style=for-the-badge&logo=apple&logoColor=white" alt="Download Silvex 1.2.1"></a>
 </p>
 
 <p align="center"><a href="https://buymeacoffee.com/zidhuxd"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="48" alt="Buy me a coffee"></a> <a href="https://t.me/+HoHORj9xV2QzY2E9"><img src="https://img.shields.io/badge/Get%20help-Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" height="48" alt="Get help on Telegram"></a></p>
@@ -73,7 +73,7 @@ Silvex has been tested on one Mac: a MacBook Air M5 with 16 GB. The other rows a
 
 **Graphics** also sets the resolution, render scale, sharpness, water, view distance, traffic and crowds. Changes apply the next time you play. The two that matter most for smoothness:
 
-- **Frame rate** is the most frames the game renders each second. **Auto** holds a MacBook Air to 20, so heat does not slow it down halfway through.
+- **Frame rate** is the most frames the game renders each second. **Auto** holds a MacBook Air to 20 in the game world, so heat does not slow it down halfway through. The intro and menus run at 30.
 - **Render scale** stops at 66% for a 1080p output, or 62% with Ultra water. The game itself cannot start with a larger picture: it runs out of the memory it sets aside for it.
 - **Frame generation** is how many frames you see for each rendered one. 20 rendered at 2x shows up to 40, and at 3x up to 60. 3x and 4x can smear fast motion, and have not been tested in long play.
 

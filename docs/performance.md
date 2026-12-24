@@ -8,7 +8,7 @@ This page describes the engine that comes with Silvex 1.1 and later. If Silvex b
 
 - **The game's own CPU work.** The game is made for an Xbox, and Rosetta translates it as it runs. Outdoors, the thread that draws waited for the game for about half of each frame *(measured)*. Less render scale alone does not fix that.
 - **Lighting.** Most graphics time goes to the game's lighting and other compute work, spread over dozens of passes. No single one is large *(measured)*.
-- **Heat, on a MacBook Air.** It has no fan. If the game renders all it can, the Mac slows down within minutes. Auto holds a MacBook Air to 20 rendered FPS for that reason.
+- **Heat, on a MacBook Air.** It has no fan. If the game renders all it can, the Mac slows down within minutes. Auto holds a MacBook Air to 20 rendered FPS in the game world for that reason. In the same story scene, 60 to 110 seconds after the first picture, a limit of 20 showed 29 to 39 FPS and a limit of 30 showed 24 to 29 *(measured, one run each)*. The intro and menus get no generated frames, so they run at 30.
 - **Memory.** The game uses about 11 GB *(measured)*. About half of that is the memory the game expects to find in the console, which Silvex cannot make smaller. Close other large apps on a 16 GB Mac.
 
 | Setting | Rendered FPS | Shown FPS | Cost |

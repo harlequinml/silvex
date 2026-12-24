@@ -296,7 +296,11 @@ preset_next() {
   export WINMAC_SET=16gb WINMAC_CONSOLE=series-s WINMAC_GPU=metal RAYS=0 WINMAC_KEYMAP=pc WINMAC_KEYS="${SILVEX_TEST_KEYS:-}"
   export WINMAC_OUTPUT="$output" WINMAC_FIDELITYFX_METALFX=temporal
   export WINMAC_METALFX_FG=$(( fg > 1 )) WINMAC_FG_MULTIPLIER=$(( fg > 1 ? fg : 2 ))
+  unset WINMAC_FRAME_RATE_START
   if (( rate )); then export WINMAC_FRAME_RATE="$rate"; fi
+  # The intro and menus come before any generated frames, so a limit of 20 made them stutter. They cost
+  # little: 30 there, and the limit above from the first drawn world on.
+  if (( rate && rate < 30 )); then export WINMAC_FRAME_RATE_START=30; fi
   export WINMAC_DRAW_SCALE="$draw" WINMAC_TRAFFIC_DENSITY="$traffic" WINMAC_CROWD_DENSITY="$crowd"
   # Memory: a 16 GB Mac swaps, and the sound breaks, when old texture levels are kept as well.
   if (( $(/usr/sbin/sysctl -n hw.memsize 2>/dev/null || print 0) <= 17179869184 )); then export WINMAC_KEPT_MIPS_MB="${WINMAC_KEPT_MIPS_MB:-0}"; fi

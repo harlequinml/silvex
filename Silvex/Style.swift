@@ -6,6 +6,16 @@ typealias LocalState<Value> = SwiftUI.State<Value>
 
 // Flat charcoal, and one kind of button: round liquid glass with a bright rim. Blue glass is the main action.
 // The same recipe as Media Licker (licker.zidhuxd.com).
+/// Telegram's round mark: a white paper plane on its blue.
+struct TelegramMark: View {
+    var size:CGFloat = 17
+    var body: some View {
+        Circle().fill(LinearGradient(colors:[Color(rgb:0x2AABEE),Color(rgb:0x229ED9)],startPoint:.top,endPoint:.bottom))
+            .overlay(Image(systemName:"paperplane.fill").font(.system(size:size*0.52,weight:.semibold)).foregroundStyle(.white).offset(x:-size*0.04,y:size*0.03))
+            .frame(width:size,height:size).accessibilityHidden(true)
+    }
+}
+
 extension Color {
     init(rgb: UInt32) {
         self.init(.sRGB, red: Double((rgb>>16)&255)/255, green: Double((rgb>>8)&255)/255,
