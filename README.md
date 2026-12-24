@@ -218,7 +218,7 @@ Silvex is made by [Sidharth S](https://github.com/zidhuship) and released under 
 
 It runs games through [WinMac](https://github.com/sahib453/WinMac) by its contributors. [NOTICE](NOTICE) lists what came from whom. The source code of the included engine is on the [release page](https://github.com/zidhuship/silvex/releases/latest).
 
-Silvex is an independent project. It is not affiliated with or endorsed by Rockstar Games, Take-Two Interactive, Apple or Microsoft. Trademarks belong to their owners.
+Silvex is an independent project. It is not affiliated with or endorsed by any game developer, publisher or platform holder. Trademarks belong to their owners.
 
 <p align="center"><a href="https://buymeacoffee.com/zidhuxd"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="48" alt="Buy me a coffee"></a> <a href="https://t.me/+HoHORj9xV2QzY2E9"><img src="https://img.shields.io/badge/Get%20help-Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" height="48" alt="Get help on Telegram"></a></p>
 
